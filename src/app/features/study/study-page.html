@@ -34,7 +34,7 @@
             <details class="prereq">
               <summary>{{ locale.t('study.prereqRecap') }}</summary>
               @for (sec of l.prerequisiteRecap; track $index) {
-                <h3>{{ locale.lt(sec.heading) }}</h3>
+                <h3 class="sec-anchor" [id]="'sec-r' + $index" tabindex="-1">{{ locale.lt(sec.heading) }}</h3>
                 <app-rich-text [text]="sec.body" />
                 @if (sec.code) {
                   <app-code-block [code]="sec.code" [lang]="sec.codeLang ?? 'sql'" />
@@ -45,7 +45,7 @@
 
           @for (sec of l.sections; track $index) {
             <section class="lesson-sec">
-              <h2>{{ locale.lt(sec.heading) }}</h2>
+              <h2 class="sec-anchor" [id]="'sec-' + $index" tabindex="-1">{{ locale.lt(sec.heading) }}</h2>
               <app-rich-text [text]="sec.body" />
               @if (sec.code) {
                 <app-code-block [code]="sec.code" [lang]="sec.codeLang ?? 'sql'" />

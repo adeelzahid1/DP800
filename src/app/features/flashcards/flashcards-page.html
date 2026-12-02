@@ -126,18 +126,54 @@
           (pointercancel)="resetDrag()"
         >
           <div class="inner">
-            <div class="face front" [attr.aria-hidden]="flipped()">
+            <div class="face front" [attr.aria-hidden]="flipped()" [inert]="flipped()">
               <span class="chip chip-type">{{ subtopicTitle(card.subtopic) }}</span>
               <p class="prompt">{{ locale.lt(card.front) }}</p>
               <span class="hint dim">{{ locale.t('cards.tapToFlip') }}</span>
             </div>
-            <div class="face back" [attr.aria-hidden]="!flipped()">
+            <div class="face back" [attr.aria-hidden]="!flipped()" [inert]="!flipped()">
               <span class="chip chip-type">{{ subtopicTitle(card.subtopic) }}</span>
               <p class="prompt-mid">{{ locale.lt(card.front) }}</p>
               <div class="answer">
                 <span class="answer-label">{{ locale.t('cards.answer') }}</span>
                 <app-rich-text class="tip" [text]="card.back" />
               </div>
+              @if (detail(); as d) {
+                @if (d.sections.length > 0) {
+                  <button
+                    type="button"
+                    class="detail-toggle"
+                    [attr.aria-expanded]="detailOpen()"
+                    aria-controls="fc-detail"
+                    (click)="toggleDetail()"
+                  >
+                    <span class="chev" aria-hidden="true"></span>
+                    {{ detailOpen() ? locale.t('cards.lessDetail') : locale.t('cards.moreDetail') }}
+                    <kbd class="kbd-hint" aria-hidden="true">D</kbd>
+                  </button>
+                  @if (detailOpen()) {
+                    <div id="fc-detail" class="detail">
+                      @for (x of d.sections; track x.anchor) {
+                        <section class="detail-sec">
+                          <h3>
+                            <span class="detail-from">{{ locale.t('cards.fromLesson') }}</span>
+                            {{ locale.lt(x.section.heading) }}
+                          </h3>
+                          <app-rich-text [text]="x.section.body" />
+                          @if (x.section.code) {
+                            <app-code-block [code]="x.section.code" [lang]="x.section.codeLang ?? 'sql'" />
+                          }
+                          <a class="detail-link" [routerLink]="['/study', d.subtopic]" [fragment]="x.anchor">
+                            {{ locale.t('cards.openLesson') }} →
+                          </a>
+                        </section>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <a class="detail-link" [routerLink]="['/study', d.subtopic]">{{ locale.t('cards.openLesson') }} →</a>
+                }
+              }
             </div>
           </div>
           @if (swipeHint(); as hint) {
@@ -205,6 +241,7 @@
       <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>{{ locale.t('cards.key.flip') }}</td></tr>
       <tr><td><kbd>→</kbd> / <kbd>1</kbd></td><td>{{ locale.t('cards.knew') }}</td></tr>
       <tr><td><kbd>←</kbd> / <kbd>2</kbd></td><td>{{ locale.t('cards.didntKnow') }}</td></tr>
+      <tr><td><kbd>D</kbd></td><td>{{ locale.t('cards.key.detail') }}</td></tr>
       <tr><td><kbd>S</kbd></td><td>{{ locale.t('cards.key.skip') }}</td></tr>
       <tr><td><kbd>A</kbd></td><td>{{ locale.t('cards.key.mode') }}</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>{{ locale.t('cards.key.end') }}</td></tr>

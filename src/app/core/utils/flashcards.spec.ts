@@ -1,5 +1,5 @@
 import { CardMap } from '../models/progress.models';
-import { Flashcard, buildDeck, cardId, cardsForLesson, deckCounts, fnv1a } from './flashcards';
+import { Flashcard, buildDeck, cardId, cardsForLesson, deckCounts, detailSections, fnv1a } from './flashcards';
 
 describe('flashcards', () => {
   const tips = [{ en: 'Tip A' }, { en: 'Tip B' }, { en: 'Tip C' }];
@@ -49,5 +49,33 @@ describe('flashcards', () => {
     it('includes every card when cramming', () => {
       expect(buildDeck(cards, state, today, 10, true).length).toBe(5);
     });
+  });
+});
+
+describe('detailSections', () => {
+  const sec = (heading: string, body: string, code?: string) => ({
+    heading: { en: heading },
+    body: { en: body },
+    code,
+  });
+  const sections = [
+    sec('Models in one minute', 'An embedding model turns text into vectors.'),
+    sec('Creating an external model', 'Use CREATE EXTERNAL MODEL with `LOCATION`, `API_FORMAT` and `MODEL_TYPE`.', 'CREATE EXTERNAL MODEL m WITH (LOCATION = ...)'),
+    sec('Managing access', 'Grant EXECUTE ON EXTERNAL MODEL to users; ALTER and DROP manage models.'),
+  ];
+
+  it('picks the section that explains the tip', () => {
+    expect(detailSections(sections, 'CREATE EXTERNAL MODEL: LOCATION, API_FORMAT, MODEL_TYPE = EMBEDDINGS')).toEqual([1]);
+    expect(detailSections(sections, 'Grant EXECUTE ON EXTERNAL MODEL to let users call it')[0]).toBe(2);
+  });
+
+  it('adds the runner-up when it scores almost as well', () => {
+    const twins = [sec('Blocking', 'RCSI removes reader writer blocking'), sec('Deadlocks', 'RCSI removes reader writer deadlocks')];
+    expect(detailSections(twins, 'RCSI removes reader/writer blocking and deadlocks').length).toBe(2);
+  });
+
+  it('returns nothing when no section is related', () => {
+    expect(detailSections(sections, 'Unrelated words entirely: penguins, volcanoes')).toEqual([]);
+    expect(detailSections([], 'anything')).toEqual([]);
   });
 });

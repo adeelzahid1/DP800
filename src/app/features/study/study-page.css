@@ -361,3 +361,12 @@ kbd {
   font-size: 0.92rem;
   overflow-wrap: anywhere;
 }
+
+/* Lesson section anchors (linked from flashcards): clear the sticky top bar. */
+.sec-anchor {
+  scroll-margin-top: 150px;
+}
+
+.sec-anchor:focus:not(:focus-visible) {
+  outline: none;
+}

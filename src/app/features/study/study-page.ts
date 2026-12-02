@@ -196,6 +196,24 @@ export class StudyPage {
       const id = setTimeout(() => this.renderLimit.set(Math.min(total, limit + NEXT_BATCH)), 16);
       onCleanup(() => clearTimeout(id));
     });
+    // Deep link to a lesson section (from flashcards): open the recap if needed, scroll there.
+    effect(() => {
+      const frag = this.fragment();
+      if (this.loading() || !frag?.startsWith('sec-')) return;
+      untracked(() =>
+        afterNextRender(
+          () => {
+            const el = document.getElementById(frag);
+            if (!el) return;
+            const details = el.closest('details');
+            if (details) details.open = true;
+            el.scrollIntoView({ block: 'start' });
+            el.focus({ preventScroll: true });
+          },
+          { injector: this.injector },
+        ),
+      );
+    });
     // Deep link to a question (search results): render up to it, then scroll there.
     effect(() => {
       const frag = this.fragment();

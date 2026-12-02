@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Lesson, LessonSection } from '../../core/models/content.models';
 import { ContentService } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ProgressService } from '../../core/services/progress.service';
@@ -18,9 +19,11 @@ import {
   buildDeck,
   cardsForLesson,
   deckCounts,
+  detailSections,
 } from '../../core/utils/flashcards';
 import { createRng, shuffled } from '../../core/utils/rng';
 import { dayNumber } from '../../core/utils/srs';
+import { CodeBlock } from '../../shared/code-block';
 import { RichText } from '../../shared/rich-text';
 import { Loader } from '../../shared/loader';
 
@@ -35,10 +38,18 @@ interface Prefs {
   reveal: RevealMode;
   size: SizeChoice;
   cram: boolean;
+  /** Keep the "more detail" panel open from card to card. */
+  detail: boolean;
+}
+
+/** Lesson sections that explain the current card, with their anchors on the Study page. */
+interface CardDetail {
+  subtopic: string;
+  sections: { section: LessonSection; anchor: string }[];
 }
 
 function loadPrefs(): Prefs {
-  const fallback: Prefs = { reveal: 'recall', size: '20', cram: false };
+  const fallback: Prefs = { reveal: 'recall', size: '20', cram: false, detail: false };
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null');
     if (!raw || typeof raw !== 'object') return fallback;
@@ -47,6 +58,7 @@ function loadPrefs(): Prefs {
       reveal: p.reveal === 'show' ? 'show' : 'recall',
       size: SIZES.includes(p.size as SizeChoice) ? (p.size as SizeChoice) : fallback.size,
       cram: p.cram === true,
+      detail: p.detail === true,
     };
   } catch {
     return fallback;
@@ -60,7 +72,7 @@ const SWIPE_PX = 90;
 @Component({
   selector: 'app-flashcards-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RichText, Loader],
+  imports: [RouterLink, RichText, CodeBlock, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -92,6 +104,9 @@ export class FlashcardsPage {
   /** Cards answered "didn't know" in the current/last session. */
   protected readonly missed = signal<Flashcard[]>([]);
   protected readonly helpOpen = signal(false);
+  protected readonly detailOpen = signal(this.prefs.detail);
+  /** Lessons of the current scope, for the "more detail" panel. */
+  private readonly lessons = signal<ReadonlyMap<string, Lesson>>(new Map());
   private readonly help = viewChild<ElementRef<HTMLDialogElement>>('help');
 
   protected readonly deck = signal<Flashcard[]>([]);
@@ -126,6 +141,22 @@ export class FlashcardsPage {
   );
 
   protected readonly current = computed(() => this.deck()[this.index()] ?? null);
+
+  /** The lesson section(s) behind the current card's tip — verified lesson text, nothing new. */
+  protected readonly detail = computed<CardDetail | null>(() => {
+    const card = this.current();
+    const lesson = card ? this.lessons().get(card.subtopic) : undefined;
+    if (!card || !lesson) return null;
+    const recap = lesson.prerequisiteRecap ?? [];
+    const all = [...recap, ...lesson.sections];
+    return {
+      subtopic: card.subtopic,
+      sections: detailSections(all, card.back.en).map((k) => ({
+        section: all[k],
+        anchor: k < recap.length ? `sec-r${k}` : `sec-${k - recap.length}`,
+      })),
+    };
+  });
   protected readonly knewCount = computed(() => this.results().filter((r) => r).length);
 
   protected readonly dragTransform = computed(() => {
@@ -140,7 +171,12 @@ export class FlashcardsPage {
 
   constructor() {
     effect(() => {
-      const prefs: Prefs = { reveal: this.reveal(), size: this.size(), cram: this.cram() };
+      const prefs: Prefs = {
+        reveal: this.reveal(),
+        size: this.size(),
+        cram: this.cram(),
+        detail: this.detailOpen(),
+      };
       try {
         localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
       } catch {
@@ -165,6 +201,7 @@ export class FlashcardsPage {
           this.scopeCards.set(
             lessons.flatMap((l) => cardsForLesson(l.subtopic, l.examTips, prompts.prompts[l.subtopic])),
           );
+          this.lessons.set(new Map(lessons.map((l) => [l.subtopic, l])));
           this.loading.set(false);
         })
         .catch((e: unknown) => {
@@ -246,6 +283,16 @@ export class FlashcardsPage {
     else this.answer(knew);
   }
 
+  /** Open/close the lesson detail; on a hidden card this reveals the answer with it. */
+  protected toggleDetail(): void {
+    if (!this.flipped()) {
+      this.flipped.set(true);
+      this.detailOpen.set(true);
+    } else {
+      this.detailOpen.update((v) => !v);
+    }
+  }
+
   protected skip(): void {
     if (this.current()) this.next();
   }
@@ -281,6 +328,8 @@ export class FlashcardsPage {
 
   protected onPointerDown(event: PointerEvent): void {
     if (event.button !== 0) return;
+    // Buttons, links and the detail panel inside the card work normally (no flip/swipe).
+    if ((event.target as HTMLElement).closest('a, button, .detail')) return;
     this.pointerId = event.pointerId;
     this.startX = event.clientX;
     this.dragging.set(true);
@@ -370,6 +419,10 @@ export class FlashcardsPage {
           case 'a':
             event.preventDefault();
             this.toggleReveal();
+            break;
+          case 'd':
+            event.preventDefault();
+            this.toggleDetail();
             break;
           case 'Escape':
             event.preventDefault();

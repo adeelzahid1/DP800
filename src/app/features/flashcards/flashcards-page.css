@@ -190,6 +190,9 @@
 
 .inner {
   display: grid;
+  /* Never wider than the card: long code lines scroll inside it instead of
+     widening the (rotated) back face off the left edge. */
+  grid-template-columns: minmax(0, 1fr);
   transform-style: preserve-3d;
   transition: transform 0.4s ease;
 }
@@ -200,6 +203,7 @@
 
 .face {
   grid-area: 1 / 1;
+  min-width: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: var(--bg-elev);
@@ -324,6 +328,87 @@
 .link-btn:hover {
   color: var(--text);
   background: var(--bg-sunken);
+}
+
+/* ----- more detail from the lesson ----- */
+
+.detail-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.detail-toggle:hover {
+  background: var(--primary-soft);
+}
+
+.chev::before {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.detail-toggle[aria-expanded='true'] .chev::before {
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+.detail {
+  cursor: auto;
+  user-select: text;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-sec {
+  min-width: 0;
+  background: var(--bg-sunken);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+
+.detail-sec h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.detail-from {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-dim);
+}
+
+.detail-sec app-code-block {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.detail-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 /* ----- keyboard hints & help ----- */
