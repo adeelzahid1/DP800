@@ -1,4 +1,4 @@
-import { keyFacts, lessonUnits, markedTerms, plainText, splitSentences } from './cheatsheet';
+import { keyFacts, lessonUnits, markNumbers, markedTerms, plainText, splitSentences } from './cheatsheet';
 
 describe('cheatsheet', () => {
   it('splits sentences without breaking code, bold or abbreviations', () => {
@@ -42,5 +42,26 @@ describe('cheatsheet', () => {
     const body = 'Plain intro. Then **x** and `y`.\n- bullet with `z`';
     const kept = keyFacts(body).join('\n');
     for (const t of markedTerms(body)) expect(kept).toContain(t);
+  });
+});
+
+describe('markNumbers', () => {
+  const b = (t: string) => `<span class="cs-num">${t}</span>`;
+
+  it('badges numbers, ranges and units in plain text', () => {
+    expect(markNumbers('<p>Timeout 30, range 1–230 and 100 MB max</p>')).toBe(
+      `<p>Timeout ${b('30')}, range ${b('1–230')} and ${b('100 MB')} max</p>`,
+    );
+    expect(markNumbers('<p>up to 4,000 characters or 0.5</p>')).toBe(
+      `<p>up to ${b('4,000 characters')} or ${b('0.5')}</p>`,
+    );
+  });
+
+  it('leaves code, links, identifiers, entities and years alone', () => {
+    const html =
+      '<p><code>nvarchar(4000)</code> in SQL Server 2025, d3 &#39;x&#39; <a href="https://a/1">v 2</a> 10</p>';
+    expect(markNumbers(html)).toBe(
+      `<p><code>nvarchar(4000)</code> in SQL Server 2025, d3 &#39;x&#39; <a href="https://a/1">v 2</a> ${b('10')}</p>`,
+    );
   });
 });

@@ -77,3 +77,34 @@ export function plainText(text: string): string {
 export function markedTerms(text: string): string[] {
   return [...text.matchAll(/\*\*([^*]+)\*\*|`([^`]+)`/g)].map((m) => (m[1] ?? m[2]).trim());
 }
+
+/**
+ * A number, optionally a range ("1–230") and a unit ("100 MB", "30 seconds").
+ * Not preceded by a letter/digit/dot/#/slash/hyphen, so identifiers (`d3`,
+ * `v1`), entities (`&#39;`) and paths are left alone.
+ */
+const NUMBER_TOKEN =
+  /(?<![\p{L}\d.#&/_-])\d+(?:[.,]\d+)*(?:\s?[–-]\s?\d+(?:[.,]\d+)*)?(?:\s?(?:%|ms|KB|MB|GB|TB|seconds?|minutes?|hours?|days?|characters?|tokens?|dimensions?))?(?![\p{L}\d])/gu;
+
+/**
+ * Wrap numbers and limits in rendered rich-text HTML with
+ * `<span class="cs-num">`, so they stand out as badges. Only plain text is
+ * touched — never tags, `<code>` or link text — and years (2025) are skipped.
+ */
+export function markNumbers(html: string): string {
+  let skipDepth = 0;
+  return html
+    .split(/(<[^>]+>)/)
+    .map((part) => {
+      if (part.startsWith('<')) {
+        const m = /^<(\/?)(code|a|pre)\b/i.exec(part);
+        if (m) skipDepth += m[1] ? -1 : 1;
+        return part;
+      }
+      if (skipDepth > 0 || !part) return part;
+      return part.replace(NUMBER_TOKEN, (tok) =>
+        /^(19|20)\d\d$/.test(tok) ? tok : `<span class="cs-num">${tok}</span>`,
+      );
+    })
+    .join('');
+}

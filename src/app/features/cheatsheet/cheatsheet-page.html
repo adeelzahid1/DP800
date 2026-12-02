@@ -1,0 +1,249 @@
+<header class="cs-head">
+  <h1>{{ locale.t('cs.title') }}</h1>
+  <p class="cs-dim">{{ locale.t('cs.intro') }}</p>
+  @if (!loading()) {
+    <p class="cs-count">
+      {{ locale.t('cs.counts')
+          .replace('{s}', '' + totals().subs)
+          .replace('{t}', '' + totals().tips)
+          .replace('{f}', '' + totals().lines)
+          .replace('{k}', '' + totals().key)
+          .replace('{c}', '' + totals().snippets) }}
+    </p>
+  }
+</header>
+
+<!-- Sticky toolbar: search (+ match navigation) always visible; the other
+     controls fold into "Filters" on small screens. -->
+<div class="cs-controls" #controls>
+  <div class="cs-row">
+    <button
+      #tocBtn
+      type="button"
+      class="btn btn-sm cs-toc-btn"
+      (click)="openToc()"
+      [attr.aria-expanded]="tocOpen()"
+      aria-controls="cs-toc"
+    >
+      <span aria-hidden="true">☰</span> {{ locale.t('cs.contents') }}
+    </button>
+
+    <div class="cs-search-wrap">
+      <input
+        #search
+        type="search"
+        class="cs-search"
+        [placeholder]="locale.t('cs.search')"
+        [attr.aria-label]="locale.t('cs.search')"
+        [title]="locale.t('cs.searchKeys')"
+        aria-keyshortcuts="/"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown)="onSearchKey($event)"
+      />
+      @if (searching()) {
+        <span class="cs-match-count" role="status" aria-live="polite">{{ matchLabel() }}</span>
+        <button
+          type="button"
+          class="btn btn-sm cs-match-btn"
+          (click)="step(-1)"
+          [disabled]="matchCount() === 0"
+          [attr.aria-label]="locale.t('cs.prevMatch')"
+          [title]="locale.t('cs.prevMatch')"
+        >↑</button>
+        <button
+          type="button"
+          class="btn btn-sm cs-match-btn"
+          (click)="step(1)"
+          [disabled]="matchCount() === 0"
+          [attr.aria-label]="locale.t('cs.nextMatch')"
+          [title]="locale.t('cs.nextMatch')"
+        >↓</button>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-sm cs-filters-btn"
+      (click)="filtersOpen.set(!filtersOpen())"
+      [attr.aria-expanded]="filtersOpen()"
+      aria-controls="cs-filters"
+    >
+      {{ locale.t('cs.filters') }}
+    </button>
+  </div>
+
+  <div id="cs-filters" class="cs-filters" [class.open]="filtersOpen()">
+    <div class="cs-seg" role="group" [attr.aria-label]="locale.t('cs.detail')">
+      <button type="button" [class.on]="detail() === 'full'" [attr.aria-pressed]="detail() === 'full'" (click)="detail.set('full')">
+        {{ locale.t('cs.full') }}
+      </button>
+      <button type="button" [class.on]="detail() === 'key'" [attr.aria-pressed]="detail() === 'key'" (click)="detail.set('key')">
+        {{ locale.t('cs.keyOnly') }}
+      </button>
+      <button type="button" [class.on]="detail() === 'tips'" [attr.aria-pressed]="detail() === 'tips'" (click)="detail.set('tips')">
+        {{ locale.t('cs.tipsOnly') }}
+      </button>
+    </div>
+    <label class="cs-check">
+      <input type="checkbox" [checked]="showSyntax()" (change)="showSyntax.set(!showSyntax())" />
+      {{ locale.t('cs.syntax') }}
+    </label>
+    <select (change)="domainFilter.set($any($event.target).value)" [attr.aria-label]="locale.t('cs.domain')">
+      <option value="all" [selected]="domainFilter() === 'all'">{{ locale.t('cs.allDomains') }}</option>
+      @for (d of sheet(); track d.id) {
+        <option [value]="d.id" [selected]="domainFilter() === d.id">{{ d.title }}</option>
+      }
+    </select>
+    <button type="button" class="btn btn-sm" (click)="toggleAll()" [disabled]="searching()">
+      {{ anyExpanded() ? locale.t('cs.collapseAll') : locale.t('cs.expandAll') }}
+    </button>
+    <button type="button" class="btn btn-sm" (click)="print()">🖨 {{ locale.t('cs.print') }}</button>
+  </div>
+</div>
+
+@if (loading()) {
+  <app-loader [label]="locale.t('common.loading')" [detail]="locale.t('loading.cached')" />
+} @else if (error()) {
+  <p class="card cs-err" role="alert">{{ error() }}</p>
+} @else {
+  <div class="cs-layout">
+    @if (tocOpen()) {
+      <div class="cs-backdrop" (click)="closeToc()" aria-hidden="true"></div>
+    }
+    <nav id="cs-toc" #toc class="cs-toc" [class.open]="tocOpen()" [attr.aria-label]="locale.t('cs.contents')">
+      <div class="cs-toc-head">
+        <strong>{{ locale.t('cs.contents') }}</strong>
+        <button type="button" class="btn btn-sm cs-toc-close" (click)="closeToc()" [attr.aria-label]="locale.t('cs.closeContents')">✕</button>
+      </div>
+      @for (d of visible(); track d.id) {
+        <button type="button" class="cs-toc-domain" (click)="jumpToDomain(d.id)">{{ d.title }}</button>
+        <ul class="cs-toc-list">
+          @for (t of d.topics; track t.id) {
+            @for (s of t.subs; track s.id) {
+              <li>
+                <button
+                  type="button"
+                  class="cs-toc-sub"
+                  [class.active]="activeId() === s.id"
+                  [attr.aria-current]="activeId() === s.id ? 'location' : null"
+                  (click)="jumpToSub(s.id, d.id)"
+                >
+                  <span>{{ s.title }}</span>
+                  @if (matchesBySub().get(s.id); as n) {
+                    <span class="cs-toc-count">{{ n }}</span>
+                  }
+                </button>
+              </li>
+            }
+          }
+        </ul>
+      }
+    </nav>
+    <div class="cs-main" #main>
+      @for (d of visible(); track d.id) {
+        <section class="cs-domain" [id]="'cs-d-' + d.id" [class.cs-collapsed]="collapsedNow().has('d-' + d.id)">
+          <h2 class="cs-domain-head">
+            <button
+              type="button"
+              class="cs-toggle"
+              [attr.aria-expanded]="!collapsedNow().has('d-' + d.id)"
+              [attr.aria-controls]="'cs-db-' + d.id"
+              (click)="toggle('d-' + d.id)"
+            >
+              <span class="cs-chev" aria-hidden="true"></span>{{ d.title }}
+            </button>
+            @if (d.weight) {
+              <span class="cs-weight">{{ d.weight }}</span>
+            }
+          </h2>
+          <div class="cs-domain-body" [id]="'cs-db-' + d.id">
+            @for (t of d.topics; track t.id) {
+              <h3 class="cs-topic">{{ t.title }}</h3>
+              @for (s of t.subs; track s.id) {
+                <article
+                  class="cs-sub"
+                  [id]="'cs-s-' + s.id"
+                  [attr.data-sub]="s.id"
+                  [class.cs-collapsed]="collapsedNow().has(s.id)"
+                  tabindex="-1"
+                >
+                  <header class="cs-sub-head">
+                    <button
+                      type="button"
+                      class="cs-toggle cs-toggle-icon"
+                      [attr.aria-expanded]="!collapsedNow().has(s.id)"
+                      [attr.aria-controls]="'cs-sb-' + s.id"
+                      [attr.aria-label]="s.title"
+                      (click)="toggle(s.id)"
+                    >
+                      <span class="cs-chev" aria-hidden="true"></span>
+                    </button>
+                    <a [routerLink]="['/study', s.id]">{{ s.title }}</a>
+                    @if (s.preview) {
+                      <span class="chip chip-preview">{{ locale.t('study.previewBadge') }}</span>
+                    }
+                    @if (s.verified) {
+                      <span class="cs-dim cs-small cs-block">{{ s.verified }}</span>
+                    }
+                  </header>
+                  <div class="cs-sub-body" [id]="'cs-sb-' + s.id">
+                    @if (s.preview && s.previewNote) {
+                      <p class="cs-note"><strong>{{ locale.t('study.previewTitle') }}</strong> {{ s.previewNote }}</p>
+                    }
+                    @if (s.tips.length) {
+                      <div class="cs-tips">
+                        <h4><span aria-hidden="true">💡</span> {{ locale.t('cs.tips') }}</h4>
+                        <ul class="cs-list">
+                          @for (l of s.tips; track $index) {
+                            <li class="cs-tip" [innerHTML]="l.html"></li>
+                          }
+                        </ul>
+                      </div>
+                    }
+                    @if (s.facts.length) {
+                      <div class="cs-facts">
+                        @for (g of s.facts; track $index) {
+                          <div class="cs-group">
+                            <h4>{{ g.heading }}</h4>
+                            <ul class="cs-list">
+                              @for (l of g.lines; track $index) {
+                                <li class="cs-fact" [class.cs-key]="l.key" [innerHTML]="l.html"></li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                      </div>
+                    }
+                    @if (showSyntax() && s.snippets.length) {
+                      @for (c of s.snippets; track $index) {
+                        <div class="cs-snippet">
+                          <span class="cs-dim cs-small cs-block">{{ locale.t('cs.syntaxFor') }} {{ c.heading }}</span>
+                          <app-code-block [code]="c.code" [lang]="c.lang" />
+                        </div>
+                      }
+                    }
+                  </div>
+                </article>
+              }
+            }
+          </div>
+        </section>
+      } @empty {
+        <p class="card">{{ locale.t('cs.noMatch') }}</p>
+      }
+    </div>
+
+  </div>
+}
+
+<button
+  type="button"
+  class="btn cs-top"
+  [class.show]="showTop()"
+  [attr.aria-hidden]="!showTop()"
+  [attr.tabindex]="showTop() ? 0 : -1"
+  [attr.aria-label]="locale.t('cs.backToTop')"
+  [title]="locale.t('cs.backToTop')"
+  (click)="toTop()"
+>↑</button>
