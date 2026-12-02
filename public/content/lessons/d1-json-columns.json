@@ -1,59 +1,59 @@
 {
   "subtopic": "d1-json-columns",
-  "title": { "en": "JSON columns & JSON indexes" },
+  "title": { "en": "JSON columns & JSON indexes", "roman": "JSON columns aur JSON indexes" },
   "lastVerified": "2026-11-15",
   "status": "preview",
-  "previewNote": { "en": "JSON indexes (CREATE JSON INDEX) are a preview feature in SQL Server 2025 and need the PREVIEW_FEATURES database scoped configuration." },
+  "previewNote": { "en": "JSON indexes (CREATE JSON INDEX) are a preview feature in SQL Server 2025 and need the PREVIEW_FEATURES database scoped configuration.", "roman": "JSON indexes (CREATE JSON INDEX) SQL Server 2025 mein preview feature hain aur in ke liye PREVIEW_FEATURES database scoped configuration chahiye." },
   "prerequisiteRecap": [
     {
-      "heading": { "en": "JSON in 30 seconds" },
+      "heading": { "en": "JSON in 30 seconds", "roman": "JSON 30 seconds mein" },
       "body": {
-        "en": "JSON documents hold objects, arrays, strings, numbers, booleans and null. A path like `$.customer.city` addresses a value. If JSON itself is new to you, read the Foundations lesson 'JSON & semi-structured data from scratch' first — this subtopic focuses on *storing and indexing* JSON."
+        "en": "JSON documents hold objects, arrays, strings, numbers, booleans and null. A path like `$.customer.city` addresses a value. If JSON itself is new to you, read the Foundations lesson 'JSON & semi-structured data from scratch' first — this subtopic focuses on *storing and indexing* JSON.", "roman": "JSON documents mein objects, arrays, strings, numbers, booleans aur null hote hain. `$.customer.city` jaisa path kisi value ka pata deta hai. Agar JSON hi aapke liye naya hai to pehle Foundations ka lesson 'JSON & semi-structured data from scratch' parhein — ye subtopic JSON ko *store aur index karne* par hai."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "Two ways to store JSON" },
+      "heading": { "en": "Two ways to store JSON", "roman": "JSON store karne ke do tareeqe" },
       "body": {
-        "en": "1. **nvarchar(max) + ISJSON() check** — the classic approach, works everywhere since SQL Server 2016. The document is plain text; every function call parses it again.\n2. **Native json type** (SQL Server 2025, Azure SQL Database, Azure SQL Managed Instance, SQL database in Fabric) — the document is parsed once at write time into an optimized binary format. Reads that extract values are faster, storage is smaller, and invalid JSON is rejected by the type itself (no CHECK constraint needed).\nConversion between json and (n)varchar is implicit in both directions. Choose the native type for new work on supported platforms; keep nvarchar(max) for SQL Server 2022-or-earlier compatibility."
+        "en": "1. **nvarchar(max) + ISJSON() check** — the classic approach, works everywhere since SQL Server 2016. The document is plain text; every function call parses it again.\n2. **Native json type** (SQL Server 2025, Azure SQL Database, Azure SQL Managed Instance, SQL database in Fabric) — the document is parsed once at write time into an optimized binary format. Reads that extract values are faster, storage is smaller, and invalid JSON is rejected by the type itself (no CHECK constraint needed).\nConversion between json and (n)varchar is implicit in both directions. Choose the native type for new work on supported platforms; keep nvarchar(max) for SQL Server 2022-or-earlier compatibility.", "roman": "1. **nvarchar(max) + ISJSON() check** — purana tareeqa, SQL Server 2016 se har jagah chalta hai. Document saada text hai; har function call use dobara parse karta hai.\n2. **Native json type** (SQL Server 2025, Azure SQL Database, Azure SQL Managed Instance, SQL database in Fabric) — document likhte waqt ek dafa optimized binary format mein parse hota hai. Values nikalne wale reads tez hain, storage kam hai, aur invalid JSON ko type khud reject karti hai (CHECK constraint ki zaroorat nahi).\njson aur (n)varchar ke darmiyan conversion dono taraf implicit hai. Supported platforms par naye kaam ke liye native type chunein; SQL Server 2022 ya us se purane ke saath compatibility ke liye nvarchar(max) rakhein."
       },
       "code": "-- Native json type: invalid documents are rejected automatically\nCREATE TABLE dbo.Orders (\n    OrderId INT IDENTITY PRIMARY KEY,\n    Doc JSON NOT NULL\n);\n\nINSERT INTO dbo.Orders (Doc)\nVALUES ('{\"customer\":\"Adeel\",\"items\":[{\"sku\":\"A1\",\"qty\":2}]}');"
     },
     {
-      "heading": { "en": "JSON indexes" },
+      "heading": { "en": "JSON indexes", "roman": "JSON indexes" },
       "body": {
-        "en": "SQL Server 2025 introduces the **JSON index** (preview feature; requires `PREVIEW_FEATURES = ON`): `CREATE JSON INDEX … ON table (json_column)` optionally `FOR ('$.path1', '$.path2')` to index only specific paths. It indexes keys and values inside the document so path-based predicates (JSON_VALUE comparisons, JSON_PATH_EXISTS, JSON_CONTAINS) can seek instead of parsing every row. Before JSON indexes (and still, on older versions), the standard pattern is a **computed column + regular B-tree index**: add `Col AS JSON_VALUE(Doc, '$.path')` and index it — fast for that one path, with the index usable even by queries written against JSON_VALUE."
+        "en": "SQL Server 2025 introduces the **JSON index** (preview feature; requires `PREVIEW_FEATURES = ON`): `CREATE JSON INDEX … ON table (json_column)` optionally `FOR ('$.path1', '$.path2')` to index only specific paths. It indexes keys and values inside the document so path-based predicates (JSON_VALUE comparisons, JSON_PATH_EXISTS, JSON_CONTAINS) can seek instead of parsing every row. Before JSON indexes (and still, on older versions), the standard pattern is a **computed column + regular B-tree index**: add `Col AS JSON_VALUE(Doc, '$.path')` and index it — fast for that one path, with the index usable even by queries written against JSON_VALUE.", "roman": "SQL Server 2025 **JSON index** laata hai (preview feature; `PREVIEW_FEATURES = ON` chahiye): `CREATE JSON INDEX … ON table (json_column)` aur chahein to `FOR ('$.path1', '$.path2')` taake sirf khaas paths index hon. Ye document ke andar keys aur values ko index karta hai taake path-based predicates (JSON_VALUE comparisons, JSON_PATH_EXISTS, JSON_CONTAINS) har row parse karne ke bajaye seek kar sakein. JSON indexes se pehle (aur purane versions par ab bhi) standard pattern **computed column + regular B-tree index** hai: `Col AS JSON_VALUE(Doc, '$.path')` add karein aur use index karein — us ek path ke liye tez, aur JSON_VALUE par likhi queries bhi is index ko use kar sakti hain."
       },
       "code": "-- SQL Server 2025 JSON index (preview)\nALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;\nCREATE JSON INDEX JX_Orders_Doc ON dbo.Orders (Doc) FOR ('$.customer');\n\n-- Classic pattern: computed column + B-tree\nALTER TABLE dbo.Orders\n    ADD CustomerName AS JSON_VALUE(Doc, '$.customer');\nCREATE INDEX IX_Orders_Customer ON dbo.Orders (CustomerName);"
     },
     {
-      "heading": { "en": "Modeling: columns vs JSON" },
+      "heading": { "en": "Modeling: columns vs JSON", "roman": "Modeling: columns vs JSON" },
       "body": {
-        "en": "Promote to **relational columns** what you filter, join, aggregate or constrain often; keep in **JSON** what is sparse, variable, or schema-flexible (per-category product attributes, settings blobs, event payloads). Hybrid rows — fixed columns plus one JSON column — are the recommended pattern. Red flags that something should NOT be JSON: foreign keys point at it, you need column constraints on it, every query extracts it."
+        "en": "Promote to **relational columns** what you filter, join, aggregate or constrain often; keep in **JSON** what is sparse, variable, or schema-flexible (per-category product attributes, settings blobs, event payloads). Hybrid rows — fixed columns plus one JSON column — are the recommended pattern. Red flags that something should NOT be JSON: foreign keys point at it, you need column constraints on it, every query extracts it.", "roman": "Jin cheezon ko aap aksar filter, join, aggregate ya constrain karte hain unhein **relational columns** banayein; jo sparse, badalne wala ya schema-flexible ho use **JSON** mein rakhein (har category ke product attributes, settings blobs, event payloads). Hybrid rows — fixed columns aur ek JSON column — recommended pattern hai. Khatre ki nishaniyan ke koi cheez JSON NAHI honi chahiye: foreign keys us ki taraf point karti hain, us par column constraints chahiye, har query use nikalti hai."
       }
     },
     {
-      "heading": { "en": "Validating and constraining JSON" },
+      "heading": { "en": "Validating and constraining JSON", "roman": "JSON ko validate aur constrain karna" },
       "body": {
-        "en": "With nvarchar storage, enforce well-formedness with `CHECK (ISJSON(Doc) = 1)`; `ISJSON(doc, VALUE | ARRAY | OBJECT | SCALAR)` can also check the top-level kind. With the native json type, well-formedness is inherent. Business-level checks still use constraints on computed columns (e.g. require a positive `$.total`)."
+        "en": "With nvarchar storage, enforce well-formedness with `CHECK (ISJSON(Doc) = 1)`; `ISJSON(doc, VALUE | ARRAY | OBJECT | SCALAR)` can also check the top-level kind. With the native json type, well-formedness is inherent. Business-level checks still use constraints on computed columns (e.g. require a positive `$.total`).", "roman": "nvarchar storage ke saath well-formedness `CHECK (ISJSON(Doc) = 1)` se lagu karein; `ISJSON(doc, VALUE | ARRAY | OBJECT | SCALAR)` top-level kind bhi check kar sakta hai. Native json type mein well-formedness andar se hi hoti hai. Business-level checks ab bhi computed columns par constraints se hote hain (jaise positive `$.total` lazmi karna)."
       },
       "code": "CREATE TABLE dbo.Events (\n    EventId BIGINT IDENTITY PRIMARY KEY,\n    Payload NVARCHAR(MAX) NOT NULL\n        CONSTRAINT CK_Events_Json CHECK (ISJSON(Payload) = 1),\n    Total AS CAST(JSON_VALUE(Payload, '$.total') AS DECIMAL(12,2)),\n    CONSTRAINT CK_Events_Total CHECK (Total IS NULL OR Total >= 0)\n);"
     },
     {
-      "heading": { "en": "Updating JSON in place" },
+      "heading": { "en": "Updating JSON in place", "roman": "JSON ko wahin update karna" },
       "body": {
-        "en": "`JSON_MODIFY(doc, path, newValue)` returns the document with one change: update a property, append to an array (`'append $.tags'`), or delete (set to NULL in lax mode). Chain calls for multiple edits. With the native json type, the engine can apply such modifications more efficiently than rewriting a huge text blob. The dedicated functions subtopic (JSON functions) drills query syntax in depth."
+        "en": "`JSON_MODIFY(doc, path, newValue)` returns the document with one change: update a property, append to an array (`'append $.tags'`), or delete (set to NULL in lax mode). Chain calls for multiple edits. With the native json type, the engine can apply such modifications more efficiently than rewriting a huge text blob. The dedicated functions subtopic (JSON functions) drills query syntax in depth.", "roman": "`JSON_MODIFY(doc, path, newValue)` ek tabdeeli ke saath document wapas deta hai: property update karna, array mein add karna (`'append $.tags'`), ya delete karna (lax mode mein NULL set karke). Kai edits ke liye calls ko jorein. Native json type ke saath engine aisi tabdeeliyan bare text blob ko dobara likhne se zyada behtar tareeqe se laga sakta hai. Functions wala alag subtopic (JSON functions) query syntax gehrai se karwata hai."
       },
       "code": "UPDATE dbo.Orders\nSET Doc = JSON_MODIFY(\n            JSON_MODIFY(Doc, '$.status', 'shipped'),\n            'append $.history', JSON_OBJECT('at': SYSUTCDATETIME(), 'event': 'ship'))\nWHERE OrderId = @id;"
     }
   ],
   "examTips": [
-    { "en": "Native json type: SQL Server 2025 / Azure SQL / Fabric; binary-optimized; invalid JSON rejected; implicit conversion with strings. nvarchar(max)+ISJSON for older targets." },
-    { "en": "JSON index (CREATE JSON INDEX) is a SQL Server 2025 preview feature and can target specific paths with FOR ('$.path')." },
-    { "en": "Classic performance pattern: computed column over JSON_VALUE + B-tree index — still correct on all versions." },
-    { "en": "Columns for what you filter/join/constrain; JSON for sparse/variable attributes. Hybrid is the expected answer shape." },
-    { "en": "ISJSON can validate kind: ISJSON(x, ARRAY). CHECK constraints can't be added to a native json column for well-formedness because the type already guarantees it." }
+    { "en": "Native json type: SQL Server 2025 / Azure SQL / Fabric; binary-optimized; invalid JSON rejected; implicit conversion with strings. nvarchar(max)+ISJSON for older targets.", "roman": "Native json type: SQL Server 2025 / Azure SQL / Fabric; binary-optimized; invalid JSON reject; strings ke saath implicit conversion. Purane targets ke liye nvarchar(max)+ISJSON." },
+    { "en": "JSON index (CREATE JSON INDEX) is a SQL Server 2025 preview feature and can target specific paths with FOR ('$.path').", "roman": "JSON index (CREATE JSON INDEX) SQL Server 2025 ka preview feature hai aur FOR ('$.path') se khaas paths ko target kar sakta hai." },
+    { "en": "Classic performance pattern: computed column over JSON_VALUE + B-tree index — still correct on all versions.", "roman": "Purana performance pattern: JSON_VALUE par computed column + B-tree index — har version par ab bhi sahi." },
+    { "en": "Columns for what you filter/join/constrain; JSON for sparse/variable attributes. Hybrid is the expected answer shape.", "roman": "Jo filter/join/constrain karte hain us ke liye columns; sparse/badalne wale attributes ke liye JSON. Hybrid hi mutawaqqa jawab ki shakal hai." },
+    { "en": "ISJSON can validate kind: ISJSON(x, ARRAY). CHECK constraints can't be added to a native json column for well-formedness because the type already guarantees it.", "roman": "ISJSON kind validate kar sakta hai: ISJSON(x, ARRAY). Native json column par well-formedness ke liye CHECK constraints nahi lag sakte kyunke type pehle hi is ki guarantee deti hai." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type",

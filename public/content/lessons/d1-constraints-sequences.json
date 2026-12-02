@@ -1,59 +1,59 @@
 {
   "subtopic": "d1-constraints-sequences",
-  "title": { "en": "Constraints & sequences" },
+  "title": { "en": "Constraints & sequences", "roman": "Constraints aur sequences" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "prerequisiteRecap": [
     {
-      "heading": { "en": "Why constraints exist" },
+      "heading": { "en": "Why constraints exist", "roman": "Constraints kyun hain" },
       "body": {
-        "en": "Constraints are rules the **database engine** enforces on every write, no matter which application or script performs it. Application-side validation can be bypassed; constraints cannot. The exam expects you to pick the right constraint for a requirement and to know the side effects (indexes, NULL handling, cascades)."
+        "en": "Constraints are rules the **database engine** enforces on every write, no matter which application or script performs it. Application-side validation can be bypassed; constraints cannot. The exam expects you to pick the right constraint for a requirement and to know the side effects (indexes, NULL handling, cascades).", "roman": "Constraints woh rules hain jo **database engine** har write par lagu karta hai, chahe koi bhi application ya script likh rahi ho. Application ki taraf validation ko bypass kiya ja sakta hai; constraints ko nahi. Exam chahta hai ke aap kisi requirement ke liye sahi constraint chunein aur us ke side effects jaanein (indexes, NULL handling, cascades)."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "PRIMARY KEY and UNIQUE" },
+      "heading": { "en": "PRIMARY KEY and UNIQUE", "roman": "PRIMARY KEY aur UNIQUE" },
       "body": {
-        "en": "- **PRIMARY KEY**: uniquely identifies each row; disallows NULL; one per table; enforced by a unique index (clustered by default if none exists).\n- **UNIQUE**: also enforces uniqueness, but allows exactly **one NULL** (SQL Server treats NULL as a value here, unlike the standard); multiple UNIQUE constraints allowed; enforced by a nonclustered unique index by default.\nNeed many NULLs but unique non-NULLs? Use a **filtered unique index** with `WHERE Col IS NOT NULL` instead of a UNIQUE constraint."
+        "en": "- **PRIMARY KEY**: uniquely identifies each row; disallows NULL; one per table; enforced by a unique index (clustered by default if none exists).\n- **UNIQUE**: also enforces uniqueness, but allows exactly **one NULL** (SQL Server treats NULL as a value here, unlike the standard); multiple UNIQUE constraints allowed; enforced by a nonclustered unique index by default.\nNeed many NULLs but unique non-NULLs? Use a **filtered unique index** with `WHERE Col IS NOT NULL` instead of a UNIQUE constraint.", "roman": "- **PRIMARY KEY**: har row ki alag pehchaan; NULL ki ijazat nahi; har table mein ek; unique index se lagu hoti hai (agar koi na ho to default mein clustered).\n- **UNIQUE**: ye bhi uniqueness lagu karta hai, lekin theek **ek NULL** ki ijazat deta hai (yahan SQL Server NULL ko value samajhta hai, standard ke bar-aks); kai UNIQUE constraints ho sakte hain; default mein nonclustered unique index se lagu hota hai.\nBohat se NULLs chahiye lekin non-NULLs unique hon? UNIQUE constraint ke bajaye `WHERE Col IS NOT NULL` ke saath **filtered unique index** use karein."
       },
       "code": "CREATE TABLE dbo.Users (\n    UserId INT IDENTITY CONSTRAINT PK_Users PRIMARY KEY,\n    LoginName NVARCHAR(100) NOT NULL CONSTRAINT UQ_Users_Login UNIQUE,\n    NationalId CHAR(13) NULL\n);\n-- Many NULL NationalIds allowed, non-NULLs unique:\nCREATE UNIQUE INDEX UX_Users_NationalId ON dbo.Users(NationalId)\n    WHERE NationalId IS NOT NULL;"
     },
     {
-      "heading": { "en": "FOREIGN KEY and referential actions" },
+      "heading": { "en": "FOREIGN KEY and referential actions", "roman": "FOREIGN KEY aur referential actions" },
       "body": {
-        "en": "A FOREIGN KEY makes child values match a parent's PK/UNIQUE key (or be NULL). Referential actions on the parent's UPDATE/DELETE:\n- `NO ACTION` (default) — block the change if children exist.\n- `CASCADE` — propagate the delete/update to children.\n- `SET NULL` / `SET DEFAULT` — detach children by setting the FK column.\nFacts the exam probes: FKs must reference a PK or UNIQUE constraint; the FK column is **not** automatically indexed (create one yourself — joins and cascades need it); `WITH NOCHECK` skips validating existing rows and leaves the constraint *untrusted* (optimizer benefits lost until `WITH CHECK CHECK CONSTRAINT` revalidates)."
+        "en": "A FOREIGN KEY makes child values match a parent's PK/UNIQUE key (or be NULL). Referential actions on the parent's UPDATE/DELETE:\n- `NO ACTION` (default) — block the change if children exist.\n- `CASCADE` — propagate the delete/update to children.\n- `SET NULL` / `SET DEFAULT` — detach children by setting the FK column.\nFacts the exam probes: FKs must reference a PK or UNIQUE constraint; the FK column is **not** automatically indexed (create one yourself — joins and cascades need it); `WITH NOCHECK` skips validating existing rows and leaves the constraint *untrusted* (optimizer benefits lost until `WITH CHECK CHECK CONSTRAINT` revalidates).", "roman": "FOREIGN KEY child values ko parent ki PK/UNIQUE key se match karwata hai (ya woh NULL hon). Parent ke UPDATE/DELETE par referential actions:\n- `NO ACTION` (default) — agar children hon to tabdeeli rok do.\n- `CASCADE` — delete/update ko children tak pohanchao.\n- `SET NULL` / `SET DEFAULT` — FK column set karke children ko alag karo.\nWoh baatein jo exam parakhta hai: FKs ko PK ya UNIQUE constraint ko reference karna zaroori hai; FK column khud-ba-khud index **nahi** hota (khud banayein — joins aur cascades ko is ki zaroorat hai); `WITH NOCHECK` maujooda rows ki validation chhor deta hai aur constraint ko *untrusted* chhorta hai (jab tak `WITH CHECK CHECK CONSTRAINT` dobara validate na kare, optimizer ke faide khatam)."
       },
       "code": "ALTER TABLE dbo.Orders\n    ADD CONSTRAINT FK_Orders_Customer\n    FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId)\n    ON DELETE NO ACTION\n    ON UPDATE CASCADE;\n\nCREATE INDEX IX_Orders_CustomerId ON dbo.Orders(CustomerId); -- do this too"
     },
     {
-      "heading": { "en": "CHECK and DEFAULT" },
+      "heading": { "en": "CHECK and DEFAULT", "roman": "CHECK aur DEFAULT" },
       "body": {
-        "en": "- **CHECK** enforces a boolean expression per row (`Price > 0`, `EndDate >= StartDate` — multi-column checks are table-level constraints). A row passes when the expression is TRUE **or UNKNOWN**: NULLs slip through CHECKs — a classic trap.\n- **DEFAULT** supplies a value when the INSERT omits the column (functions allowed: `SYSUTCDATETIME()`, `NEWID()`).\nCHECK constraints can call scalar functions (including `REGEXP_LIKE` in SQL Server 2025 for pattern validation) but not query other tables (use triggers or indexed constraints for cross-row rules)."
+        "en": "- **CHECK** enforces a boolean expression per row (`Price > 0`, `EndDate >= StartDate` — multi-column checks are table-level constraints). A row passes when the expression is TRUE **or UNKNOWN**: NULLs slip through CHECKs — a classic trap.\n- **DEFAULT** supplies a value when the INSERT omits the column (functions allowed: `SYSUTCDATETIME()`, `NEWID()`).\nCHECK constraints can call scalar functions (including `REGEXP_LIKE` in SQL Server 2025 for pattern validation) but not query other tables (use triggers or indexed constraints for cross-row rules).", "roman": "- **CHECK** har row par ek boolean expression lagu karta hai (`Price > 0`, `EndDate >= StartDate` — kai columns wale checks table-level constraints hote hain). Row tab pass hoti hai jab expression TRUE **ya UNKNOWN** ho: NULLs CHECKs se nikal jaate hain — mashhoor trap.\n- **DEFAULT** tab value deta hai jab INSERT column chhor de (functions ki ijazat: `SYSUTCDATETIME()`, `NEWID()`).\nCHECK constraints scalar functions call kar sakte hain (pattern validation ke liye SQL Server 2025 mein `REGEXP_LIKE` samet) lekin doosri tables ko query nahi kar sakte (cross-row rules ke liye triggers ya indexed constraints use karein)."
       },
       "code": "CREATE TABLE dbo.Bookings (\n    BookingId INT IDENTITY PRIMARY KEY,\n    StartDate DATE NOT NULL,\n    EndDate   DATE NOT NULL,\n    Seats     TINYINT NOT NULL CONSTRAINT DF_Bookings_Seats DEFAULT (1),\n    Email     VARCHAR(320)\n        CHECK (REGEXP_LIKE(Email, '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$')),\n    CONSTRAINT CK_Bookings_Dates CHECK (EndDate >= StartDate)\n);"
     },
     {
-      "heading": { "en": "Sequences" },
+      "heading": { "en": "Sequences", "roman": "Sequences" },
       "body": {
-        "en": "A **SEQUENCE** is a standalone number generator, unlike IDENTITY which is bound to one column of one table.\n- Get values with `NEXT VALUE FOR dbo.SeqName` — in SELECTs, DEFAULTs, or ahead of the INSERT (so the app can know the id first).\n- Options: `START WITH`, `INCREMENT BY` (can be negative), `MINVALUE/MAXVALUE`, `CYCLE` (wrap around), `CACHE n` (performance; a crash can skip cached numbers).\n- One sequence can feed **multiple tables** (e.g. one document-number series across Invoices and CreditNotes).\n- `sp_sequence_get_range` reserves a block of values for bulk operations.\nLike IDENTITY, sequences do **not** guarantee gap-free numbering — rollbacks and cache losses skip values. If the law requires gapless invoice numbers, you need your own serializing logic."
+        "en": "A **SEQUENCE** is a standalone number generator, unlike IDENTITY which is bound to one column of one table.\n- Get values with `NEXT VALUE FOR dbo.SeqName` — in SELECTs, DEFAULTs, or ahead of the INSERT (so the app can know the id first).\n- Options: `START WITH`, `INCREMENT BY` (can be negative), `MINVALUE/MAXVALUE`, `CYCLE` (wrap around), `CACHE n` (performance; a crash can skip cached numbers).\n- One sequence can feed **multiple tables** (e.g. one document-number series across Invoices and CreditNotes).\n- `sp_sequence_get_range` reserves a block of values for bulk operations.\nLike IDENTITY, sequences do **not** guarantee gap-free numbering — rollbacks and cache losses skip values. If the law requires gapless invoice numbers, you need your own serializing logic.", "roman": "**SEQUENCE** ek alag number generator hai, IDENTITY ke bar-aks jo ek table ke ek column se bandha hota hai.\n- Values `NEXT VALUE FOR dbo.SeqName` se lein — SELECTs, DEFAULTs mein, ya INSERT se pehle (taake app ko id pehle maloom ho).\n- Options: `START WITH`, `INCREMENT BY` (negative bhi ho sakta hai), `MINVALUE/MAXVALUE`, `CYCLE` (ghoom kar wapas), `CACHE n` (performance; crash se cached numbers chhoot sakte hain).\n- Ek sequence **kai tables** ko numbers de sakta hai (jaise Invoices aur CreditNotes mein ek hi document-number series).\n- `sp_sequence_get_range` bulk operations ke liye values ka ek block reserve karta hai.\nIDENTITY ki tarah sequences bhi gap-free numbering ki guarantee **nahi** dete — rollbacks aur cache losses values chhor dete hain. Agar qanoon gapless invoice numbers maange to aapko apni serializing logic chahiye."
       },
       "code": "CREATE SEQUENCE dbo.DocumentNumber\n    AS INT\n    START WITH 10000\n    INCREMENT BY 1\n    CACHE 100;\n\n-- Same series across two tables:\nCREATE TABLE dbo.Invoices   (DocNo INT DEFAULT (NEXT VALUE FOR dbo.DocumentNumber) PRIMARY KEY, ...);\nCREATE TABLE dbo.CreditNotes(DocNo INT DEFAULT (NEXT VALUE FOR dbo.DocumentNumber) PRIMARY KEY, ...);"
     },
     {
-      "heading": { "en": "IDENTITY vs SEQUENCE decision" },
+      "heading": { "en": "IDENTITY vs SEQUENCE decision", "roman": "IDENTITY vs SEQUENCE ka faisla" },
       "body": {
-        "en": "Choose **IDENTITY** for a simple per-table surrogate key. Choose **SEQUENCE** when you need: values before insert, one series shared across tables, cycling, a different increment at runtime (`ALTER SEQUENCE … RESTART`), or the same generator from multiple sessions without a table dependency. Both produce gaps; neither is 'safer' for gapless numbering."
+        "en": "Choose **IDENTITY** for a simple per-table surrogate key. Choose **SEQUENCE** when you need: values before insert, one series shared across tables, cycling, a different increment at runtime (`ALTER SEQUENCE … RESTART`), or the same generator from multiple sessions without a table dependency. Both produce gaps; neither is 'safer' for gapless numbering.", "roman": "Saadi per-table surrogate key ke liye **IDENTITY** chunein. **SEQUENCE** tab chunein jab chahiye: insert se pehle values, tables mein mushtarik ek series, cycling, runtime par mukhtalif increment (`ALTER SEQUENCE … RESTART`), ya table dependency ke baghair kai sessions se ek hi generator. Dono gaps chhorte hain; gapless numbering ke liye koi bhi 'zyada mehfooz' nahi."
       }
     }
   ],
   "examTips": [
-    { "en": "UNIQUE constraint allows ONE NULL; filtered unique index (WHERE col IS NOT NULL) allows many." },
-    { "en": "CHECK passes NULL (UNKNOWN is not failure). To force a value, combine CHECK with NOT NULL." },
-    { "en": "FK columns are NOT auto-indexed. FK must reference PK or UNIQUE. NOCHECK ⇒ untrusted constraint." },
-    { "en": "NEXT VALUE FOR works in DEFAULTs and SELECTs; sequences can be shared across tables and can CYCLE." },
-    { "en": "IDENTITY and SEQUENCE both leave gaps after rollbacks/restarts — gapless requirements need app logic." },
-    { "en": "ON DELETE CASCADE wording trap: 'delete children automatically' = CASCADE; 'prevent deleting parents with children' = NO ACTION (default)." }
+    { "en": "UNIQUE constraint allows ONE NULL; filtered unique index (WHERE col IS NOT NULL) allows many.", "roman": "UNIQUE constraint EK NULL ki ijazat deta hai; filtered unique index (WHERE col IS NOT NULL) bohat se NULLs ki." },
+    { "en": "CHECK passes NULL (UNKNOWN is not failure). To force a value, combine CHECK with NOT NULL.", "roman": "CHECK NULL ko pass kar deta hai (UNKNOWN failure nahi). Value lazmi karne ke liye CHECK ke saath NOT NULL lagayein." },
+    { "en": "FK columns are NOT auto-indexed. FK must reference PK or UNIQUE. NOCHECK ⇒ untrusted constraint.", "roman": "FK columns khud index NAHI hote. FK ko PK ya UNIQUE ko reference karna zaroori hai. NOCHECK ⇒ untrusted constraint." },
+    { "en": "NEXT VALUE FOR works in DEFAULTs and SELECTs; sequences can be shared across tables and can CYCLE.", "roman": "NEXT VALUE FOR DEFAULTs aur SELECTs mein chalta hai; sequences tables mein share ho sakte hain aur CYCLE kar sakte hain." },
+    { "en": "IDENTITY and SEQUENCE both leave gaps after rollbacks/restarts — gapless requirements need app logic.", "roman": "IDENTITY aur SEQUENCE dono rollbacks/restarts ke baad gaps chhorte hain — gapless requirements ke liye app logic chahiye." },
+    { "en": "ON DELETE CASCADE wording trap: 'delete children automatically' = CASCADE; 'prevent deleting parents with children' = NO ACTION (default).", "roman": "ON DELETE CASCADE ki wording ka trap: 'delete children automatically' = CASCADE; 'prevent deleting parents with children' = NO ACTION (default)." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints",
