@@ -68,6 +68,7 @@ type Detail = 'full' | 'key' | 'tips';
 /** Collapsed domains ('d-<id>') and subtopics, remembered per browser. */
 const COLLAPSE_KEY = 'dp800.cheatsheet.collapsed.v1';
 const NONE: ReadonlySet<string> = new Set();
+const MIN_QUERY = 2;
 
 function loadCollapsed(): Set<string> {
   try {
@@ -153,7 +154,11 @@ export class CheatsheetPage {
   protected readonly query = signal('');
   /** … and what the sheet is filtered by (debounced while typing). */
   private readonly appliedQuery = signal('');
-  private readonly normalizedQuery = computed(() => plainText(this.appliedQuery()).trim().toLowerCase());
+  /** Search starts at two characters — a single letter matches nearly every line. */
+  private readonly normalizedQuery = computed(() => {
+    const q = plainText(this.appliedQuery()).trim().toLowerCase();
+    return q.length >= MIN_QUERY ? q : '';
+  });
   protected readonly searching = computed(() => this.normalizedQuery().length > 0);
 
   protected readonly detail = signal<Detail>('full');
@@ -356,7 +361,11 @@ export class CheatsheetPage {
       const id = el?.dataset['sub'];
       if (id) bySub.set(id, (bySub.get(id) ?? 0) + 1);
     }
-    if (hl && this.ranges.length) hl.set('cs-match', new Highlight(...this.ranges));
+    if (hl && this.ranges.length) {
+      const all = new Highlight();
+      for (const r of this.ranges) all.add(r);
+      hl.set('cs-match', all);
+    }
     this.matchCount.set(this.ranges.length);
     this.matchesBySub.set(bySub);
     this.currentMatch.set(-1);

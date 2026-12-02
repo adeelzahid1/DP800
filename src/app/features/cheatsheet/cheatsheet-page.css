@@ -536,8 +536,41 @@ app-cheatsheet-page {
     padding-left: 12px;
   }
 
+  /* One row: [Contents] [search] [Filters]. While searching, the input takes
+     the first row and [Contents] [count] [↑][↓] [Filters] the second. */
+  .cs-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .cs-search-wrap {
+    display: contents;
+  }
+
+  .cs-search {
+    flex: 1 1 120px;
+  }
+
+  .cs-row.searching .cs-search {
+    order: -1;
+    flex-basis: 100%;
+  }
+
   .cs-match-count {
-    font-size: 0.78rem;
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .cs-match-btn {
+    order: 2;
+  }
+
+  .cs-filters-btn {
+    order: 3;
   }
 }
 

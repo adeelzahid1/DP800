@@ -16,7 +16,7 @@
 <!-- Sticky toolbar: search (+ match navigation) always visible; the other
      controls fold into "Filters" on small screens. -->
 <div class="cs-controls" #controls>
-  <div class="cs-row">
+  <div class="cs-row" [class.searching]="searching()">
     <button
       #tocBtn
       type="button"
