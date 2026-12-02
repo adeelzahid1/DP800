@@ -341,3 +341,14 @@ input[type='radio'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  .skip-link,
+  .topbar {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}

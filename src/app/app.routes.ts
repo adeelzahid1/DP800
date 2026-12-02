@@ -31,6 +31,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/flashcards/flashcards-page').then((m) => m.FlashcardsPage),
   },
   {
+    path: 'cheatsheet',
+    loadComponent: () => import('./features/cheatsheet/cheatsheet-page').then((m) => m.CheatsheetPage),
+  },
+  {
     path: 'mock',
     loadComponent: () => import('./features/mock/mock-setup').then((m) => m.MockSetup),
   },
