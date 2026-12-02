@@ -1,11 +1,10 @@
 /**
- * Cheat-sheet extraction: pulls the fact-bearing lines out of a lesson section
- * body WITHOUT rewriting them, so the cheat sheet only ever shows text that is
- * already in the (verified) lessons.
+ * Cheat-sheet extraction: splits a lesson section body into units (bullet /
+ * numbered lines and paragraph sentences) WITHOUT rewriting them, so the cheat
+ * sheet only ever shows text that is already in the (verified) lessons.
  *
- * A "fact" is a bullet / numbered line, or a sentence of a paragraph, that
- * contains a **bold** term, a `code` term or a number. Pure narrative sentences
- * are left to the full lesson.
+ * A unit is a "key fact" when it contains a **bold** term, a `code` term or a
+ * number; the condensed view shows only those, the full view shows every unit.
  */
 
 const FACT_MARKER = /\*\*[^*]+\*\*|`[^`]+`|\d/;
@@ -43,22 +42,35 @@ export function splitSentences(paragraph: string): string[] {
   return out;
 }
 
-/** Fact lines from one section body, in their original order and wording. */
-export function keyFacts(body: string): string[] {
-  const facts: string[] = [];
+export interface LessonUnit {
+  text: string;
+  /** Contains a bold term, code or a number. */
+  key: boolean;
+}
+
+/** Every unit of one section body, in its original order and wording. */
+export function lessonUnits(body: string): LessonUnit[] {
+  const units: LessonUnit[] = [];
   for (const raw of body.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
     const item = /^(?:[-*]|\d+\.)\s+(.*)$/.exec(line);
-    if (item) {
-      if (FACT_MARKER.test(item[1])) facts.push(item[1]);
-      continue;
-    }
-    for (const sentence of splitSentences(line)) {
-      if (FACT_MARKER.test(sentence)) facts.push(sentence);
-    }
+    const parts = item ? [item[1]] : splitSentences(line);
+    for (const text of parts) units.push({ text, key: FACT_MARKER.test(text) });
   }
-  return facts;
+  return units;
+}
+
+/** Only the key-fact units of one section body. */
+export function keyFacts(body: string): string[] {
+  return lessonUnits(body)
+    .filter((u) => u.key)
+    .map((u) => u.text);
+}
+
+/** Text without **, * and ` markup, for searching. */
+export function plainText(text: string): string {
+  return text.replace(/\*\*|`/g, '').replace(/\*([^*\s][^*]*)\*/g, '$1');
 }
 
 /** Every **bold** and `code` term in a text (for completeness checks). */

@@ -1,4 +1,4 @@
-import { keyFacts, markedTerms, splitSentences } from './cheatsheet';
+import { keyFacts, lessonUnits, markedTerms, plainText, splitSentences } from './cheatsheet';
 
 describe('cheatsheet', () => {
   it('splits sentences without breaking code, bold or abbreviations', () => {
@@ -22,6 +22,20 @@ describe('cheatsheet', () => {
       'Use `OPTION (MAXRECURSION n)` to change it',
       'Step **one**',
     ]);
+  });
+
+  it('lists every unit and flags key facts', () => {
+    expect(lessonUnits('Narrative only. Has `code`.\n- plain bullet')).toEqual([
+      { text: 'Narrative only.', key: false },
+      { text: 'Has `code`.', key: true },
+      { text: 'plain bullet', key: false },
+    ]);
+  });
+
+  it('strips markup for search', () => {
+    expect(plainText('A **recursive** member uses `OPTION (MAXRECURSION n)` and *one* rule')).toBe(
+      'A recursive member uses OPTION (MAXRECURSION n) and one rule',
+    );
   });
 
   it('loses no bold or code term', () => {

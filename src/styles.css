@@ -351,4 +351,24 @@ input[type='radio'] {
   body {
     background: #fff;
   }
+
+  /* Print in the light palette even when the dark theme is on. */
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-elev: #ffffff;
+    --bg-sunken: #eceef1;
+    --text: #1a2330;
+    --text-dim: #4b5565;
+    --border: #d4d9e0;
+    --primary: #0b57d0;
+    --primary-soft: #e3ecfb;
+    --accent: #7c3aed;
+    --ok: #157145;
+    --ok-soft: #d8f3e3;
+    --err: #b3261e;
+    --err-soft: #fbe3e1;
+    --warn: #8a5a00;
+    --warn-soft: #fdf0d3;
+  }
 }

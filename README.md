@@ -25,11 +25,12 @@ Developer Associate).
   Space/Enter flips, `1` = knew it, `2` = didn't know; on touch screens tap to
   flip and swipe right/left. Cards use the same Leitner boxes as questions but
   are stored separately (`dp800.cards.v1`) and included in the progress export.
-- **Cheat sheet:** one page (`#/cheatsheet`) built entirely from the lessons —
-  every exam tip, the fact-bearing lines of every lesson section (verbatim:
-  bullets and sentences with a **bold** term, `code` or a number) and every
-  syntax sample, for all subtopics. Search, domain filter, "tips only" mode and
-  print-friendly styles (`src/app/core/utils/cheatsheet.ts`).
+- **Cheat sheet:** one page (`#/cheatsheet`) built entirely from the lessons,
+  word for word — every exam tip, every sentence and bullet of every lesson
+  section, and every syntax sample, for all subtopics. Three levels:
+  *Everything*, *Key facts* (lines with a **bold** term, `code` or a number)
+  and *Tips only*; plus search, domain filter, optional syntax and print styles
+  that also work in dark theme (`src/app/core/utils/cheatsheet.ts`).
 - **Today's plan (Dashboard):** set your exam date and the portal spreads the
   unattempted questions evenly over the days left (keeping the last 2 days for
   mock exams and review), next to today's spaced-review and flashcard counts.

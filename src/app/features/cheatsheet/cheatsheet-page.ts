@@ -12,14 +12,16 @@ import { RouterLink } from '@angular/router';
 import { Lesson, LocalizedText } from '../../core/models/content.models';
 import { ContentService } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { keyFacts } from '../../core/utils/cheatsheet';
+import { lessonUnits, plainText } from '../../core/utils/cheatsheet';
 import { renderRichText } from '../../core/utils/highlight';
 import { parseDateInput } from '../../core/utils/study-plan';
 import { CodeBlock } from '../../shared/code-block';
 
 interface Line {
-  /** Plain text for searching. */
+  /** Plain text (markup stripped) for searching. */
   text: string;
+  /** Key fact: contains a bold term, code or a number. */
+  key: boolean;
   html: SafeHtml;
 }
 
@@ -53,7 +55,7 @@ interface DomainSheet {
   topics: TopicSheet[];
 }
 
-type Detail = 'full' | 'tips';
+type Detail = 'full' | 'key' | 'tips';
 
 /**
  * Cheat sheet built entirely from the lessons: every subtopic's exam tips, the
@@ -74,7 +76,8 @@ type Detail = 'full' | 'tips';
           {{ locale.t('cs.counts')
               .replace('{s}', '' + totals().subs)
               .replace('{t}', '' + totals().tips)
-              .replace('{f}', '' + totals().facts)
+              .replace('{f}', '' + totals().lines)
+              .replace('{k}', '' + totals().key)
               .replace('{c}', '' + totals().snippets) }}
         </p>
       }
@@ -92,6 +95,9 @@ type Detail = 'full' | 'tips';
       <div class="cs-seg" role="group" [attr.aria-label]="locale.t('cs.detail')">
         <button type="button" [class.on]="detail() === 'full'" [attr.aria-pressed]="detail() === 'full'" (click)="detail.set('full')">
           {{ locale.t('cs.full') }}
+        </button>
+        <button type="button" [class.on]="detail() === 'key'" [attr.aria-pressed]="detail() === 'key'" (click)="detail.set('key')">
+          {{ locale.t('cs.keyOnly') }}
         </button>
         <button type="button" [class.on]="detail() === 'tips'" [attr.aria-pressed]="detail() === 'tips'" (click)="detail.set('tips')">
           {{ locale.t('cs.tipsOnly') }}
@@ -147,15 +153,13 @@ type Detail = 'full' | 'tips';
                     }
                   </ul>
                 }
-                @if (detail() === 'full') {
-                  @for (g of s.facts; track $index) {
-                    <h4>{{ g.heading }}</h4>
-                    <ul class="cs-list">
-                      @for (l of g.lines; track $index) {
-                        <li class="cs-fact" [innerHTML]="l.html"></li>
-                      }
-                    </ul>
-                  }
+                @for (g of s.facts; track $index) {
+                  <h4>{{ g.heading }}</h4>
+                  <ul class="cs-list">
+                    @for (l of g.lines; track $index) {
+                      <li class="cs-fact" [class.cs-key]="l.key" [innerHTML]="l.html"></li>
+                    }
+                  </ul>
                 }
                 @if (showSyntax() && s.snippets.length) {
                   @for (c of s.snippets; track $index) {
@@ -226,31 +230,50 @@ export class CheatsheetPage {
   protected readonly domainFilter = signal('all');
 
   protected readonly totals = computed(() => {
-    const t = { subs: 0, tips: 0, facts: 0, snippets: 0 };
+    const t = { subs: 0, tips: 0, lines: 0, key: 0, snippets: 0 };
     for (const d of this.sheet())
       for (const tp of d.topics)
         for (const s of tp.subs) {
           t.subs++;
           t.tips += s.tips.length;
-          t.facts += s.facts.reduce((n, g) => n + g.lines.length, 0);
+          for (const g of s.facts) {
+            t.lines += g.lines.length;
+            t.key += g.lines.filter((l) => l.key).length;
+          }
           t.snippets += s.snippets.length;
         }
     return t;
   });
 
-  /** The sheet after the domain filter and search. A subtopic whose title matches shows in full. */
+  /**
+   * The sheet after the detail level, domain filter and search. A subtopic
+   * whose title matches the search shows in full (for the chosen detail level).
+   */
   protected readonly visible = computed<DomainSheet[]>(() => {
-    const q = this.query().trim().toLowerCase();
+    const q = plainText(this.query()).trim().toLowerCase();
     const dom = this.domainFilter();
-    const hit = (l: Line) => l.text.toLowerCase().includes(q);
+    const detail = this.detail();
+    const hit = (l: Line) => !q || l.text.toLowerCase().includes(q);
     const out: DomainSheet[] = [];
     for (const d of this.sheet()) {
       if (dom !== 'all' && d.id !== dom) continue;
       const topics: TopicSheet[] = [];
       for (const t of d.topics) {
         const subs: SubSheet[] = [];
-        for (const s of t.subs) {
-          if (!q || s.title.toLowerCase().includes(q)) {
+        for (const s0 of t.subs) {
+          const s: SubSheet =
+            detail === 'full'
+              ? s0
+              : {
+                  ...s0,
+                  facts:
+                    detail === 'tips'
+                      ? []
+                      : s0.facts
+                          .map((g) => ({ heading: g.heading, lines: g.lines.filter((l) => l.key) }))
+                          .filter((g) => g.lines.length > 0),
+                };
+          if (!q || plainText(s.title).toLowerCase().includes(q)) {
             subs.push(s);
             continue;
           }
@@ -300,9 +323,9 @@ export class CheatsheetPage {
     });
   }
 
-  private line(text: string): Line {
+  private line(text: string, key = true): Line {
     // renderRichText escapes its input and only emits known-safe tags.
-    return { text, html: this.sanitizer.bypassSecurityTrustHtml(renderRichText(text)) };
+    return { text: plainText(text), key, html: this.sanitizer.bypassSecurityTrustHtml(renderRichText(text)) };
   }
 
   private buildSub(l: Lesson): SubSheet {
@@ -323,7 +346,10 @@ export class CheatsheetPage {
       verified,
       tips: l.examTips.map((t) => this.line(lt(t))),
       facts: sections
-        .map((s) => ({ heading: lt(s.heading), lines: keyFacts(lt(s.body)).map((f) => this.line(f)) }))
+        .map((s) => ({
+          heading: lt(s.heading),
+          lines: lessonUnits(lt(s.body)).map((u) => this.line(u.text, u.key)),
+        }))
         .filter((g) => g.lines.length > 0),
       snippets: sections
         .filter((s) => !!s.code)
