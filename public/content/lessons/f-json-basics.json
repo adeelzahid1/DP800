@@ -1,56 +1,56 @@
 {
   "subtopic": "f-json-basics",
-  "title": { "en": "JSON & semi-structured data from scratch" },
+  "title": { "en": "JSON & semi-structured data from scratch", "roman": "JSON aur semi-structured data shuru se" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "sections": [
     {
-      "heading": { "en": "What \"semi-structured\" means" },
+      "heading": { "en": "What \"semi-structured\" means", "roman": "\"Semi-structured\" ka matlab" },
       "body": {
-        "en": "Relational tables are **structured**: every row has the same columns. JSON documents are **semi-structured**: each document carries its own shape, and two documents in the same collection can differ. Modern applications mix both — a product row with fixed columns (id, name, price) plus a JSON column for attributes that vary per product category. DP-800 tests exactly this mixed modeling."
+        "en": "Relational tables are **structured**: every row has the same columns. JSON documents are **semi-structured**: each document carries its own shape, and two documents in the same collection can differ. Modern applications mix both — a product row with fixed columns (id, name, price) plus a JSON column for attributes that vary per product category. DP-800 tests exactly this mixed modeling.", "roman": "Relational tables **structured** hoti hain: har row ke columns ek jaise hote hain. JSON documents **semi-structured** hote hain: har document apni shakal saath le kar chalta hai, aur ek hi collection ke do documents mukhtalif ho sakte hain. Modern applications dono ko milati hain — product ki row mein fixed columns (id, name, price) aur saath ek JSON column un attributes ke liye jo har product category mein badalte hain. DP-800 bilkul isi mixed modeling ko test karta hai."
       }
     },
     {
-      "heading": { "en": "JSON syntax in two minutes" },
+      "heading": { "en": "JSON syntax in two minutes", "roman": "JSON syntax do minute mein" },
       "body": {
-        "en": "JSON has objects (`{ \"key\": value }`), arrays (`[1, 2, 3]`), strings (double quotes only), numbers, booleans (`true`/`false`) and `null`. Keys are case-sensitive strings. No comments, no trailing commas, no single quotes. A **path** addresses a value: `$.customer.address.city` starts at the root `$` and walks down; `$.items[0].price` indexes into an array."
+        "en": "JSON has objects (`{ \"key\": value }`), arrays (`[1, 2, 3]`), strings (double quotes only), numbers, booleans (`true`/`false`) and `null`. Keys are case-sensitive strings. No comments, no trailing commas, no single quotes. A **path** addresses a value: `$.customer.address.city` starts at the root `$` and walks down; `$.items[0].price` indexes into an array.", "roman": "JSON mein objects (`{ \"key\": value }`), arrays (`[1, 2, 3]`), strings (sirf double quotes), numbers, booleans (`true`/`false`) aur `null` hote hain. Keys case-sensitive strings hoti hain. Comments nahi, aakhir mein faltu comma nahi, single quotes nahi. **path** kisi value ka pata deta hai: `$.customer.address.city` root `$` se shuru ho kar neeche jata hai; `$.items[0].price` array ke andar index karta hai."
       },
       "code": "{\n  \"orderId\": 1001,\n  \"customer\": { \"name\": \"Adeel\", \"city\": \"Lahore\" },\n  \"items\": [\n    { \"sku\": \"A1\", \"qty\": 2, \"price\": 15.5 },\n    { \"sku\": \"B7\", \"qty\": 1, \"price\": 99.0 }\n  ],\n  \"paid\": true\n}",
       "codeLang": "json"
     },
     {
-      "heading": { "en": "How SQL Server stores JSON" },
+      "heading": { "en": "How SQL Server stores JSON", "roman": "SQL Server JSON kaise store karta hai" },
       "body": {
-        "en": "Historically JSON text was stored in `nvarchar(max)` and validated with `ISJSON()`. SQL Server 2025, Azure SQL Database and SQL database in Fabric add a native **json data type** that stores documents in an optimized binary format — smaller, faster to parse, and still presented to you as text. The dedicated JSON subtopic in Domain 1 covers the type, JSON indexes and when to choose each option."
+        "en": "Historically JSON text was stored in `nvarchar(max)` and validated with `ISJSON()`. SQL Server 2025, Azure SQL Database and SQL database in Fabric add a native **json data type** that stores documents in an optimized binary format — smaller, faster to parse, and still presented to you as text. The dedicated JSON subtopic in Domain 1 covers the type, JSON indexes and when to choose each option.", "roman": "Pehle JSON text `nvarchar(max)` mein store hota tha aur `ISJSON()` se validate hota tha. SQL Server 2025, Azure SQL Database aur SQL database in Fabric ek native **json data type** laate hain jo documents ko optimized binary format mein store karta hai — chhota, parse karne mein tez, aur phir bhi aapko text ki shakal mein dikhta hai. Domain 1 ka JSON wala alag subtopic is type, JSON indexes aur har option kab chunna hai, ye sab cover karta hai."
       },
       "code": "-- Old pattern: text column + validation\nCREATE TABLE dbo.OrdersOld (\n    OrderId INT PRIMARY KEY,\n    Doc NVARCHAR(MAX) CHECK (ISJSON(Doc) = 1)\n);\n\n-- Modern pattern: native json type (SQL Server 2025 / Azure SQL / Fabric)\nCREATE TABLE dbo.Orders (\n    OrderId INT PRIMARY KEY,\n    Doc JSON NOT NULL\n);"
     },
     {
-      "heading": { "en": "Reading JSON: JSON_VALUE, JSON_QUERY, OPENJSON" },
+      "heading": { "en": "Reading JSON: JSON_VALUE, JSON_QUERY, OPENJSON", "roman": "JSON parhna: JSON_VALUE, JSON_QUERY, OPENJSON" },
       "body": {
-        "en": "- `JSON_VALUE(doc, '$.path')` extracts a **scalar** (string, number, bool).\n- `JSON_QUERY(doc, '$.path')` extracts an **object or array** (keeps it as JSON).\n- `OPENJSON(doc, '$.path')` turns JSON into **rows** — essential for joining JSON arrays against tables. With a `WITH` clause you project typed columns.\nMixing these up is a favorite exam trap: `JSON_VALUE` on an array returns `NULL` (in lax mode) rather than the array."
+        "en": "- `JSON_VALUE(doc, '$.path')` extracts a **scalar** (string, number, bool).\n- `JSON_QUERY(doc, '$.path')` extracts an **object or array** (keeps it as JSON).\n- `OPENJSON(doc, '$.path')` turns JSON into **rows** — essential for joining JSON arrays against tables. With a `WITH` clause you project typed columns.\nMixing these up is a favorite exam trap: `JSON_VALUE` on an array returns `NULL` (in lax mode) rather than the array.", "roman": "- `JSON_VALUE(doc, '$.path')` ek **scalar** nikalta hai (string, number, bool).\n- `JSON_QUERY(doc, '$.path')` ek **object ya array** nikalta hai (use JSON hi rakhta hai).\n- `OPENJSON(doc, '$.path')` JSON ko **rows** mein badalta hai — JSON arrays ko tables ke saath join karne ke liye zaroori. `WITH` clause ke saath aap typed columns project karte hain.\nIn ko aapas mein mila dena exam ka pasandida trap hai: array par `JSON_VALUE` (lax mode mein) array ke bajaye `NULL` wapas karta hai."
       },
       "code": "SELECT o.OrderId,\n       JSON_VALUE(o.Doc, '$.customer.name') AS CustomerName,\n       i.sku, i.qty, i.price\nFROM dbo.Orders AS o\nCROSS APPLY OPENJSON(o.Doc, '$.items')\n     WITH (sku VARCHAR(10) '$.sku',\n           qty INT          '$.qty',\n           price DECIMAL(9,2) '$.price') AS i;"
     },
     {
-      "heading": { "en": "Building JSON: JSON_OBJECT, JSON_ARRAY, FOR JSON" },
+      "heading": { "en": "Building JSON: JSON_OBJECT, JSON_ARRAY, FOR JSON", "roman": "JSON banana: JSON_OBJECT, JSON_ARRAY, FOR JSON" },
       "body": {
-        "en": "`JSON_OBJECT('key': value, …)` and `JSON_ARRAY(v1, v2, …)` construct JSON from relational values. Aggregates `JSON_ARRAYAGG(expr)` and `JSON_OBJECTAGG(k: v)` fold a whole group into one array/object. `FOR JSON PATH` turns an entire result set into a JSON document — the classic way to feed structured data to a language model or REST client, which returns in the RAG topics."
+        "en": "`JSON_OBJECT('key': value, …)` and `JSON_ARRAY(v1, v2, …)` construct JSON from relational values. Aggregates `JSON_ARRAYAGG(expr)` and `JSON_OBJECTAGG(k: v)` fold a whole group into one array/object. `FOR JSON PATH` turns an entire result set into a JSON document — the classic way to feed structured data to a language model or REST client, which returns in the RAG topics.", "roman": "`JSON_OBJECT('key': value, …)` aur `JSON_ARRAY(v1, v2, …)` relational values se JSON banate hain. Aggregates `JSON_ARRAYAGG(expr)` aur `JSON_OBJECTAGG(k: v)` poore group ko ek array/object mein samet dete hain. `FOR JSON PATH` poore result set ko ek JSON document bana deta hai — language model ya REST client ko structured data dene ka purana tareeqa, jo RAG topics mein dobara aata hai."
       },
       "code": "SELECT JSON_OBJECT(\n    'id': p.ProductId,\n    'name': p.Name,\n    'tags': JSON_QUERY('[\"sql\",\"ai\"]')\n) AS ProductJson\nFROM Production.Product AS p;"
     },
     {
-      "heading": { "en": "Lax vs strict paths" },
+      "heading": { "en": "Lax vs strict paths", "roman": "Lax vs strict paths" },
       "body": {
-        "en": "Paths default to **lax** mode: a missing property returns `NULL`. Prefix the path with `strict` (`'strict $.customer.vip'`) and a missing property raises an error instead. Use strict when silently missing data would corrupt results."
+        "en": "Paths default to **lax** mode: a missing property returns `NULL`. Prefix the path with `strict` (`'strict $.customer.vip'`) and a missing property raises an error instead. Use strict when silently missing data would corrupt results.", "roman": "Paths default mein **lax** mode mein hote hain: missing property `NULL` wapas karti hai. Path se pehle `strict` lagayein (`'strict $.customer.vip'`) to missing property ke bajaye error aata hai. Jab chupke se missing data results ko kharab kar sakta ho tab strict use karein."
       }
     }
   ],
   "examTips": [
-    { "en": "JSON_VALUE → scalars, JSON_QUERY → objects/arrays, OPENJSON → rows. Picking the wrong one returns NULL, not an error (lax mode)." },
-    { "en": "The native json type (binary, optimized) is the modern default on SQL Server 2025 / Azure SQL / Fabric; nvarchar(max) + ISJSON() remains for older compatibility." },
-    { "en": "OPENJSON without WITH returns key/value/type triples; with WITH it returns typed columns." },
-    { "en": "Strict path mode ('strict $.a.b') errors on missing properties; lax (default) returns NULL." }
+    { "en": "JSON_VALUE → scalars, JSON_QUERY → objects/arrays, OPENJSON → rows. Picking the wrong one returns NULL, not an error (lax mode).", "roman": "JSON_VALUE → scalars, JSON_QUERY → objects/arrays, OPENJSON → rows. Galat wala chunein to NULL milta hai, error nahi (lax mode)." },
+    { "en": "The native json type (binary, optimized) is the modern default on SQL Server 2025 / Azure SQL / Fabric; nvarchar(max) + ISJSON() remains for older compatibility.", "roman": "Native json type (binary, optimized) SQL Server 2025 / Azure SQL / Fabric par modern default hai; nvarchar(max) + ISJSON() purani compatibility ke liye rehta hai." },
+    { "en": "OPENJSON without WITH returns key/value/type triples; with WITH it returns typed columns.", "roman": "WITH ke baghair OPENJSON key/value/type triples deta hai; WITH ke saath typed columns deta hai." },
+    { "en": "Strict path mode ('strict $.a.b') errors on missing properties; lax (default) returns NULL.", "roman": "Strict path mode ('strict $.a.b') missing properties par error deta hai; lax (default) NULL deta hai." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server",

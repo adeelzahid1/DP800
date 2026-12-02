@@ -1,75 +1,75 @@
 {
   "subtopic": "f-tsql-refresher",
-  "title": { "en": "T-SQL refresher" },
+  "title": { "en": "T-SQL refresher", "roman": "T-SQL ka refresher" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "sections": [
     {
-      "heading": { "en": "Why this refresher exists" },
+      "heading": { "en": "Why this refresher exists", "roman": "Ye refresher kyun hai" },
       "body": {
-        "en": "DP-800 assumes you can already read and write T-SQL. As a .NET developer you have probably written queries through Entity Framework or Dapper; this refresher re-anchors the raw SQL skills the exam leans on. Skim what you know, slow down where something feels fuzzy. Every later subtopic builds on this one."
+        "en": "DP-800 assumes you can already read and write T-SQL. As a .NET developer you have probably written queries through Entity Framework or Dapper; this refresher re-anchors the raw SQL skills the exam leans on. Skim what you know, slow down where something feels fuzzy. Every later subtopic builds on this one.", "roman": "DP-800 maan kar chalta hai ke aap T-SQL parh aur likh sakte hain. .NET developer ke taur par aap ne shayad Entity Framework ya Dapper ke zariye queries likhi hon; ye refresher un raw SQL skills ko dobara pakka karta hai jin par exam tika hai. Jo aata hai use jaldi dekh lein, jahan cheez dhundli lage wahan ruk kar parhein. Aage ka har subtopic isi par khara hai."
       }
     },
     {
-      "heading": { "en": "SELECT, filtering and sorting" },
+      "heading": { "en": "SELECT, filtering and sorting", "roman": "SELECT, filtering aur sorting" },
       "body": {
-        "en": "A query names the columns it wants, the table it reads, and the rows it keeps. **Logical processing order** matters for the exam: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`. That order explains two classic traps: you cannot use a column alias defined in `SELECT` inside `WHERE` (it does not exist yet), and `HAVING` filters groups while `WHERE` filters rows before grouping."
+        "en": "A query names the columns it wants, the table it reads, and the rows it keeps. **Logical processing order** matters for the exam: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`. That order explains two classic traps: you cannot use a column alias defined in `SELECT` inside `WHERE` (it does not exist yet), and `HAVING` filters groups while `WHERE` filters rows before grouping.", "roman": "Query batati hai ke use kaun se columns chahiye, kaun si table parhni hai aur kaun si rows rakhni hain. Exam ke liye **Logical processing order** ahem hai: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`. Yahi order do mashhoor traps samjhata hai: `SELECT` mein define kiya gaya column alias aap `WHERE` ke andar use nahi kar sakte (woh abhi exist hi nahi karta), aur `HAVING` groups ko filter karta hai jabke `WHERE` grouping se pehle rows ko filter karta hai."
       },
       "code": "SELECT ProductId, Name, ListPrice,\n       ListPrice * 0.9 AS DiscountPrice\nFROM Production.Product\nWHERE ListPrice > 100          -- row filter (before grouping)\nORDER BY ListPrice DESC;       -- the only place ORDER BY is guaranteed"
     },
     {
-      "heading": { "en": "Joins" },
+      "heading": { "en": "Joins", "roman": "Joins" },
       "body": {
-        "en": "- `INNER JOIN`: only rows with a match on both sides.\n- `LEFT JOIN`: every row from the left table, `NULL`s where the right side has no match.\n- `RIGHT JOIN` / `FULL JOIN`: mirror image / union of both behaviors.\n- `CROSS JOIN`: every combination (no `ON` clause).\nA common trap: putting a filter on the right table of a `LEFT JOIN` into `WHERE` silently turns it into an `INNER JOIN`, because `NULL` never passes the predicate. Put that filter into the `ON` clause to keep the outer behavior."
+        "en": "- `INNER JOIN`: only rows with a match on both sides.\n- `LEFT JOIN`: every row from the left table, `NULL`s where the right side has no match.\n- `RIGHT JOIN` / `FULL JOIN`: mirror image / union of both behaviors.\n- `CROSS JOIN`: every combination (no `ON` clause).\nA common trap: putting a filter on the right table of a `LEFT JOIN` into `WHERE` silently turns it into an `INNER JOIN`, because `NULL` never passes the predicate. Put that filter into the `ON` clause to keep the outer behavior.", "roman": "- `INNER JOIN`: sirf woh rows jin ka dono taraf match ho.\n- `LEFT JOIN`: left table ki har row, aur jahan right side par match na ho wahan `NULL`s.\n- `RIGHT JOIN` / `FULL JOIN`: ulta aaina / dono behaviors ka milap.\n- `CROSS JOIN`: har combination (koi `ON` clause nahi).\nAam trap: `LEFT JOIN` ki right table par lagaya gaya filter agar `WHERE` mein rakh dein to woh chupke se `INNER JOIN` ban jata hai, kyunke `NULL` kabhi predicate pass nahi karta. Outer behavior rakhne ke liye ye filter `ON` clause mein rakhein."
       },
       "code": "-- Customers with their orders, keeping customers who have none\nSELECT c.CustomerId, c.Name, o.OrderId\nFROM Sales.Customer AS c\nLEFT JOIN Sales.[Order] AS o\n  ON o.CustomerId = c.CustomerId\n AND o.Status = 'Shipped';   -- filter in ON keeps the LEFT JOIN semantics"
     },
     {
-      "heading": { "en": "Aggregation" },
+      "heading": { "en": "Aggregation", "roman": "Aggregation" },
       "body": {
-        "en": "`COUNT`, `SUM`, `AVG`, `MIN`, `MAX` collapse many rows into one per group. Remember: `COUNT(*)` counts rows, `COUNT(col)` counts non-NULL values, and aggregates ignore `NULL` (an `AVG` over {10, NULL, 20} is 15, not 10). Every non-aggregated column in the `SELECT` list must appear in `GROUP BY`."
+        "en": "`COUNT`, `SUM`, `AVG`, `MIN`, `MAX` collapse many rows into one per group. Remember: `COUNT(*)` counts rows, `COUNT(col)` counts non-NULL values, and aggregates ignore `NULL` (an `AVG` over {10, NULL, 20} is 15, not 10). Every non-aggregated column in the `SELECT` list must appear in `GROUP BY`.", "roman": "`COUNT`, `SUM`, `AVG`, `MIN`, `MAX` bohat si rows ko har group ki ek row mein samet dete hain. Yaad rakhein: `COUNT(*)` rows ginta hai, `COUNT(col)` non-NULL values ginta hai, aur aggregates `NULL` ko ignore karte hain ({10, NULL, 20} ka `AVG` 15 hai, 10 nahi). `SELECT` list ka har non-aggregated column `GROUP BY` mein hona zaroori hai."
       },
       "code": "SELECT c.Country, COUNT(*) AS Orders, SUM(o.Total) AS Revenue\nFROM Sales.[Order] AS o\nJOIN Sales.Customer AS c ON c.CustomerId = o.CustomerId\nGROUP BY c.Country\nHAVING SUM(o.Total) > 10000;   -- group filter (after grouping)"
     },
     {
-      "heading": { "en": "NULL three-valued logic" },
+      "heading": { "en": "NULL three-valued logic", "roman": "NULL ki three-valued logic" },
       "body": {
-        "en": "Any comparison with `NULL` yields UNKNOWN, not true or false. `WHERE Price <> 10` drops rows where Price is `NULL`. Test with `IS NULL` / `IS NOT NULL`, and use `COALESCE(x, fallback)` to substitute. `NOT IN` with a subquery that returns a single `NULL` returns **no rows at all** — one of the most common exam traps; `NOT EXISTS` does not have this problem."
+        "en": "Any comparison with `NULL` yields UNKNOWN, not true or false. `WHERE Price <> 10` drops rows where Price is `NULL`. Test with `IS NULL` / `IS NOT NULL`, and use `COALESCE(x, fallback)` to substitute. `NOT IN` with a subquery that returns a single `NULL` returns **no rows at all** — one of the most common exam traps; `NOT EXISTS` does not have this problem.", "roman": "`NULL` ke saath har comparison UNKNOWN deta hai, true ya false nahi. `WHERE Price <> 10` un rows ko gira deta hai jahan Price `NULL` hai. Test ke liye `IS NULL` / `IS NOT NULL` use karein, aur badal dene ke liye `COALESCE(x, fallback)`. Agar subquery ek bhi `NULL` wapas kare to `NOT IN` **bilkul koi row nahi** deta — ye exam ke sab se aam traps mein se ek hai; `NOT EXISTS` mein ye masla nahi."
       }
     },
     {
-      "heading": { "en": "Data modification" },
+      "heading": { "en": "Data modification", "roman": "Data modification" },
       "body": {
-        "en": "`INSERT INTO … VALUES` / `INSERT INTO … SELECT` add rows; `UPDATE … SET … WHERE` changes them; `DELETE FROM … WHERE` removes them; `TRUNCATE TABLE` removes all rows faster, is minimally logged, resets identity values, and cannot have a `WHERE`. `MERGE` applies insert/update/delete in one statement from a source to a target. The `OUTPUT` clause returns the affected rows (via the `inserted` and `deleted` pseudo-tables) — handy and exam-relevant."
+        "en": "`INSERT INTO … VALUES` / `INSERT INTO … SELECT` add rows; `UPDATE … SET … WHERE` changes them; `DELETE FROM … WHERE` removes them; `TRUNCATE TABLE` removes all rows faster, is minimally logged, resets identity values, and cannot have a `WHERE`. `MERGE` applies insert/update/delete in one statement from a source to a target. The `OUTPUT` clause returns the affected rows (via the `inserted` and `deleted` pseudo-tables) — handy and exam-relevant.", "roman": "`INSERT INTO … VALUES` / `INSERT INTO … SELECT` rows add karte hain; `UPDATE … SET … WHERE` unhein badalta hai; `DELETE FROM … WHERE` unhein hatata hai; `TRUNCATE TABLE` saari rows tezi se hatata hai, minimally logged hota hai, identity values reset karta hai, aur is mein `WHERE` nahi ho sakta. `MERGE` ek hi statement mein source se target par insert/update/delete lagata hai. `OUTPUT` clause mutasir rows wapas deta hai (`inserted` aur `deleted` pseudo-tables ke zariye) — kaam ka aur exam ke liye ahem."
       },
       "code": "UPDATE p\nSET p.ListPrice = p.ListPrice * 1.05\nOUTPUT deleted.ListPrice AS OldPrice, inserted.ListPrice AS NewPrice\nFROM Production.Product AS p\nWHERE p.Category = 'Bikes';"
     },
     {
-      "heading": { "en": "Transactions in 60 seconds" },
+      "heading": { "en": "Transactions in 60 seconds", "roman": "Transactions 60 seconds mein" },
       "body": {
-        "en": "A transaction makes several statements succeed or fail as one unit (ACID: atomic, consistent, isolated, durable). `BEGIN TRANSACTION`, then `COMMIT` to keep or `ROLLBACK` to undo. By default every single statement is its own auto-commit transaction. `@@TRANCOUNT` tells you the nesting depth; `XACT_STATE()` tells you whether the current transaction is committable (1), none (0), or doomed (-1). Isolation levels (how much one transaction sees of another) are covered in depth in Domain 2."
+        "en": "A transaction makes several statements succeed or fail as one unit (ACID: atomic, consistent, isolated, durable). `BEGIN TRANSACTION`, then `COMMIT` to keep or `ROLLBACK` to undo. By default every single statement is its own auto-commit transaction. `@@TRANCOUNT` tells you the nesting depth; `XACT_STATE()` tells you whether the current transaction is committable (1), none (0), or doomed (-1). Isolation levels (how much one transaction sees of another) are covered in depth in Domain 2.", "roman": "Transaction kai statements ko ek unit ki tarah ya to kamyab ya nakam banata hai (ACID: atomic, consistent, isolated, durable). `BEGIN TRANSACTION`, phir rakhne ke liye `COMMIT` ya wapas lene ke liye `ROLLBACK`. Default mein har akela statement apni auto-commit transaction hota hai. `@@TRANCOUNT` nesting depth batata hai; `XACT_STATE()` batata hai ke maujooda transaction committable hai (1), koi nahi (0), ya doomed (-1). Isolation levels (ek transaction doosri ka kitna hissa dekhti hai) Domain 2 mein tafseel se hain."
       },
       "code": "BEGIN TRANSACTION;\nBEGIN TRY\n    UPDATE Accounts SET Balance = Balance - 100 WHERE Id = 1;\n    UPDATE Accounts SET Balance = Balance + 100 WHERE Id = 2;\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;\n    THROW;   -- rethrow the original error\nEND CATCH;"
     },
     {
-      "heading": { "en": "Batches, variables and control flow" },
+      "heading": { "en": "Batches, variables and control flow", "roman": "Batches, variables aur control flow" },
       "body": {
-        "en": "`GO` separates batches (it is a client-tool word, not T-SQL). Variables are declared with `DECLARE @name type` and set with `SET` or `SELECT`. `IF`/`ELSE` and `WHILE` give control flow. Table variables (`DECLARE @t TABLE (…)`) and temp tables (`CREATE TABLE #t (…)`) hold intermediate results; temp tables live in tempdb and support statistics and indexes, while table variables are lighter but the optimizer knows less about them."
+        "en": "`GO` separates batches (it is a client-tool word, not T-SQL). Variables are declared with `DECLARE @name type` and set with `SET` or `SELECT`. `IF`/`ELSE` and `WHILE` give control flow. Table variables (`DECLARE @t TABLE (…)`) and temp tables (`CREATE TABLE #t (…)`) hold intermediate results; temp tables live in tempdb and support statistics and indexes, while table variables are lighter but the optimizer knows less about them.", "roman": "`GO` batches ko alag karta hai (ye client tool ka lafz hai, T-SQL nahi). Variables `DECLARE @name type` se declare aur `SET` ya `SELECT` se set hote hain. `IF`/`ELSE` aur `WHILE` control flow dete hain. Table variables (`DECLARE @t TABLE (…)`) aur temp tables (`CREATE TABLE #t (…)`) beech ke results rakhte hain; temp tables tempdb mein rehti hain aur statistics aur indexes support karti hain, jabke table variables halke hote hain lekin optimizer un ke baare mein kam jaanta hai."
       }
     },
     {
-      "heading": { "en": "The system catalog" },
+      "heading": { "en": "The system catalog", "roman": "System catalog" },
       "body": {
-        "en": "Metadata lives in catalog views: `sys.tables`, `sys.columns`, `sys.indexes`, `sys.objects`. `OBJECT_ID('dbo.T')` resolves a name to an id. You will meet many more (`sys.dm_*` dynamic management views for live state, `sys.external_models` for AI models) in later topics."
+        "en": "Metadata lives in catalog views: `sys.tables`, `sys.columns`, `sys.indexes`, `sys.objects`. `OBJECT_ID('dbo.T')` resolves a name to an id. You will meet many more (`sys.dm_*` dynamic management views for live state, `sys.external_models` for AI models) in later topics.", "roman": "Metadata catalog views mein hota hai: `sys.tables`, `sys.columns`, `sys.indexes`, `sys.objects`. `OBJECT_ID('dbo.T')` naam ko id mein badalta hai. Aage ke topics mein aur bhi bohat milenge (live state ke liye `sys.dm_*` dynamic management views, AI models ke liye `sys.external_models`)."
       }
     }
   ],
   "examTips": [
-    { "en": "Memorize the logical query processing order (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY); several question styles test it indirectly." },
-    { "en": "`NOT IN` + a NULL in the subquery = empty result. Prefer `NOT EXISTS`." },
-    { "en": "A WHERE filter on the right table of a LEFT JOIN turns it into an INNER JOIN — move it to ON to preserve outer rows." },
-    { "en": "`COUNT(col)` skips NULLs; `COUNT(*)` does not." },
-    { "en": "TRUNCATE TABLE: no WHERE, minimally logged, resets IDENTITY, needs ALTER permission (DELETE only needs DELETE permission)." }
+    { "en": "Memorize the logical query processing order (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY); several question styles test it indirectly.", "roman": "Logical query processing order yaad karein (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY); kai qism ke sawaal ise ghuma phira kar test karte hain." },
+    { "en": "`NOT IN` + a NULL in the subquery = empty result. Prefer `NOT EXISTS`.", "roman": "`NOT IN` + subquery mein ek NULL = khaali result. `NOT EXISTS` ko tarjeeh dein." },
+    { "en": "A WHERE filter on the right table of a LEFT JOIN turns it into an INNER JOIN — move it to ON to preserve outer rows.", "roman": "LEFT JOIN ki right table par WHERE filter use INNER JOIN bana deta hai — outer rows bachane ke liye filter ON mein le jayein." },
+    { "en": "`COUNT(col)` skips NULLs; `COUNT(*)` does not.", "roman": "`COUNT(col)` NULLs ko chhor deta hai; `COUNT(*)` nahi chhorta." },
+    { "en": "TRUNCATE TABLE: no WHERE, minimally logged, resets IDENTITY, needs ALTER permission (DELETE only needs DELETE permission).", "roman": "TRUNCATE TABLE: koi WHERE nahi, minimally logged, IDENTITY reset karta hai, ALTER permission chahiye (DELETE ko sirf DELETE permission chahiye)." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql",

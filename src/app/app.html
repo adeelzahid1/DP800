@@ -29,11 +29,10 @@
     <select
       id="locale-select"
       class="locale-select"
-      [value]="locale.locale()"
       (change)="onLocaleChange($event)"
     >
       @for (loc of content.manifest()?.locales ?? []; track loc.code) {
-        <option [value]="loc.code" [disabled]="!loc.enabled">
+        <option [value]="loc.code" [disabled]="!loc.enabled" [selected]="loc.code === locale.locale()">
           {{ loc.label }}{{ loc.enabled ? '' : ' (' + locale.t('locale.comingSoon') + ')' }}
         </option>
       }
