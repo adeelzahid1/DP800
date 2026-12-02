@@ -222,7 +222,28 @@ export class CheatsheetPage {
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly sheet = signal<DomainSheet[]>([]);
+  private readonly lessons = signal<Map<string, Lesson> | null>(null);
+
+  /** The whole sheet in the current language. */
+  protected readonly sheet = computed<DomainSheet[]>(() => {
+    const manifest = this.content.manifest();
+    const byId = this.lessons();
+    if (!manifest || !byId) return [];
+    this.locale.locale(); // rebuild when the language changes
+    return manifest.domains.map((d) => ({
+      id: d.id,
+      title: this.locale.lt(d.title),
+      weight: d.lessonOnly ? null : `${d.weightLow}–${d.weightHigh}%`,
+      topics: d.topics.map((t) => ({
+        id: t.id,
+        title: this.locale.lt(t.title),
+        subs: t.subtopics
+          .map((s) => byId.get(s.id))
+          .filter((l): l is Lesson => !!l)
+          .map((l) => this.buildSub(l)),
+      })),
+    }));
+  });
 
   protected readonly query = signal('');
   protected readonly detail = signal<Detail>('full');
@@ -292,28 +313,15 @@ export class CheatsheetPage {
   });
 
   constructor() {
+    // Load the lessons once; the sheet itself is a computed so it follows the
+    // current language (locale.lt / locale.t are read inside it).
     effect(() => {
       const manifest = this.content.manifest();
       if (!manifest) return;
       const refs = this.content.subtopicRefs();
       Promise.all(refs.map((r) => this.content.getLesson(r.subtopic)))
         .then((lessons) => {
-          const byId = new Map(lessons.map((l) => [l.subtopic, l]));
-          this.sheet.set(
-            manifest.domains.map((d) => ({
-              id: d.id,
-              title: this.locale.lt(d.title),
-              weight: d.lessonOnly ? null : `${d.weightLow}–${d.weightHigh}%`,
-              topics: d.topics.map((t) => ({
-                id: t.id,
-                title: this.locale.lt(t.title),
-                subs: t.subtopics
-                  .map((s) => byId.get(s.id))
-                  .filter((l): l is Lesson => !!l)
-                  .map((l) => this.buildSub(l)),
-              })),
-            })),
-          );
+          this.lessons.set(new Map(lessons.map((l) => [l.subtopic, l])));
           this.loading.set(false);
         })
         .catch((e: unknown) => {
