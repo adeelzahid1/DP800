@@ -1,7 +1,7 @@
 <div class="study-layout">
   <div class="study-main">
     @if (loading()) {
-      <p class="card">{{ locale.t('common.loading') }}</p>
+      <app-loader [label]="locale.t('loading.lesson')" [detail]="locale.t('loading.cached')" />
     } @else if (ref(); as r) {
       <!-- breadcrumbs -->
       <p class="crumbs">
@@ -198,7 +198,7 @@
 
         <!-- ===== Questions ===== -->
         <section class="questions" aria-label="Questions">
-          @for (q of visibleQuestions(); track q.id; let i = $index) {
+          @for (q of renderedQuestions(); track q.id; let i = $index) {
             <app-question-card
               [q]="q"
               [index]="i"

@@ -16,6 +16,7 @@ import { lessonUnits, plainText } from '../../core/utils/cheatsheet';
 import { renderRichText } from '../../core/utils/highlight';
 import { parseDateInput } from '../../core/utils/study-plan';
 import { CodeBlock } from '../../shared/code-block';
+import { Loader } from '../../shared/loader';
 
 interface Line {
   /** Plain text (markup stripped) for searching. */
@@ -66,7 +67,7 @@ type Detail = 'full' | 'key' | 'tips';
   selector: 'app-cheatsheet-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [RouterLink, CodeBlock],
+  imports: [RouterLink, CodeBlock, Loader],
   template: `
     <header class="cs-head">
       <h1>{{ locale.t('cs.title') }}</h1>
@@ -117,7 +118,7 @@ type Detail = 'full' | 'key' | 'tips';
     </div>
 
     @if (loading()) {
-      <p class="card" role="status">{{ locale.t('common.loading') }}</p>
+      <app-loader [label]="locale.t('common.loading')" [detail]="locale.t('loading.cached')" />
     } @else if (error()) {
       <p class="card cs-err" role="alert">{{ error() }}</p>
     } @else {

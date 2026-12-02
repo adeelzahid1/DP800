@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Lesson, QuestionBank } from '../../core/models/content.models';
 import { ContentService } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { Loader } from '../../shared/loader';
 
 interface SearchHit {
   kind: 'lesson' | 'question';
@@ -17,7 +18,7 @@ interface SearchHit {
 @Component({
   selector: 'app-search-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Loader],
   template: `
     <h1>{{ locale.t('search.title') }}</h1>
 
@@ -37,7 +38,7 @@ interface SearchHit {
     </form>
 
     @if (indexing()) {
-      <p class="card" role="status">{{ locale.t('search.indexing') }}</p>
+      <app-loader [label]="locale.t('search.indexing')" />
     } @else if (searched()) {
       <p class="dim" role="status">
         {{ locale.t('search.results').replace('{n}', '' + hits().length) }}

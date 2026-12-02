@@ -6,11 +6,12 @@ import { LocaleService } from '../../core/services/locale.service';
 import { MockExamService } from '../../core/services/mock-exam.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { TrendChart, TrendPoint } from '../../shared/trend-chart';
+import { Loader } from '../../shared/loader';
 
 @Component({
   selector: 'app-mock-setup',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TrendChart],
+  imports: [RouterLink, TrendChart, Loader],
   template: `
     <h1>{{ locale.t('mock.title') }}</h1>
 
@@ -70,7 +71,7 @@ import { TrendChart, TrendPoint } from '../../shared/trend-chart';
       }
 
       @if (building()) {
-        <p role="status">{{ locale.t('mock.building') }}</p>
+        <app-loader [label]="locale.t('mock.building')" [detail]="locale.t('loading.cached')" />
       } @else {
         <button type="button" class="btn btn-primary start-btn" (click)="start()" [disabled]="!content.manifest()">
           {{ locale.t('mock.start') }}

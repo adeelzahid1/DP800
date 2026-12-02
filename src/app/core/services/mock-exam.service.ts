@@ -147,10 +147,16 @@ export class MockExamService {
     // Load the needed banks and sample questions.
     const questions: Question[] = [];
     const cases: Record<string, CaseStudy> = {};
-    for (const { subtopicId, count } of picked) {
-      const ref = this.content.refById().get(subtopicId);
-      if (!ref) continue;
-      const bank = await this.content.getBank(ref.subtopic);
+    const loaded = await Promise.all(
+      picked.map(async ({ subtopicId, count }) => {
+        const ref = this.content.refById().get(subtopicId);
+        return ref ? { bank: await this.content.getBank(ref.subtopic), count } : null;
+      }),
+    );
+    // Sample in the original order so a seeded run stays deterministic.
+    for (const item of loaded) {
+      if (!item) continue;
+      const { bank, count } = item;
       const qs = sample(bank.questions, count, rng);
       for (const q of qs) {
         questions.push(q);
@@ -208,10 +214,14 @@ export class MockExamService {
       bySub.set(sub, list);
     }
     const byId = new Map<string, Question>();
-    for (const [subId] of bySub) {
-      const ref = this.content.refById().get(subId);
-      if (!ref) continue;
-      const bank = await this.content.getBank(ref.subtopic);
+    const banks = await Promise.all(
+      [...bySub.keys()].map((subId) => {
+        const ref = this.content.refById().get(subId);
+        return ref ? this.content.getBank(ref.subtopic) : null;
+      }),
+    );
+    for (const bank of banks) {
+      if (!bank) continue;
       for (const q of bank.questions) byId.set(q.id, q);
       for (const c of bank.cases ?? []) cases[c.id] = c;
     }

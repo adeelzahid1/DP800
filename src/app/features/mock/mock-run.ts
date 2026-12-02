@@ -14,11 +14,12 @@ import { Response, isAnswered } from '../../core/utils/grade';
 import { CodeBlock } from '../../shared/code-block';
 import { RichText } from '../../shared/rich-text';
 import { QuestionInput } from '../study/questions/question-input';
+import { Loader } from '../../shared/loader';
 
 @Component({
   selector: 'app-mock-run',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CodeBlock, RichText, QuestionInput],
+  imports: [CodeBlock, RichText, QuestionInput, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -139,6 +140,8 @@ import { QuestionInput } from '../study/questions/question-input';
           </div>
         </div>
       }
+    } @else if (resuming()) {
+      <app-loader [label]="locale.t('loading.questions')" />
     } @else {
       <p class="card">{{ locale.t('exam.none') }}</p>
     }
@@ -198,12 +201,20 @@ export class MockRun {
     return ex?.questions[this.mock.currentIndex()] ?? null;
   });
 
+  /** Restoring an unfinished attempt after a page refresh. */
+  protected readonly resuming = signal(false);
+
   constructor() {
     // No active exam (e.g. page refresh): try resuming, else go to setup.
     if (!this.mock.active()) {
-      void this.mock.resume().then((ok) => {
-        if (!ok) void this.router.navigate(['/mock']);
-      });
+      this.resuming.set(true);
+      void this.mock
+        .resume()
+        .catch(() => false)
+        .then((ok) => {
+          this.resuming.set(false);
+          if (!ok) void this.router.navigate(['/mock']);
+        });
     }
     // Auto-submit on time-out.
     effect(() => {

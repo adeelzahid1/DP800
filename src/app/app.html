@@ -1,5 +1,9 @@
 <a class="skip-link" href="#main">{{ locale.t('a11y.skipToContent') }}</a>
 
+@if (busy()) {
+  <div class="top-progress" role="progressbar" [attr.aria-label]="locale.t('loading.page')"></div>
+}
+
 <header class="topbar">
   <a routerLink="/" class="brand">
     <span class="brand-badge">DP-800</span>

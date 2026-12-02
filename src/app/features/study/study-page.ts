@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -26,6 +28,7 @@ import { CodeBlock } from '../../shared/code-block';
 import { RichText } from '../../shared/rich-text';
 import { QuestionCard } from './questions/question-card';
 import { TopicTree } from './topic-tree';
+import { Loader } from '../../shared/loader';
 
 const ALL_TYPES: QuestionType[] = [
   'single',
@@ -38,10 +41,14 @@ const ALL_TYPES: QuestionType[] = [
 
 type TriState = 'any' | 'yes' | 'no';
 
+/** Question cards rendered immediately, then added per frame. */
+const FIRST_BATCH = 6;
+const NEXT_BATCH = 8;
+
 @Component({
   selector: 'app-study-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RichText, CodeBlock, QuestionCard, TopicTree],
+  imports: [RouterLink, RichText, CodeBlock, QuestionCard, TopicTree, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -53,6 +60,7 @@ export class StudyPage {
   protected readonly content = inject(ContentService);
   protected readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   /** Route param (component input binding). */
   readonly subtopicId = input<string>();
@@ -125,6 +133,18 @@ export class StudyPage {
     () => this.session() ?? this.filteredQuestions(),
   );
 
+  /**
+   * Cards are rendered in batches so the first questions appear at once and a
+   * 50-question bank doesn't block the page; always a prefix of
+   * visibleQuestions(), so card indices stay aligned for keyboard navigation.
+   */
+  protected readonly renderLimit = signal(FIRST_BATCH);
+  protected readonly renderedQuestions = computed<Question[]>(() => {
+    const qs = this.visibleQuestions();
+    const limit = this.renderLimit();
+    return qs.length <= limit ? qs : qs.slice(0, limit);
+  });
+
   protected readonly filtersActive = computed(
     () =>
       this.fDifficulty().size > 0 ||
@@ -151,6 +171,7 @@ export class StudyPage {
       this.loading.set(true);
       this.session.set(null);
       this.currentIndex.set(0);
+      this.renderLimit.set(FIRST_BATCH);
       const sub = ref.subtopic;
       void Promise.all([
         this.content.getLesson(sub).catch(() => null),
@@ -162,6 +183,14 @@ export class StudyPage {
         this.bank.set(bank);
         this.loading.set(false);
       });
+    });
+    // Render the remaining cards a batch at a time, yielding between batches.
+    effect((onCleanup) => {
+      const total = this.visibleQuestions().length;
+      const limit = this.renderLimit();
+      if (this.loading() || limit >= total) return;
+      const id = setTimeout(() => this.renderLimit.set(Math.min(total, limit + NEXT_BATCH)), 16);
+      onCleanup(() => clearTimeout(id));
     });
   }
 
@@ -285,6 +314,12 @@ export class StudyPage {
     const qs = this.visibleQuestions();
     const clamped = Math.max(0, Math.min(qs.length - 1, index));
     this.currentIndex.set(clamped);
+    if (clamped >= this.renderLimit()) {
+      // Jumping past the cards rendered so far: render all, then focus.
+      this.renderLimit.set(qs.length);
+      afterNextRender(() => this.cards()[clamped]?.focusCard(), { injector: this.injector });
+      return;
+    }
     this.cards()[clamped]?.focusCard();
   }
 

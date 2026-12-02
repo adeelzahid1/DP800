@@ -6,6 +6,7 @@ import { ProgressService } from '../../core/services/progress.service';
 import { createRng, shuffled } from '../../core/utils/rng';
 import { SRS_INTERVAL_DAYS } from '../../core/utils/srs';
 import { PracticeRunner } from '../practice/practice-runner';
+import { Loader } from '../../shared/loader';
 
 type SizeChoice = '10' | '20' | '50' | 'all';
 
@@ -13,7 +14,7 @@ type SizeChoice = '10' | '20' | '50' | 'all';
 @Component({
   selector: 'app-review-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PracticeRunner],
+  imports: [RouterLink, PracticeRunner, Loader],
   template: `
     <h1>{{ locale.t('review.title') }}</h1>
 
@@ -88,7 +89,7 @@ type SizeChoice = '10' | '20' | '50' | 'all';
       }
 
       @case ('loading') {
-        <p class="card" role="status">{{ locale.t('review.loading') }}</p>
+        <app-loader [label]="locale.t('loading.questions')" [detail]="locale.t('loading.cached')" />
       }
 
       @case ('running') {

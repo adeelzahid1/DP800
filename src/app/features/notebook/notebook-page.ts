@@ -15,6 +15,7 @@ import { NotebookEntry, NotebookKind, notebookEntries } from '../../core/utils/n
 import { createRng, shuffled } from '../../core/utils/rng';
 import { PracticeRunner } from '../practice/practice-runner';
 import { QuestionCard } from '../study/questions/question-card';
+import { Loader } from '../../shared/loader';
 
 type Filter = 'all' | NotebookKind;
 
@@ -31,7 +32,7 @@ const SNIPPET_MAX = 180;
 @Component({
   selector: 'app-notebook-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PracticeRunner, QuestionCard],
+  imports: [RouterLink, PracticeRunner, QuestionCard, Loader],
   template: `
     <h1>{{ locale.t('notebook.title') }}</h1>
 
@@ -122,7 +123,7 @@ const SNIPPET_MAX = 180;
                         [globalShowExample]="false"
                       />
                     } @else {
-                      <p class="dim" role="status">{{ locale.t('review.loading') }}</p>
+                      <app-loader [label]="locale.t('loading.questions')" />
                     }
                   }
                 </li>

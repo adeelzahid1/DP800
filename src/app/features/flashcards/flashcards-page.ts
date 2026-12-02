@@ -20,6 +20,7 @@ import {
 import { createRng, shuffled } from '../../core/utils/rng';
 import { dayNumber } from '../../core/utils/srs';
 import { RichText } from '../../shared/rich-text';
+import { Loader } from '../../shared/loader';
 
 type SizeChoice = '10' | '20' | '50' | 'all';
 
@@ -30,7 +31,7 @@ const SWIPE_PX = 90;
 @Component({
   selector: 'app-flashcards-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RichText],
+  imports: [RouterLink, RichText, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -58,7 +59,7 @@ const SWIPE_PX = 90;
           </div>
 
           @if (loading()) {
-            <p class="dim" role="status">{{ locale.t('review.loading') }}</p>
+            <app-loader [label]="locale.t('loading.questions')" />
           } @else if (loadError()) {
             <p class="err-text" role="alert">{{ loadError() }}</p>
           } @else {

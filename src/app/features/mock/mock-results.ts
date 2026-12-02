@@ -18,13 +18,14 @@ import { BarChart, BarDatum } from '../../shared/bar-chart';
 import { CodeBlock } from '../../shared/code-block';
 import { RichText } from '../../shared/rich-text';
 import { QuestionInput } from '../study/questions/question-input';
+import { Loader } from '../../shared/loader';
 
 type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
 
 @Component({
   selector: 'app-mock-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BarChart, CodeBlock, RichText, QuestionInput],
+  imports: [RouterLink, BarChart, CodeBlock, RichText, QuestionInput, Loader],
   template: `
     @if (attempt(); as a) {
       <header class="result-head card" [class.passed]="a.passed" [class.failed]="!a.passed">
@@ -91,7 +92,7 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
         </div>
 
         @if (!questionsLoaded()) {
-          <p>{{ locale.t('common.loading') }}</p>
+          <app-loader [label]="locale.t('loading.questions')" />
         } @else {
           @for (q of reviewQuestions(); track q.id; let i = $index) {
             <article class="review-q" [class.wrong]="!isRight(a, q.id)">

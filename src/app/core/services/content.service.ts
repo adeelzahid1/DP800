@@ -9,6 +9,7 @@ import {
   SubtopicMeta,
   TopicMeta,
 } from '../models/content.models';
+import { cachedJson, networkFirstJson, prefetch } from '../utils/content-cache';
 import { FlashcardPrompts } from '../utils/flashcards';
 
 /** A question together with the case study it belongs to, if any. */
@@ -29,6 +30,8 @@ export interface SubtopicRef {
 export class ContentService {
   readonly manifest = signal<ContentManifest | null>(null);
   readonly loadError = signal<string | null>(null);
+  /** Foreground content loads in flight (drives the top loading bar). */
+  readonly pending = signal(0);
 
   private readonly lessonCache = new Map<string, Promise<Lesson>>();
   private readonly bankCache = new Map<string, Promise<QuestionBank>>();
@@ -61,21 +64,44 @@ export class ContentService {
 
   private async loadManifest(): Promise<void> {
     try {
-      const res = await fetch('content/manifest.json');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      this.manifest.set((await res.json()) as ContentManifest);
+      this.manifest.set(await this.track(networkFirstJson<ContentManifest>('content/manifest.json')));
+      this.schedulePrefetch();
     } catch (e) {
       this.loadError.set(`Could not load content manifest: ${String(e)}`);
     }
   }
 
+  private track<T>(p: Promise<T>): Promise<T> {
+    this.pending.update((n) => n + 1);
+    return p.finally(() => this.pending.update((n) => n - 1));
+  }
+
+  /**
+   * Once the app is idle, download every lesson and question bank that isn't
+   * cached yet, so later tab switches don't wait for the network.
+   */
+  private schedulePrefetch(): void {
+    const m = this.manifest();
+    if (!m) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const urls = ['content/flashcards.json'];
+    for (const d of m.domains)
+      for (const t of d.topics)
+        for (const s of t.subtopics) {
+          urls.push(`content/${s.lessonFile}`);
+          if (s.questionFile) urls.push(`content/${s.questionFile}`);
+        }
+    const start = () => void prefetch(urls, 4);
+    const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+      .requestIdleCallback;
+    setTimeout(() => (idle ? idle(start, { timeout: 5000 }) : start()), 2000);
+  }
+
   getLesson(sub: SubtopicMeta): Promise<Lesson> {
     let p = this.lessonCache.get(sub.id);
     if (!p) {
-      p = fetch(`content/${sub.lessonFile}`).then((r) => {
-        if (!r.ok) throw new Error(`Lesson ${sub.id}: HTTP ${r.status}`);
-        return r.json() as Promise<Lesson>;
-      });
+      p = this.track(cachedJson<Lesson>(`content/${sub.lessonFile}`));
       p.catch(() => this.lessonCache.delete(sub.id));
       this.lessonCache.set(sub.id, p);
     }
@@ -111,10 +137,7 @@ export class ContentService {
   /** Recall prompts for every lesson's exam tips (public/content/flashcards.json). */
   getFlashcardPrompts(): Promise<FlashcardPrompts> {
     if (!this.flashcardPrompts) {
-      this.flashcardPrompts = fetch('content/flashcards.json').then((r) => {
-        if (!r.ok) throw new Error(`Flashcards: HTTP ${r.status}`);
-        return r.json() as Promise<FlashcardPrompts>;
-      });
+      this.flashcardPrompts = this.track(cachedJson<FlashcardPrompts>('content/flashcards.json'));
       this.flashcardPrompts.catch(() => (this.flashcardPrompts = null));
     }
     return this.flashcardPrompts;
@@ -124,10 +147,7 @@ export class ContentService {
     if (!sub.questionFile) return Promise.resolve({ subtopic: sub.id, questions: [] });
     let p = this.bankCache.get(sub.id);
     if (!p) {
-      p = fetch(`content/${sub.questionFile}`).then((r) => {
-        if (!r.ok) throw new Error(`Bank ${sub.id}: HTTP ${r.status}`);
-        return r.json() as Promise<QuestionBank>;
-      });
+      p = this.track(cachedJson<QuestionBank>(`content/${sub.questionFile}`));
       p.catch(() => this.bankCache.delete(sub.id));
       this.bankCache.set(sub.id, p);
     }
