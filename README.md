@@ -125,17 +125,21 @@ Case studies: add a `cases` array to the bank and set `caseId` on member
 questions; the scenario renders above each one and the mock exam keeps the
 group together.
 
-## Adding a new language (e.g. Roman English)
+## Languages (English and Roman Urdu)
 
-The portal is localization-ready; English is the fallback everywhere.
+English is the source and the fallback everywhere. Roman Urdu covers the UI
+(`public/content/i18n/roman.json`), topic names (`manifest.json`), every lesson,
+exam tip and flashcard prompt — so the cheat sheet is in Roman Urdu too.
+Questions stay in English, matching the real exam. Translations sit next to the
+English as `"roman": "…"` fields; anything untranslated falls back to English.
 
-1. Copy `public/content/i18n/en.json` to `roman.json` and translate the values.
-2. In `manifest.json`, set `"enabled": true` on the `roman` locale entry.
-3. Add `"roman": "…"` next to any `"en": "…"` field in lessons/questions you
-   have translated — untranslated fields automatically fall back to English.
-4. Keep code snippets and technical terms in English.
+`npm run validate:content` checks every Roman text against its English: the
+same `code` spans, numbers, `**`/backtick markers and bullet-line structure,
+and the same keys and `{placeholders}` in `roman.json`. It also reports Roman
+coverage per file. Writing conventions are in `docs/roman-urdu-style.md`.
 
-No code changes are required.
+To add another language, add a locale to `manifest.json`, an
+`i18n/<code>.json` strings file and `"<code>"` fields in the content.
 
 ## Keyboard shortcuts (study mode)
 

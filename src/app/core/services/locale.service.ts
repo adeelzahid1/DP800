@@ -1,11 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { LocalizedText } from '../models/content.models';
 import { ProgressService } from './progress.service';
 
 /**
  * Locale handling. UI strings live in /content/i18n/<locale>.json; content
  * text carries per-locale fields (LocalizedText). English is the fallback
- * everywhere, so a future "roman" locale only needs a strings file plus
+ * everywhere: the "roman" (Roman Urdu) locale is a strings file plus
  * `roman` fields in content — no code changes.
  */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,13 @@ export class LocaleService {
 
   constructor() {
     void this.loadTable('en');
+    // Load the saved locale's strings on startup and whenever it changes, and
+    // keep the page language in sync for screen readers and hyphenation.
+    effect(() => {
+      const code = this.locale();
+      void this.loadTable(code);
+      document.documentElement.lang = code === 'roman' ? 'ur-Latn' : 'en';
+    });
   }
 
   async loadTable(code: string): Promise<void> {

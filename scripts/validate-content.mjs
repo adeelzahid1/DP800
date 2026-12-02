@@ -11,6 +11,8 @@
  *  - no duplicate question ids across the whole portal
  *  - no duplicate question text within a bank (exact-match filler check)
  *  - flashcards.json has exactly one non-empty prompt per lesson exam tip
+ *  - Roman Urdu texts keep the English code spans, numbers, markup and bullet
+ *    layout; roman.json has the same keys and {placeholders} as en.json
  *  - every lesson has lastVerified (YYYY-MM-DD, not in the future; warns when
  *    older than STALE_DAYS) and status "ga" | "preview" (preview needs previewNote)
  *
@@ -269,6 +271,84 @@ for (const domain of manifest.domains) {
 for (const id of Object.keys(flashPrompts))
   if (!seenSubtopics.has(id)) err(`flashcards.json: unknown subtopic "${id}"`);
 
+// ----- Roman Urdu translations ---------------------------------------------
+// A translation may reword prose but must not change facts: the same `code`
+// spans, numbers, **/backtick markers and bullet-line layout as the English.
+
+const multiset = (arr) => arr.slice().sort().join('\u0001');
+const codeSpans = (s) => s.match(/`[^`]*`/g) ?? [];
+const digitRuns = (s) => s.match(/\d+(?:[.,]\d+)*/g) ?? [];
+const countOf = (s, re) => (s.match(re) ?? []).length;
+const lineShape = (s) =>
+  s
+    .split('\n')
+    .map((l) => (/^\s*-\s/.test(l) ? '-' : /^\s*\d+\.\s/.test(l) ? '1' : l.trim() === '' ? '_' : 'p'))
+    .join('');
+
+function checkRoman(obj, where) {
+  const { en, roman } = obj;
+  if (typeof roman !== 'string' || roman.trim() === '') return err(`${where}: empty roman text`);
+  if (multiset(codeSpans(en)) !== multiset(codeSpans(roman)))
+    err(`${where}: roman \`code\` spans differ from English (${codeSpans(en).join(' ')} vs ${codeSpans(roman).join(' ')})`);
+  if (multiset(digitRuns(en)) !== multiset(digitRuns(roman)))
+    err(`${where}: roman numbers differ from English (${digitRuns(en).join(',')} vs ${digitRuns(roman).join(',')})`);
+  if (countOf(en, /\*\*/g) !== countOf(roman, /\*\*/g)) err(`${where}: roman ** markers differ from English`);
+  if (countOf(en, /`/g) !== countOf(roman, /`/g)) err(`${where}: roman backticks differ from English`);
+  if (lineShape(en) !== lineShape(roman)) err(`${where}: roman line/bullet layout differs from English`);
+}
+
+/** Visit every LocalizedText ({ en: string, ... }) in a JSON tree. */
+function eachLocalized(node, path, visit) {
+  if (Array.isArray(node)) node.forEach((n, i) => eachLocalized(n, `${path}[${i}]`, visit));
+  else if (node && typeof node === 'object') {
+    if (typeof node.en === 'string') visit(node, path);
+    for (const [k, v] of Object.entries(node)) if (k !== 'en' && k !== 'roman') eachLocalized(v, `${path}.${k}`, visit);
+  }
+}
+
+const romanCoverage = [];
+function romanFile(rel, data, expectFull) {
+  let total = 0;
+  let done = 0;
+  eachLocalized(data, rel, (obj, path) => {
+    total++;
+    if (obj.roman !== undefined) {
+      done++;
+      checkRoman(obj, path);
+    }
+  });
+  if (expectFull) romanCoverage.push({ rel, total, done });
+}
+
+romanFile('manifest.json', manifest, true);
+romanFile('flashcards.json', flashcards, true);
+for (const domain of manifest.domains)
+  for (const topic of domain.topics)
+    for (const sub of topic.subtopics) {
+      const lesson = loadJson(sub.lessonFile);
+      if (lesson) romanFile(sub.lessonFile, lesson, true);
+      if (sub.questionFile) {
+        const bank = loadJson(sub.questionFile);
+        if (bank) romanFile(sub.questionFile, bank, false); // questions stay English; check any that exist
+      }
+    }
+
+const enStrings = loadJson('i18n/en.json') ?? {};
+const romanStrings = loadJson('i18n/roman.json');
+const placeholders = (s) => s.match(/\{[a-zA-Z]+\}/g) ?? [];
+if (!romanStrings) warn('i18n/roman.json is missing — the Roman Urdu UI falls back to English');
+else {
+  for (const k of Object.keys(enStrings)) {
+    if (!(k in romanStrings)) err(`i18n/roman.json: missing key "${k}"`);
+    else if (typeof romanStrings[k] !== 'string' || romanStrings[k].trim() === '') err(`i18n/roman.json: empty "${k}"`);
+    else if (multiset(placeholders(enStrings[k])) !== multiset(placeholders(romanStrings[k])))
+      err(`i18n/roman.json: "${k}" placeholders differ from English`);
+  }
+  for (const k of Object.keys(romanStrings)) if (!(k in enStrings)) err(`i18n/roman.json: unknown key "${k}"`);
+}
+for (const c of romanCoverage)
+  if (c.done < c.total) warn(`roman coverage ${c.rel}: ${c.done}/${c.total}`);
+
 if (FIX_COUNTS && manifestChanged) {
   writeFileSync(join(CONTENT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log('manifest.json questionCount values updated.');
@@ -282,6 +362,10 @@ for (const c of counts) {
 const totalQ = counts.reduce((s, c) => s + c.n, 0);
 console.log(`${'TOTAL'.padEnd(28)} ${String(totalQ).padStart(4)}`);
 console.log(`${'FLASHCARDS'.padEnd(28)} ${String(cardCount).padStart(4)}`);
+const romanTotal = romanCoverage.reduce((n, c) => n + c.total, 0);
+const romanDone = romanCoverage.reduce((n, c) => n + c.done, 0);
+console.log(`
+Roman Urdu coverage (UI excluded): ${romanDone}/${romanTotal} texts in ${romanCoverage.filter((c) => c.done === c.total).length}/${romanCoverage.length} files complete`);
 console.log(`
 Lessons covering preview features (${previewLessons.length}): ${previewLessons.join(', ') || 'none'}`);
 
