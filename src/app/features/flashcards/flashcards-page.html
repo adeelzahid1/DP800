@@ -1,9 +1,4 @@
-<div class="fc-title">
-  <h1>{{ locale.t('cards.title') }}</h1>
-  <button type="button" class="btn btn-sm help-btn" (click)="openHelp()" aria-keyshortcuts="Shift+?" [title]="locale.t('cards.shortcuts') + ' (?)'">
-    <span aria-hidden="true">⌨</span> {{ locale.t('cards.shortcuts') }}
-  </button>
-</div>
+<h1>{{ locale.t('cards.title') }}</h1>
 
 @switch (phase()) {
   @case ('setup') {
@@ -233,25 +228,3 @@
     </section>
   }
 }
-
-<dialog #help class="help-dialog" aria-labelledby="fc-help-title" (close)="helpOpen.set(false)">
-  <h2 id="fc-help-title">{{ locale.t('cards.shortcuts') }}</h2>
-  <table class="help-table">
-    <tbody>
-      <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>{{ locale.t('cards.key.flip') }}</td></tr>
-      <tr><td><kbd>→</kbd> / <kbd>1</kbd></td><td>{{ locale.t('cards.knew') }}</td></tr>
-      <tr><td><kbd>←</kbd> / <kbd>2</kbd></td><td>{{ locale.t('cards.didntKnow') }}</td></tr>
-      <tr><td><kbd>D</kbd></td><td>{{ locale.t('cards.key.detail') }}</td></tr>
-      <tr><td><kbd>S</kbd></td><td>{{ locale.t('cards.key.skip') }}</td></tr>
-      <tr><td><kbd>A</kbd></td><td>{{ locale.t('cards.key.mode') }}</td></tr>
-      <tr><td><kbd>Esc</kbd></td><td>{{ locale.t('cards.key.end') }}</td></tr>
-      <tr><td><kbd>Enter</kbd></td><td>{{ locale.t('cards.key.start') }}</td></tr>
-      <tr><td><kbd>Enter</kbd> / <kbd>R</kbd></td><td>{{ locale.t('cards.key.again') }}</td></tr>
-      <tr><td><kbd>M</kbd></td><td>{{ locale.t('cards.key.missed') }}</td></tr>
-      <tr><td><kbd>?</kbd></td><td>{{ locale.t('cards.key.help') }}</td></tr>
-    </tbody>
-  </table>
-  <form method="dialog">
-    <button type="submit" class="btn btn-primary" autofocus>{{ locale.t('common.close') }}</button>
-  </form>
-</dialog>

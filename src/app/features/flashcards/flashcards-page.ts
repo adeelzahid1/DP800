@@ -1,13 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
-  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Lesson, LessonSection } from '../../core/models/content.models';
@@ -103,11 +101,9 @@ export class FlashcardsPage {
   protected readonly practice = signal(false);
   /** Cards answered "didn't know" in the current/last session. */
   protected readonly missed = signal<Flashcard[]>([]);
-  protected readonly helpOpen = signal(false);
   protected readonly detailOpen = signal(this.prefs.detail);
   /** Lessons of the current scope, for the "more detail" panel. */
   private readonly lessons = signal<ReadonlyMap<string, Lesson>>(new Map());
-  private readonly help = viewChild<ElementRef<HTMLDialogElement>>('help');
 
   protected readonly deck = signal<Flashcard[]>([]);
   protected readonly index = signal(0);
@@ -312,12 +308,6 @@ export class FlashcardsPage {
     }
   }
 
-  protected openHelp(): void {
-    const dialog = this.help()?.nativeElement;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    this.helpOpen.set(true);
-  }
 
   protected subtopicTitle(id: string): string {
     const ref = this.content.refById().get(id);
@@ -360,17 +350,11 @@ export class FlashcardsPage {
   // ----- keyboard ------------------------------------------------------------
 
   protected onKey(event: KeyboardEvent): void {
-    if (this.helpOpen()) return; // the dialog handles its own keys (Esc closes it)
     const target = event.target as HTMLElement;
     const tag = target.tagName;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const isRadio = tag === 'INPUT' && (target as HTMLInputElement).type === 'radio';
     if ((tag === 'INPUT' && !isRadio) || tag === 'SELECT' || tag === 'TEXTAREA' || target.isContentEditable) {
-      return;
-    }
-    if (event.key === '?') {
-      event.preventDefault();
-      this.openHelp();
       return;
     }
     // Space/Enter on a focused button or link keep their native meaning.

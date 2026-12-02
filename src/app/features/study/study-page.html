@@ -190,7 +190,7 @@
             <button type="button" class="btn btn-sm btn-danger" (click)="resetTopicProgress()">
               {{ locale.t('study.resetTopic') }}
             </button>
-            <button type="button" class="btn btn-sm" (click)="helpOpen.set(true)" [attr.aria-label]="locale.t('help.title')">
+            <button type="button" class="btn btn-sm" (click)="shortcuts.open()" aria-haspopup="dialog" [attr.aria-label]="locale.t('help.title')">
               ⌨ {{ locale.t('help.shortcuts') }}
             </button>
           </div>
@@ -257,28 +257,3 @@
 <button type="button" class="btn btn-primary drawer-fab" (click)="drawerOpen.set(true)">
   ☰ {{ locale.t('tree.title') }}
 </button>
-
-<!-- ===== Shortcut help dialog ===== -->
-@if (helpOpen()) {
-  <div class="dialog-backdrop" (click)="helpOpen.set(false)">
-    <div class="dialog card" role="dialog" aria-modal="true" [attr.aria-label]="locale.t('help.title')" (click)="$event.stopPropagation()">
-      <h2>{{ locale.t('help.title') }}</h2>
-      <table class="help-table">
-        <tbody>
-          <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>{{ locale.t('help.navQuestion') }}</td></tr>
-          <tr><td><kbd>1</kbd>–<kbd>9</kbd> / <kbd>A</kbd>–<kbd>F</kbd></td><td>{{ locale.t('help.selectOption') }}</td></tr>
-          <tr><td><kbd>Enter</kbd></td><td>{{ locale.t('help.submit') }}</td></tr>
-          <tr><td><kbd>H</kbd></td><td>{{ locale.t('help.toggleAnswer') }}</td></tr>
-          <tr><td><kbd>X</kbd></td><td>{{ locale.t('help.toggleExample') }}</td></tr>
-          <tr><td><kbd>M</kbd></td><td>{{ locale.t('help.bookmark') }}</td></tr>
-          <tr><td><kbd>S</kbd> / <kbd>G</kbd></td><td>{{ locale.t('help.confidence') }}</td></tr>
-          <tr><td><kbd>T</kbd></td><td>{{ locale.t('help.note') }}</td></tr>
-          <tr><td><kbd>P</kbd> / <kbd>N</kbd></td><td>{{ locale.t('help.navSubtopic') }}</td></tr>
-          <tr><td><kbd>?</kbd></td><td>{{ locale.t('help.openHelp') }}</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td>{{ locale.t('help.close') }}</td></tr>
-        </tbody>
-      </table>
-      <button type="button" class="btn btn-primary" (click)="helpOpen.set(false)">{{ locale.t('common.close') }}</button>
-    </div>
-  </div>
-}

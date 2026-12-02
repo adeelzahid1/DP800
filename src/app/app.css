@@ -196,3 +196,10 @@
     display: none;
   }
 }
+
+/* Touch-only phones and tablets have no keyboard: no shortcuts button. */
+@media (hover: none) and (pointer: coarse) {
+  .kbd-btn {
+    display: none;
+  }
+}

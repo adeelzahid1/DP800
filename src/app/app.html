@@ -11,21 +11,21 @@
   </a>
 
   <nav class="main-nav" [attr.aria-label]="locale.t('nav.label')">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+    <a routerLink="/" routerLinkActive="active" [title]="navTitle(0)" aria-keyshortcuts="Alt+1" [routerLinkActiveOptions]="{ exact: true }">
       {{ locale.t('nav.dashboard') }}
     </a>
-    <a routerLink="/study" routerLinkActive="active">{{ locale.t('nav.study') }}</a>
-    <a routerLink="/review" routerLinkActive="active">
+    <a routerLink="/study" routerLinkActive="active" [title]="navTitle(1)" aria-keyshortcuts="Alt+2">{{ locale.t('nav.study') }}</a>
+    <a routerLink="/review" routerLinkActive="active" [title]="navTitle(2)" aria-keyshortcuts="Alt+3">
       {{ locale.t('nav.review') }}
       @if (dueCount() > 0) {
         <span class="nav-badge" [attr.aria-label]="locale.t('nav.dueBadge').replace('{n}', '' + dueCount())">{{ dueCount() }}</span>
       }
     </a>
-    <a routerLink="/notebook" routerLinkActive="active">{{ locale.t('nav.notebook') }}</a>
-    <a routerLink="/flashcards" routerLinkActive="active">{{ locale.t('nav.flashcards') }}</a>
-    <a routerLink="/cheatsheet" routerLinkActive="active">{{ locale.t('nav.cheatsheet') }}</a>
-    <a routerLink="/mock" routerLinkActive="active">{{ locale.t('nav.mock') }}</a>
-    <a routerLink="/search" routerLinkActive="active">{{ locale.t('nav.search') }}</a>
+    <a routerLink="/notebook" routerLinkActive="active" [title]="navTitle(3)" aria-keyshortcuts="Alt+4">{{ locale.t('nav.notebook') }}</a>
+    <a routerLink="/flashcards" routerLinkActive="active" [title]="navTitle(4)" aria-keyshortcuts="Alt+5">{{ locale.t('nav.flashcards') }}</a>
+    <a routerLink="/cheatsheet" routerLinkActive="active" [title]="navTitle(5)" aria-keyshortcuts="Alt+6">{{ locale.t('nav.cheatsheet') }}</a>
+    <a routerLink="/mock" routerLinkActive="active" [title]="navTitle(6)" aria-keyshortcuts="Alt+7">{{ locale.t('nav.mock') }}</a>
+    <a routerLink="/search" routerLinkActive="active" [title]="navTitle(7)" aria-keyshortcuts="Alt+8">{{ locale.t('nav.search') }}</a>
   </nav>
 
   <div class="topbar-actions">
@@ -41,6 +41,18 @@
         </option>
       }
     </select>
+
+    <button
+      type="button"
+      class="btn theme-btn kbd-btn"
+      (click)="shortcuts.open()"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Shift+?"
+      [attr.aria-label]="locale.t('sc.button')"
+      [title]="locale.t('sc.button')"
+    >
+      <span aria-hidden="true">⌨</span>
+    </button>
 
     <button
       type="button"
@@ -64,3 +76,5 @@
   }
   <router-outlet />
 </main>
+
+<app-shortcuts-dialog />

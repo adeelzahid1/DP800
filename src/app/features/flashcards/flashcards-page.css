@@ -11,14 +11,6 @@
   color: var(--err);
 }
 
-.fc-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .setup p:first-child {
   margin-top: 0;
 }
@@ -435,48 +427,6 @@ kbd {
   .kbd-hint {
     display: inline-block;
   }
-}
-
-/* Touch-only phones and tablets: no keyboard, so no shortcuts button. */
-@media (hover: none) and (pointer: coarse) {
-  .help-btn {
-    display: none;
-  }
-}
-
-.help-dialog {
-  max-width: 440px;
-  width: calc(100% - 32px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-elev);
-  color: var(--text);
-  padding: 18px;
-  box-shadow: var(--shadow);
-}
-
-.help-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.help-dialog h2 {
-  margin-top: 0;
-}
-
-.help-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 14px;
-}
-
-.help-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.9rem;
-}
-
-.help-table td:first-child {
-  white-space: nowrap;
 }
 
 @media (max-width: 520px) {

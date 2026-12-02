@@ -24,6 +24,7 @@ import {
 import { ContentService, SubtopicRef } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ProgressService } from '../../core/services/progress.service';
+import { ShortcutsService } from '../../core/services/shortcuts.service';
 import { createRng, shuffled } from '../../core/utils/rng';
 import { parseDateInput } from '../../core/utils/study-plan';
 import { CodeBlock } from '../../shared/code-block';
@@ -63,6 +64,7 @@ export class StudyPage {
   protected readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  protected readonly shortcuts = inject(ShortcutsService);
   /** `#q-<questionId>` from search results: jump to that question once loaded. */
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
@@ -73,7 +75,6 @@ export class StudyPage {
   protected readonly bank = signal<QuestionBank | null>(null);
   protected readonly loading = signal(true);
   protected readonly drawerOpen = signal(false);
-  protected readonly helpOpen = signal(false);
   protected readonly currentIndex = signal(0);
 
   // ----- filters -----
@@ -436,11 +437,7 @@ export class StudyPage {
         if (prev) void this.router.navigate(['/study', prev.subtopic.id]);
         break;
       }
-      case '?':
-        this.helpOpen.set(true);
-        break;
       case 'Escape':
-        this.helpOpen.set(false);
         this.drawerOpen.set(false);
         break;
     }
