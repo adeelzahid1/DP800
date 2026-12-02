@@ -1,0 +1,220 @@
+<div class="fc-title">
+  <h1>{{ locale.t('cards.title') }}</h1>
+  <button type="button" class="btn btn-sm help-btn" (click)="openHelp()" aria-keyshortcuts="Shift+?" [title]="locale.t('cards.shortcuts') + ' (?)'">
+    <span aria-hidden="true">⌨</span> {{ locale.t('cards.shortcuts') }}
+  </button>
+</div>
+
+@switch (phase()) {
+  @case ('setup') {
+    <section class="card setup">
+      <p class="dim">{{ locale.t('cards.intro') }}</p>
+      <div class="row">
+        <label for="cards-scope">{{ locale.t('cards.scope') }}</label>
+        <select id="cards-scope" (change)="onScope($event)">
+          <option value="" [selected]="!subtopicId()">{{ locale.t('cards.allSubtopics') }}</option>
+          @for (d of content.manifest()?.domains ?? []; track d.id) {
+            <optgroup [label]="locale.lt(d.title)">
+              @for (t of d.topics; track t.id) {
+                @for (s of t.subtopics; track s.id) {
+                  <option [value]="s.id" [selected]="s.id === subtopicId()">{{ locale.lt(s.title) }}</option>
+                }
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+
+      @if (loading()) {
+        <app-loader [label]="locale.t('loading.questions')" />
+      } @else if (loadError()) {
+        <p class="err-text" role="alert">{{ loadError() }}</p>
+      } @else {
+        <ul class="counts">
+          <li><strong>{{ counts().due }}</strong> {{ locale.t('cards.due') }}</li>
+          <li><strong>{{ counts().fresh }}</strong> {{ locale.t('cards.new') }}</li>
+          <li><strong>{{ counts().total }}</strong> {{ locale.t('cards.total') }}</li>
+        </ul>
+
+        <fieldset class="reveal">
+          <legend>{{ locale.t('cards.revealLegend') }}</legend>
+          <label class="reveal-opt" [class.on]="reveal() === 'recall'">
+            <input type="radio" name="fc-reveal" value="recall" [checked]="reveal() === 'recall'" (change)="setReveal('recall')" />
+            <span>
+              <strong>{{ locale.t('cards.revealRecall') }}</strong>
+              <span class="dim">{{ locale.t('cards.revealRecallHint') }}</span>
+            </span>
+          </label>
+          <label class="reveal-opt" [class.on]="reveal() === 'show'">
+            <input type="radio" name="fc-reveal" value="show" [checked]="reveal() === 'show'" (change)="setReveal('show')" />
+            <span>
+              <strong>{{ locale.t('cards.revealShow') }}</strong>
+              <span class="dim">{{ locale.t('cards.revealShowHint') }}</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="row">
+          <label for="cards-size">{{ locale.t('cards.size') }}</label>
+          <select id="cards-size" (change)="onSize($event)">
+            @for (o of sizeOptions; track o) {
+              <option [value]="o" [selected]="size() === o">{{ o === 'all' ? locale.t('review.all') : o }}</option>
+            }
+          </select>
+          <label class="check">
+            <input type="checkbox" [checked]="cram()" (change)="setCram(!cram())" />
+            {{ locale.t('cards.cram') }}
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" [disabled]="deckSize() === 0" (click)="start()">
+            {{ locale.t('cards.start').replace('{n}', '' + deckSize()) }}
+            <kbd class="kbd-hint" aria-hidden="true">Enter</kbd>
+          </button>
+        </div>
+        @if (deckSize() === 0) {
+          <p class="dim">{{ locale.t('cards.nothingDue') }}</p>
+        }
+      }
+    </section>
+    <p class="dim keys">{{ locale.t('cards.keys') }}</p>
+  }
+
+  @case ('running') {
+    @if (current(); as card) {
+      <div class="run-head">
+        <span class="counter" aria-live="polite">
+          {{ locale.t('review.progress').replace('{i}', '' + (index() + 1)).replace('{n}', '' + deck().length) }}
+        </span>
+        <div class="pbar"><span [style.width.%]="(index() / deck().length) * 100"></span></div>
+        <span class="tally" aria-hidden="true">
+          <span class="ok-text">✓ {{ knewCount() }}</span>
+          <span class="err-text">✗ {{ results().length - knewCount() }}</span>
+        </span>
+      </div>
+      <div class="run-tools">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [attr.aria-pressed]="reveal() === 'show'"
+          [title]="locale.t('cards.toggleAnswers')"
+          (click)="toggleReveal()"
+        >
+          <span aria-hidden="true">{{ reveal() === 'show' ? '👁' : '🙈' }}</span>
+          {{ reveal() === 'show' ? locale.t('cards.answersShown') : locale.t('cards.answersHidden') }}
+          <kbd class="kbd-hint" aria-hidden="true">A</kbd>
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-sm" (click)="end()">
+          {{ locale.t('review.end') }} <kbd class="kbd-hint" aria-hidden="true">Esc</kbd>
+        </button>
+      </div>
+      @if (practice()) {
+        <p class="practice-note">{{ locale.t('cards.practiceRound') }}</p>
+      }
+
+      <!-- A fresh element per card, so the next card never animates in from its answer side. -->
+      @for (c of [card]; track c.id) {
+        <div
+          class="flashcard"
+          [class.flipped]="flipped()"
+          [class.dragging]="dragging()"
+          [style.transform]="dragTransform()"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp($event)"
+          (pointercancel)="resetDrag()"
+        >
+          <div class="inner">
+            <div class="face front" [attr.aria-hidden]="flipped()">
+              <span class="chip chip-type">{{ subtopicTitle(card.subtopic) }}</span>
+              <p class="prompt">{{ locale.lt(card.front) }}</p>
+              <span class="hint dim">{{ locale.t('cards.tapToFlip') }}</span>
+            </div>
+            <div class="face back" [attr.aria-hidden]="!flipped()">
+              <span class="chip chip-type">{{ subtopicTitle(card.subtopic) }}</span>
+              <p class="prompt-mid">{{ locale.lt(card.front) }}</p>
+              <div class="answer">
+                <span class="answer-label">{{ locale.t('cards.answer') }}</span>
+                <app-rich-text class="tip" [text]="card.back" />
+              </div>
+            </div>
+          </div>
+          @if (swipeHint(); as hint) {
+            <span class="swipe-hint" [class.yes]="hint === 'yes'">
+              {{ hint === 'yes' ? locale.t('cards.knew') : locale.t('cards.didntKnow') }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="card-actions">
+        @if (!flipped()) {
+          <button type="button" class="btn btn-primary" (click)="flip()">
+            {{ locale.t('cards.show') }} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
+          </button>
+        } @else {
+          <button type="button" class="btn btn-no" (click)="answer(false)">
+            ✗ {{ locale.t('cards.didntKnow') }} <kbd class="kbd-hint" aria-hidden="true">←</kbd>
+          </button>
+          <button type="button" class="btn btn-yes" (click)="answer(true)">
+            ✓ {{ locale.t('cards.knew') }} <kbd class="kbd-hint" aria-hidden="true">→</kbd>
+          </button>
+        }
+      </div>
+      <div class="skip-row">
+        <button type="button" class="link-btn" (click)="skip()">
+          {{ locale.t('cards.skip') }} <kbd class="kbd-hint" aria-hidden="true">S</kbd>
+        </button>
+      </div>
+      <p class="visually-hidden" aria-live="polite">{{ flipped() ? locale.lt(card.back) : '' }}</p>
+    }
+  }
+
+  @case ('done') {
+    <section class="card summary">
+      <h2>{{ locale.t('review.summary') }}</h2>
+      <ul class="counts">
+        <li><strong class="ok-text">{{ knewCount() }}</strong> {{ locale.t('cards.knew') }}</li>
+        <li><strong class="err-text">{{ results().length - knewCount() }}</strong> {{ locale.t('cards.didntKnow') }}</li>
+        <li><strong>{{ deck().length - results().length }}</strong> {{ locale.t('review.skipped') }}</li>
+      </ul>
+      @if (missed().length > 0 && !practice()) {
+        <p class="dim">{{ locale.t('cards.againHint') }}</p>
+      }
+      <div class="actions">
+        @if (missed().length > 0) {
+          <button type="button" class="btn btn-primary" (click)="startMissed()">
+            {{ locale.t('cards.missedAgain').replace('{n}', '' + missed().length) }}
+            <kbd class="kbd-hint" aria-hidden="true">M</kbd>
+          </button>
+        }
+        <button type="button" class="btn" [class.btn-primary]="missed().length === 0" (click)="phase.set('setup')">
+          {{ locale.t('cards.again') }} <kbd class="kbd-hint" aria-hidden="true">Enter</kbd>
+        </button>
+        <a routerLink="/" class="btn">{{ locale.t('review.backDash') }}</a>
+      </div>
+    </section>
+  }
+}
+
+<dialog #help class="help-dialog" aria-labelledby="fc-help-title" (close)="helpOpen.set(false)">
+  <h2 id="fc-help-title">{{ locale.t('cards.shortcuts') }}</h2>
+  <table class="help-table">
+    <tbody>
+      <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>{{ locale.t('cards.key.flip') }}</td></tr>
+      <tr><td><kbd>→</kbd> / <kbd>1</kbd></td><td>{{ locale.t('cards.knew') }}</td></tr>
+      <tr><td><kbd>←</kbd> / <kbd>2</kbd></td><td>{{ locale.t('cards.didntKnow') }}</td></tr>
+      <tr><td><kbd>S</kbd></td><td>{{ locale.t('cards.key.skip') }}</td></tr>
+      <tr><td><kbd>A</kbd></td><td>{{ locale.t('cards.key.mode') }}</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>{{ locale.t('cards.key.end') }}</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>{{ locale.t('cards.key.start') }}</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>R</kbd></td><td>{{ locale.t('cards.key.again') }}</td></tr>
+      <tr><td><kbd>M</kbd></td><td>{{ locale.t('cards.key.missed') }}</td></tr>
+      <tr><td><kbd>?</kbd></td><td>{{ locale.t('cards.key.help') }}</td></tr>
+    </tbody>
+  </table>
+  <form method="dialog">
+    <button type="submit" class="btn btn-primary" autofocus>{{ locale.t('common.close') }}</button>
+  </form>
+</dialog>

@@ -1,0 +1,418 @@
+.dim {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.ok-text {
+  color: var(--ok);
+}
+
+.err-text {
+  color: var(--err);
+}
+
+.fc-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.setup p:first-child {
+  margin-top: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.row select {
+  min-height: 36px;
+  max-width: 100%;
+}
+
+#cards-scope {
+  flex: 1;
+  min-width: 0;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counts {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.counts strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.keys {
+  margin-top: 10px;
+}
+
+.summary h2 {
+  margin-top: 0;
+}
+
+/* ----- answer mode choice ----- */
+
+.reveal {
+  border: 0;
+  padding: 0;
+  margin: 14px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.reveal legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.reveal-opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.reveal-opt.on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.reveal-opt input {
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+
+.reveal-opt > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ----- running ----- */
+
+.run-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.counter {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.run-head .pbar {
+  flex: 1;
+  height: 8px;
+}
+
+.tally {
+  display: inline-flex;
+  gap: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.run-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.run-tools .btn[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.practice-note {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.flashcard {
+  position: relative;
+  perspective: 1200px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+  transition: transform 0.2s ease-out;
+}
+
+.flashcard.dragging {
+  transition: none;
+}
+
+.inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.4s ease;
+}
+
+.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.back {
+  transform: rotateY(180deg);
+  border-color: var(--primary);
+}
+
+.chip {
+  align-self: flex-start;
+}
+
+.prompt {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: auto 0;
+  overflow-wrap: anywhere;
+}
+
+.prompt-mid {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.answer {
+  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+}
+
+.answer-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.tip {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  text-align: center;
+}
+
+.swipe-hint {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: var(--err-soft);
+  color: var(--err);
+  pointer-events: none;
+}
+
+.swipe-hint.yes {
+  left: 12px;
+  right: auto;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.card-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.card-actions .btn {
+  min-width: 9rem;
+  justify-content: center;
+}
+
+.btn-yes {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.btn-no {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.skip-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-btn:hover {
+  color: var(--text);
+  background: var(--bg-sunken);
+}
+
+/* ----- keyboard hints & help ----- */
+
+kbd {
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 6px;
+  font-family: Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+/* Shortcut hints on buttons only where there's a keyboard-and-mouse setup. */
+.kbd-hint {
+  display: none;
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kbd-hint {
+    display: inline-block;
+  }
+}
+
+/* Touch-only phones and tablets: no keyboard, so no shortcuts button. */
+@media (hover: none) and (pointer: coarse) {
+  .help-btn {
+    display: none;
+  }
+}
+
+.help-dialog {
+  max-width: 440px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elev);
+  color: var(--text);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.help-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.help-dialog h2 {
+  margin-top: 0;
+}
+
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+}
+
+.help-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.help-table td:first-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .run-head {
+    flex-wrap: wrap;
+  }
+
+  .run-head .pbar {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .card-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner,
+  .flashcard {
+    transition: none;
+  }
+}
