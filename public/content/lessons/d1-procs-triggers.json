@@ -1,59 +1,59 @@
 {
   "subtopic": "d1-procs-triggers",
-  "title": { "en": "Stored procedures & triggers" },
+  "title": { "en": "Stored procedures & triggers", "roman": "Stored procedures aur triggers" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "prerequisiteRecap": [
     {
-      "heading": { "en": "Procedures vs functions, once and for all" },
+      "heading": { "en": "Procedures vs functions, once and for all", "roman": "Procedures vs functions, hamesha ke liye saaf" },
       "body": {
-        "en": "A **stored procedure** is callable code (EXEC) that may read AND modify data, manage transactions, and return result sets, OUTPUT parameters and a status code. A **function** is an expression component: no side effects, used inside queries. If the requirement says 'modify data', 'transaction', or 'business operation' — procedure. If it says 'use in a SELECT/WHERE' — function."
+        "en": "A **stored procedure** is callable code (EXEC) that may read AND modify data, manage transactions, and return result sets, OUTPUT parameters and a status code. A **function** is an expression component: no side effects, used inside queries. If the requirement says 'modify data', 'transaction', or 'business operation' — procedure. If it says 'use in a SELECT/WHERE' — function.", "roman": "**stored procedure** call hone wala code (EXEC) hai jo data parh AUR badal sakta hai, transactions sambhal sakta hai, aur result sets, OUTPUT parameters aur status code wapas de sakta hai. **function** expression ka hissa hai: koi side effects nahi, queries ke andar use hota hai. Agar requirement 'modify data', 'transaction', ya 'business operation' kahe — procedure. Agar 'use in a SELECT/WHERE' kahe — function."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "Stored procedure essentials" },
+      "heading": { "en": "Stored procedure essentials", "roman": "Stored procedure ki bunyaadi baatein" },
       "body": {
-        "en": "Create with `CREATE [OR ALTER] PROCEDURE name @param type [= default] [OUTPUT] AS BEGIN … END`. Call with `EXEC name @param = value`. Return data three ways: result sets (SELECT inside), `OUTPUT` parameters (scalar values back to caller), and the integer `RETURN` code (0 = success convention). `SET NOCOUNT ON` suppresses 'rows affected' chatter — a standard first line. Benefits the exam cites: plan reuse (compiled plan cached), security boundary (grant EXECUTE only — ownership chaining covers the tables), reduced network traffic, single place for business logic."
+        "en": "Create with `CREATE [OR ALTER] PROCEDURE name @param type [= default] [OUTPUT] AS BEGIN … END`. Call with `EXEC name @param = value`. Return data three ways: result sets (SELECT inside), `OUTPUT` parameters (scalar values back to caller), and the integer `RETURN` code (0 = success convention). `SET NOCOUNT ON` suppresses 'rows affected' chatter — a standard first line. Benefits the exam cites: plan reuse (compiled plan cached), security boundary (grant EXECUTE only — ownership chaining covers the tables), reduced network traffic, single place for business logic.", "roman": "`CREATE [OR ALTER] PROCEDURE name @param type [= default] [OUTPUT] AS BEGIN … END` se banayein. `EXEC name @param = value` se call karein. Data teen tareeqon se wapas karein: result sets (andar SELECT), `OUTPUT` parameters (caller ko scalar values), aur integer `RETURN` code (0 = success ka riwaj). `SET NOCOUNT ON` 'rows affected' ke messages band karta hai — standard pehli line. Exam ke bataye faide: plan reuse (compiled plan cached), security boundary (sirf EXECUTE grant karein — ownership chaining tables ko cover karti hai), network traffic kam, business logic ke liye ek jagah."
       },
       "code": "CREATE OR ALTER PROCEDURE Sales.PlaceOrder\n    @CustomerId INT,\n    @Total      DECIMAL(12,2),\n    @OrderId    INT OUTPUT\nAS\nBEGIN\n    SET NOCOUNT ON;\n    BEGIN TRY\n        BEGIN TRANSACTION;\n        INSERT INTO Sales.Orders (CustomerId, Total) VALUES (@CustomerId, @Total);\n        SET @OrderId = SCOPE_IDENTITY();\n        COMMIT;\n    END TRY\n    BEGIN CATCH\n        IF XACT_STATE() <> 0 ROLLBACK;\n        THROW;\n    END CATCH;\nEND;\nGO\nDECLARE @id INT;\nEXEC Sales.PlaceOrder @CustomerId = 7, @Total = 99.50, @OrderId = @id OUTPUT;"
     },
     {
-      "heading": { "en": "Parameters, sniffing and recompilation" },
+      "heading": { "en": "Parameters, sniffing and recompilation", "roman": "Parameters, sniffing aur recompilation" },
       "body": {
-        "en": "The first execution's parameter values shape the cached plan (**parameter sniffing**). Usually good; harmful when data is skewed (a plan for @CustomerId=1 with 2 rows is wrong for one with 2M). Mitigations: `OPTION (RECOMPILE)` on the statement, `OPTIMIZE FOR` hints, Parameter Sensitive Plan optimization (SQL Server 2022+/compat 160, automatic), or local-variable rewrites. `WITH RECOMPILE` on the whole procedure avoids caching entirely (last resort)."
+        "en": "The first execution's parameter values shape the cached plan (**parameter sniffing**). Usually good; harmful when data is skewed (a plan for @CustomerId=1 with 2 rows is wrong for one with 2M). Mitigations: `OPTION (RECOMPILE)` on the statement, `OPTIMIZE FOR` hints, Parameter Sensitive Plan optimization (SQL Server 2022+/compat 160, automatic), or local-variable rewrites. `WITH RECOMPILE` on the whole procedure avoids caching entirely (last resort).", "roman": "Pehli execution ki parameter values cached plan ki shakal tay karti hain (**parameter sniffing**). Aam tor par achha; nuqsaan deh jab data skewed ho (@CustomerId=1 ke liye 2 rows wala plan 2M rows wale ke liye galat hai). Hal: statement par `OPTION (RECOMPILE)`, `OPTIMIZE FOR` hints, Parameter Sensitive Plan optimization (SQL Server 2022+/compat 160, khud-ba-khud), ya local-variable wali dobara likhai. Poore procedure par `WITH RECOMPILE` caching bilkul khatam kar deta hai (aakhri chara)."
       }
     },
     {
-      "heading": { "en": "DML triggers: AFTER and INSTEAD OF" },
+      "heading": { "en": "DML triggers: AFTER and INSTEAD OF", "roman": "DML triggers: AFTER aur INSTEAD OF" },
       "body": {
-        "en": "A trigger is a procedure bound to a table event.\n- **AFTER (FOR) triggers** run after the DML completes (per statement, NOT per row!) and can inspect changes via the pseudo-tables **inserted** and **deleted** (UPDATE populates both: deleted = old, inserted = new). ROLLBACK inside aborts the whole statement.\n- **INSTEAD OF triggers** replace the DML entirely — the standard way to make multi-table views updatable or intercept writes.\nTriggers must be written **set-based**: assume inserted/deleted hold many rows. The single-row assumption (`SELECT @id = Id FROM inserted`) is the most common trigger bug and a guaranteed exam trap. Nested triggers fire up to 32 levels; a trigger can be disabled (`DISABLE TRIGGER`)."
+        "en": "A trigger is a procedure bound to a table event.\n- **AFTER (FOR) triggers** run after the DML completes (per statement, NOT per row!) and can inspect changes via the pseudo-tables **inserted** and **deleted** (UPDATE populates both: deleted = old, inserted = new). ROLLBACK inside aborts the whole statement.\n- **INSTEAD OF triggers** replace the DML entirely — the standard way to make multi-table views updatable or intercept writes.\nTriggers must be written **set-based**: assume inserted/deleted hold many rows. The single-row assumption (`SELECT @id = Id FROM inserted`) is the most common trigger bug and a guaranteed exam trap. Nested triggers fire up to 32 levels; a trigger can be disabled (`DISABLE TRIGGER`).", "roman": "Trigger table ke kisi event se bandha procedure hai.\n- **AFTER (FOR) triggers** DML mukammal hone ke baad chalte hain (har statement par, har row par NAHI!) aur pseudo-tables **inserted** aur **deleted** se tabdeeliyan dekh sakte hain (UPDATE dono bharta hai: deleted = purani, inserted = nayi). Andar ROLLBACK poora statement khatam kar deta hai.\n- **INSTEAD OF triggers** DML ki jagah poori tarah le lete hain — multi-table views ko updatable banane ya writes ko beech mein rokne ka standard tareeqa.\nTriggers **set-based** likhne zaroori hain: maan kar chalein ke inserted/deleted mein bohat si rows hain. Ek row wala gumaan (`SELECT @id = Id FROM inserted`) triggers ka sab se aam bug aur pakka exam trap hai. Nested triggers 32 levels tak chalte hain; trigger disable ho sakta hai (`DISABLE TRIGGER`)."
       },
       "code": "CREATE TRIGGER Sales.trg_Orders_Audit\nON Sales.Orders\nAFTER UPDATE\nAS\nBEGIN\n    SET NOCOUNT ON;\n    INSERT INTO Sales.OrderAudit (OrderId, OldTotal, NewTotal, ChangedAt)\n    SELECT d.OrderId, d.Total, i.Total, SYSUTCDATETIME()\n    FROM inserted AS i\n    JOIN deleted  AS d ON d.OrderId = i.OrderId   -- set-based: handles any row count\n    WHERE i.Total <> d.Total;\nEND;"
     },
     {
-      "heading": { "en": "DDL and logon triggers" },
+      "heading": { "en": "DDL and logon triggers", "roman": "DDL aur logon triggers" },
       "body": {
-        "en": "**DDL triggers** fire on CREATE/ALTER/DROP (database- or server-scoped) — classic use: block or audit schema changes (`ON DATABASE FOR DROP_TABLE`). **Logon triggers** fire on session establishment — e.g. restricting connection times or counts. Both use `EVENTDATA()` (XML) for event details."
+        "en": "**DDL triggers** fire on CREATE/ALTER/DROP (database- or server-scoped) — classic use: block or audit schema changes (`ON DATABASE FOR DROP_TABLE`). **Logon triggers** fire on session establishment — e.g. restricting connection times or counts. Both use `EVENTDATA()` (XML) for event details.", "roman": "**DDL triggers** CREATE/ALTER/DROP par chalte hain (database- ya server-scoped) — mashhoor istemaal: schema changes ko rokna ya audit karna (`ON DATABASE FOR DROP_TABLE`). **Logon triggers** session bante waqt chalte hain — jaise connection ke auqat ya tadaad par pabandi. Dono event ki tafseel ke liye `EVENTDATA()` (XML) use karte hain."
       },
       "code": "CREATE TRIGGER trg_BlockTableDrops\nON DATABASE\nFOR DROP_TABLE\nAS\nBEGIN\n    RAISERROR ('Tables cannot be dropped directly. Use the deployment pipeline.', 16, 1);\n    ROLLBACK;\nEND;"
     },
     {
-      "heading": { "en": "Triggers vs alternatives" },
+      "heading": { "en": "Triggers vs alternatives", "roman": "Triggers vs mutabadil" },
       "body": {
-        "en": "Triggers are powerful but hidden — they surprise developers and add per-statement cost. Prefer: **constraints** for validation (declarative beats procedural), **temporal tables** for history, **CDC/Change Tracking/CES** for downstream change propagation, **OUTPUT clause** for capturing changes in the same statement. Keep triggers for true in-transaction reactions (complex cross-row integrity, denormalization maintenance, embedding refresh marking — the AI domain uses triggers as one embedding-maintenance option)."
+        "en": "Triggers are powerful but hidden — they surprise developers and add per-statement cost. Prefer: **constraints** for validation (declarative beats procedural), **temporal tables** for history, **CDC/Change Tracking/CES** for downstream change propagation, **OUTPUT clause** for capturing changes in the same statement. Keep triggers for true in-transaction reactions (complex cross-row integrity, denormalization maintenance, embedding refresh marking — the AI domain uses triggers as one embedding-maintenance option).", "roman": "Triggers taaqatwar lekin chhupe hote hain — developers ko hairan karte hain aur har statement par kharcha barhate hain. Tarjeeh dein: validation ke liye **constraints** (declarative procedural se behtar), history ke liye **temporal tables**, aage tabdeeliyan bhejne ke liye **CDC/Change Tracking/CES**, usi statement mein tabdeeliyan pakarne ke liye **OUTPUT clause**. Triggers sirf asli in-transaction reactions ke liye rakhein (complex cross-row integrity, denormalization maintenance, embedding refresh mark karna — AI domain triggers ko embedding maintenance ka ek option manta hai)."
       }
     }
   ],
   "examTips": [
-    { "en": "AFTER triggers fire once per STATEMENT; inserted/deleted may hold 0, 1 or many rows — always write set-based." },
-    { "en": "UPDATE in a trigger: deleted = old values, inserted = new values." },
-    { "en": "INSTEAD OF triggers enable updates through multi-table views." },
-    { "en": "OUTPUT parameters need OUTPUT at declaration AND call site." },
-    { "en": "Parameter sniffing: skewed data + cached plan; fixes = RECOMPILE / OPTIMIZE FOR / PSP optimization (2022+)." },
-    { "en": "Grant EXECUTE on procedures instead of table permissions — ownership chaining handles the inside." },
-    { "en": "Trigger-based auditing/history questions: check whether temporal tables or CDC are offered as cleaner answers." }
+    { "en": "AFTER triggers fire once per STATEMENT; inserted/deleted may hold 0, 1 or many rows — always write set-based.", "roman": "AFTER triggers har STATEMENT par ek dafa chalte hain; inserted/deleted mein 0, 1 ya bohat si rows ho sakti hain — hamesha set-based likhein." },
+    { "en": "UPDATE in a trigger: deleted = old values, inserted = new values.", "roman": "Trigger mein UPDATE: deleted = purani values, inserted = nayi values." },
+    { "en": "INSTEAD OF triggers enable updates through multi-table views.", "roman": "INSTEAD OF triggers multi-table views ke zariye updates mumkin banate hain." },
+    { "en": "OUTPUT parameters need OUTPUT at declaration AND call site.", "roman": "OUTPUT parameters ko declaration AUR call dono jagah OUTPUT chahiye." },
+    { "en": "Parameter sniffing: skewed data + cached plan; fixes = RECOMPILE / OPTIMIZE FOR / PSP optimization (2022+).", "roman": "Parameter sniffing: skewed data + cached plan; hal = RECOMPILE / OPTIMIZE FOR / PSP optimization (2022+)." },
+    { "en": "Grant EXECUTE on procedures instead of table permissions — ownership chaining handles the inside.", "roman": "Table permissions ke bajaye procedures par EXECUTE grant karein — andar ka kaam ownership chaining sambhalti hai." },
+    { "en": "Trigger-based auditing/history questions: check whether temporal tables or CDC are offered as cleaner answers.", "roman": "Trigger-based auditing/history wale sawaal: dekhein kya temporal tables ya CDC saaf jawab ke taur par diye gaye hain." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/stored-procedures-database-engine",

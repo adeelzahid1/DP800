@@ -1,63 +1,63 @@
 {
   "subtopic": "d1-partitioning",
-  "title": { "en": "Partitioning tables & indexes" },
+  "title": { "en": "Partitioning tables & indexes", "roman": "Tables aur indexes ki partitioning" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "prerequisiteRecap": [
     {
-      "heading": { "en": "The idea" },
+      "heading": { "en": "The idea", "roman": "Bunyaadi khayal" },
       "body": {
-        "en": "Partitioning splits one logical table into multiple physical chunks (**partitions**) by the value of one column (the **partition column**), usually a date. Queries and applications still see one table. The payoff is *manageability at scale* — sliding-window archiving, partition-level maintenance — and, when queries filter on the partition column, **partition elimination** skips irrelevant chunks."
+        "en": "Partitioning splits one logical table into multiple physical chunks (**partitions**) by the value of one column (the **partition column**), usually a date. Queries and applications still see one table. The payoff is *manageability at scale* — sliding-window archiving, partition-level maintenance — and, when queries filter on the partition column, **partition elimination** skips irrelevant chunks.", "roman": "Partitioning ek logical table ko ek column (**partition column**, aam tor par date) ki value ke hisaab se kai physical tukron (**partitions**) mein baant deti hai. Queries aur applications ko phir bhi ek hi table nazar aati hai. Faida hai *bare paimane par sambhalna aasaan* — sliding-window archiving, partition-level maintenance — aur jab queries partition column par filter karein to **partition elimination** ghair zaroori tukre chhor deta hai."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "The three building blocks" },
+      "heading": { "en": "The three building blocks", "roman": "Teen bunyaadi hisse" },
       "body": {
-        "en": "1. **Partition function** — defines the boundary values and whether each boundary belongs to the left or right partition (`RANGE LEFT` / `RANGE RIGHT`). N boundaries make N+1 partitions.\n2. **Partition scheme** — maps each partition to a filegroup (`ALL TO ([PRIMARY])` is common in Azure SQL where filegroups matter less).\n3. **Table/index ON the scheme** — created `ON ps_Name(PartitionColumn)` instead of a filegroup.\nFor dates, `RANGE RIGHT` with first-of-month boundaries is the idiomatic choice: each boundary date starts its own partition, so a month's data sits entirely in one partition."
+        "en": "1. **Partition function** — defines the boundary values and whether each boundary belongs to the left or right partition (`RANGE LEFT` / `RANGE RIGHT`). N boundaries make N+1 partitions.\n2. **Partition scheme** — maps each partition to a filegroup (`ALL TO ([PRIMARY])` is common in Azure SQL where filegroups matter less).\n3. **Table/index ON the scheme** — created `ON ps_Name(PartitionColumn)` instead of a filegroup.\nFor dates, `RANGE RIGHT` with first-of-month boundaries is the idiomatic choice: each boundary date starts its own partition, so a month's data sits entirely in one partition.", "roman": "1. **Partition function** — boundary values tay karta hai aur ye ke har boundary left ya right partition ki hai (`RANGE LEFT` / `RANGE RIGHT`). N boundaries se N+1 partitions bante hain.\n2. **Partition scheme** — har partition ko ek filegroup se jorta hai (Azure SQL mein `ALL TO ([PRIMARY])` aam hai jahan filegroups kam maayne rakhte hain).\n3. **Scheme par table/index** — filegroup ke bajaye `ON ps_Name(PartitionColumn)` par banta hai.\nDates ke liye mahine ki pehli tareekh wali boundaries ke saath `RANGE RIGHT` mamool ka intikhab hai: har boundary date apna partition shuru karti hai, is liye ek mahine ka data poora ek partition mein hota hai."
       },
       "code": "CREATE PARTITION FUNCTION pf_Monthly (DATE)\n    AS RANGE RIGHT FOR VALUES ('2026-01-01', '2026-02-01', '2026-03-01');\n\nCREATE PARTITION SCHEME ps_Monthly\n    AS PARTITION pf_Monthly ALL TO ([PRIMARY]);\n\nCREATE TABLE dbo.Events (\n    EventId BIGINT IDENTITY,\n    EventDate DATE NOT NULL,\n    Payload NVARCHAR(400),\n    CONSTRAINT PK_Events PRIMARY KEY (EventDate, EventId)\n) ON ps_Monthly(EventDate);"
     },
     {
-      "heading": { "en": "Aligned indexes and the partition key rule" },
+      "heading": { "en": "Aligned indexes and the partition key rule", "roman": "Aligned indexes aur partition key ka rule" },
       "body": {
-        "en": "An index is **aligned** when it is partitioned on the same scheme/function as its table. Alignment is required for partition switching. Important rule: a **unique index (including the PK) on a partitioned table must contain the partition column** — otherwise the engine cannot enforce uniqueness within one partition's structure. That is why PKs on partitioned tables are usually composite (PartitionCol, Id)."
+        "en": "An index is **aligned** when it is partitioned on the same scheme/function as its table. Alignment is required for partition switching. Important rule: a **unique index (including the PK) on a partitioned table must contain the partition column** — otherwise the engine cannot enforce uniqueness within one partition's structure. That is why PKs on partitioned tables are usually composite (PartitionCol, Id).", "roman": "Index tab **aligned** hota hai jab woh apni table wale scheme/function par partitioned ho. Partition switching ke liye alignment zaroori hai. Ahem rule: **partitioned table par unique index (PK samet) mein partition column hona zaroori hai** — warna engine ek partition ke structure ke andar uniqueness lagu nahi kar sakta. Isi liye partitioned tables par PKs aam tor par composite hoti hain (PartitionCol, Id)."
       }
     },
     {
-      "heading": { "en": "Partition elimination" },
+      "heading": { "en": "Partition elimination", "roman": "Partition elimination" },
       "body": {
-        "en": "When a query filters on the partition column (`WHERE EventDate >= '2026-02-01' AND EventDate < '2026-03-01'`), the optimizer touches only matching partitions. Elimination needs a sargable predicate on the actual partition column — wrapping it in a function (`YEAR(EventDate) = 2026`) defeats it. Check the Actual Partition Count in the execution plan to verify elimination happened. Note: partitioning is **not primarily a query-speed feature** — a good index often beats partitioning for seeks; partitioning shines for management and bulk operations."
+        "en": "When a query filters on the partition column (`WHERE EventDate >= '2026-02-01' AND EventDate < '2026-03-01'`), the optimizer touches only matching partitions. Elimination needs a sargable predicate on the actual partition column — wrapping it in a function (`YEAR(EventDate) = 2026`) defeats it. Check the Actual Partition Count in the execution plan to verify elimination happened. Note: partitioning is **not primarily a query-speed feature** — a good index often beats partitioning for seeks; partitioning shines for management and bulk operations.", "roman": "Jab query partition column par filter kare (`WHERE EventDate >= '2026-02-01' AND EventDate < '2026-03-01'`) to optimizer sirf matching partitions chhoota hai. Elimination ke liye asal partition column par sargable predicate chahiye — use function mein lapetna (`YEAR(EventDate) = 2026`) ise nakam kar deta hai. Elimination hua ya nahi, ye execution plan mein Actual Partition Count se check karein. Note: partitioning **bunyaadi tor par query-speed feature nahi** — seeks ke liye achha index aksar partitioning se behtar hota hai; partitioning management aur bulk operations mein chamakti hai."
       }
     },
     {
-      "heading": { "en": "Metadata-speed bulk operations" },
+      "heading": { "en": "Metadata-speed bulk operations", "roman": "Metadata ki raftaar wale bulk operations" },
       "body": {
-        "en": "- **SWITCH**: instantly moves a whole partition between tables (e.g. staging → fact, or fact → archive) as a metadata operation — no data movement. Requirements: identical schema/indexes (aligned), same filegroup, target partition/table empty, and a trusted CHECK constraint on the staging table matching the partition range.\n- **SPLIT**: adds a new boundary (prepare next month). Always split into an **empty** range — splitting populated partitions moves data and logs heavily.\n- **MERGE**: removes a boundary, combining two partitions (collapse old months before archiving).\n- **TRUNCATE TABLE … WITH (PARTITIONS (n))**: instantly empties selected partitions.\nThe classic **sliding window**: each month SPLIT a new empty boundary at the head, SWITCH the oldest partition out to an archive table, MERGE the vacated boundary at the tail."
+        "en": "- **SWITCH**: instantly moves a whole partition between tables (e.g. staging → fact, or fact → archive) as a metadata operation — no data movement. Requirements: identical schema/indexes (aligned), same filegroup, target partition/table empty, and a trusted CHECK constraint on the staging table matching the partition range.\n- **SPLIT**: adds a new boundary (prepare next month). Always split into an **empty** range — splitting populated partitions moves data and logs heavily.\n- **MERGE**: removes a boundary, combining two partitions (collapse old months before archiving).\n- **TRUNCATE TABLE … WITH (PARTITIONS (n))**: instantly empties selected partitions.\nThe classic **sliding window**: each month SPLIT a new empty boundary at the head, SWITCH the oldest partition out to an archive table, MERGE the vacated boundary at the tail.", "roman": "- **SWITCH**: poore partition ko tables ke darmiyan foran le jata hai (jaise staging → fact, ya fact → archive) metadata operation ke taur par — koi data movement nahi. Sharait: ek jaisa schema/indexes (aligned), ek hi filegroup, target partition/table khaali, aur staging table par partition range se match karta trusted CHECK constraint.\n- **SPLIT**: nayi boundary add karta hai (agle mahine ki tayyari). Hamesha **khaali** range mein split karein — bhare partitions ko split karna data hilata hai aur bohat log karta hai.\n- **MERGE**: boundary hata kar do partitions ko mila deta hai (archive se pehle purane mahine samet dein).\n- **TRUNCATE TABLE … WITH (PARTITIONS (n))**: chune hue partitions ko foran khaali karta hai.\nMashhoor **sliding window**: har mahine aage nayi khaali boundary SPLIT karein, sab se purana partition archive table mein SWITCH out karein, aur peeche khaali hui boundary MERGE kar dein."
       },
       "code": "-- Monthly sliding window\nALTER PARTITION SCHEME ps_Monthly NEXT USED [PRIMARY];\nALTER PARTITION FUNCTION pf_Monthly() SPLIT RANGE ('2026-04-01');\n\nALTER TABLE dbo.Events SWITCH PARTITION 1 TO dbo.EventsArchive;\nALTER PARTITION FUNCTION pf_Monthly() MERGE RANGE ('2026-01-01');\n\n-- Or just empty old partitions instantly:\nTRUNCATE TABLE dbo.Events WITH (PARTITIONS (1));"
     },
     {
-      "heading": { "en": "Partition-level maintenance" },
+      "heading": { "en": "Partition-level maintenance", "roman": "Partition-level maintenance" },
       "body": {
-        "en": "Rebuild or reorganize a single partition instead of the whole index: `ALTER INDEX IX ON dbo.Events REBUILD PARTITION = 5` — crucial when only the newest partition fragments. Statistics can be incremental (`STATISTICS_INCREMENTAL`). Compression can differ per partition: PAGE-compress cold partitions, leave hot ones ROW/NONE. Columnstore + partitioning combine naturally for very large fact tables (partition by date, columnstore within)."
+        "en": "Rebuild or reorganize a single partition instead of the whole index: `ALTER INDEX IX ON dbo.Events REBUILD PARTITION = 5` — crucial when only the newest partition fragments. Statistics can be incremental (`STATISTICS_INCREMENTAL`). Compression can differ per partition: PAGE-compress cold partitions, leave hot ones ROW/NONE. Columnstore + partitioning combine naturally for very large fact tables (partition by date, columnstore within).", "roman": "Poore index ke bajaye ek partition ko rebuild ya reorganize karein: `ALTER INDEX IX ON dbo.Events REBUILD PARTITION = 5` — tab bohat ahem jab sirf naya partition fragment hota ho. Statistics incremental ho sakti hain (`STATISTICS_INCREMENTAL`). Compression har partition mein mukhtalif ho sakti hai: thande partitions ko PAGE-compress karein, garam ko ROW/NONE rehne dein. Columnstore + partitioning bohat bari fact tables ke liye qudrati tor par saath chalte hain (date se partition, andar columnstore)."
       }
     },
     {
-      "heading": { "en": "When to partition" },
+      "heading": { "en": "When to partition", "roman": "Partition kab karein" },
       "body": {
-        "en": "Partition when: the table is large (commonly 50 GB+ as a rough bar, or hundreds of millions of rows), data has a natural range key (almost always date), and you need fast archiving/purging, partition-scoped maintenance, or staged loads via SWITCH. Don't partition small tables for 'performance' — added complexity, no gain; the exam's wrong answers love offering partitioning as a general speed boost."
+        "en": "Partition when: the table is large (commonly 50 GB+ as a rough bar, or hundreds of millions of rows), data has a natural range key (almost always date), and you need fast archiving/purging, partition-scoped maintenance, or staged loads via SWITCH. Don't partition small tables for 'performance' — added complexity, no gain; the exam's wrong answers love offering partitioning as a general speed boost.", "roman": "Partition tab karein jab: table bari ho (mote andaze se aam tor par 50 GB+, ya karoron rows), data ki qudrati range key ho (taqreeban hamesha date), aur aapko tez archiving/purging, partition-scoped maintenance, ya SWITCH ke zariye staged loads chahiye hon. Chhoti tables ko 'performance' ke liye partition na karein — complexity barhti hai, faida koi nahi; exam ke galat jawab partitioning ko aam speed boost bana kar pesh karna pasand karte hain."
       }
     }
   ],
   "examTips": [
-    { "en": "N boundary values → N+1 partitions. RANGE RIGHT: boundary belongs to the right (upper) partition — idiomatic for dates." },
-    { "en": "Unique indexes on a partitioned table must include the partition column (hence composite PKs)." },
-    { "en": "SWITCH is instant and needs: aligned identical structure, same filegroup, empty target, trusted CHECK on source range." },
-    { "en": "Always SPLIT into empty ranges; MERGE after switching data out. Sliding window = SPLIT head, SWITCH+MERGE tail." },
-    { "en": "Partition elimination requires a sargable predicate on the partition column itself." },
-    { "en": "TRUNCATE ... WITH (PARTITIONS (...)) empties partitions instantly — the modern purge answer." }
+    { "en": "N boundary values → N+1 partitions. RANGE RIGHT: boundary belongs to the right (upper) partition — idiomatic for dates.", "roman": "N boundary values → N+1 partitions. RANGE RIGHT: boundary right (upper) partition ki hoti hai — dates ke liye mamool ka tareeqa." },
+    { "en": "Unique indexes on a partitioned table must include the partition column (hence composite PKs).", "roman": "Partitioned table par unique indexes mein partition column hona zaroori hai (isi liye composite PKs)." },
+    { "en": "SWITCH is instant and needs: aligned identical structure, same filegroup, empty target, trusted CHECK on source range.", "roman": "SWITCH foran hota hai aur chahiye: aligned ek jaisa structure, ek hi filegroup, khaali target, source range par trusted CHECK." },
+    { "en": "Always SPLIT into empty ranges; MERGE after switching data out. Sliding window = SPLIT head, SWITCH+MERGE tail.", "roman": "Hamesha khaali ranges mein SPLIT karein; data switch out karne ke baad MERGE. Sliding window = aage SPLIT, peeche SWITCH+MERGE." },
+    { "en": "Partition elimination requires a sargable predicate on the partition column itself.", "roman": "Partition elimination ke liye khud partition column par sargable predicate zaroori hai." },
+    { "en": "TRUNCATE ... WITH (PARTITIONS (...)) empties partitions instantly — the modern purge answer.", "roman": "TRUNCATE ... WITH (PARTITIONS (...)) partitions ko foran khaali karta hai — purge ka modern jawab." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes",
