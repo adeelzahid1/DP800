@@ -1,61 +1,61 @@
 {
   "subtopic": "d1-json-functions",
-  "title": { "en": "JSON functions" },
+  "title": { "en": "JSON functions", "roman": "JSON functions" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "prerequisiteRecap": [
     {
-      "heading": { "en": "The function families" },
+      "heading": { "en": "The function families", "roman": "Functions ke khandan" },
       "body": {
-        "en": "Think of T-SQL's JSON functions in four families: **extractors** (JSON_VALUE, JSON_QUERY), **shredders** (OPENJSON), **constructors** (JSON_OBJECT, JSON_ARRAY and the aggregates JSON_OBJECTAGG, JSON_ARRAYAGG, plus FOR JSON), and **testers/modifiers** (ISJSON, JSON_PATH_EXISTS, JSON_CONTAINS, JSON_MODIFY). The storage side (json type, indexes) was covered in the JSON columns subtopic — this one drills the query syntax the exam names explicitly."
+        "en": "Think of T-SQL's JSON functions in four families: **extractors** (JSON_VALUE, JSON_QUERY), **shredders** (OPENJSON), **constructors** (JSON_OBJECT, JSON_ARRAY and the aggregates JSON_OBJECTAGG, JSON_ARRAYAGG, plus FOR JSON), and **testers/modifiers** (ISJSON, JSON_PATH_EXISTS, JSON_CONTAINS, JSON_MODIFY). The storage side (json type, indexes) was covered in the JSON columns subtopic — this one drills the query syntax the exam names explicitly.", "roman": "T-SQL ke JSON functions ko chaar khandanon mein sochein: **extractors** (JSON_VALUE, JSON_QUERY), **shredders** (OPENJSON), **constructors** (JSON_OBJECT, JSON_ARRAY aur aggregates JSON_OBJECTAGG, JSON_ARRAYAGG, saath FOR JSON), aur **testers/modifiers** (ISJSON, JSON_PATH_EXISTS, JSON_CONTAINS, JSON_MODIFY). Storage wala hissa (json type, indexes) JSON columns subtopic mein ho chuka — ye subtopic woh query syntax karwata hai jis ka exam saaf naam leta hai."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "OPENJSON in depth" },
+      "heading": { "en": "OPENJSON in depth", "roman": "OPENJSON gehrai se" },
       "body": {
-        "en": "`OPENJSON(doc [, path])` is a table-valued function.\n- **Without WITH**: returns key / value / type triples (type: 0 null, 1 string, 2 number, 3 bool, 4 array, 5 object) — great for exploring unknown shapes.\n- **With WITH**: projects typed columns; each column spec is `name type ['json path'] [AS JSON]`. `AS JSON` is required to return a nested object/array as JSON (type must be nvarchar(max)).\nUse CROSS APPLY to shred a JSON column per row of a table. OPENJSON requires database compatibility level 130+."
+        "en": "`OPENJSON(doc [, path])` is a table-valued function.\n- **Without WITH**: returns key / value / type triples (type: 0 null, 1 string, 2 number, 3 bool, 4 array, 5 object) — great for exploring unknown shapes.\n- **With WITH**: projects typed columns; each column spec is `name type ['json path'] [AS JSON]`. `AS JSON` is required to return a nested object/array as JSON (type must be nvarchar(max)).\nUse CROSS APPLY to shred a JSON column per row of a table. OPENJSON requires database compatibility level 130+.", "roman": "`OPENJSON(doc [, path])` ek table-valued function hai.\n- **WITH ke baghair**: key / value / type triples deta hai (type: 0 null, 1 string, 2 number, 3 bool, 4 array, 5 object) — anjaani shakal dekhne ke liye behtareen.\n- **WITH ke saath**: typed columns project karta hai; har column spec `name type ['json path'] [AS JSON]` hota hai. Nested object/array ko JSON ki shakal mein wapas dene ke liye `AS JSON` zaroori hai (type nvarchar(max) honi chahiye).\nTable ki har row par JSON column shred karne ke liye CROSS APPLY use karein. OPENJSON ko database compatibility level 130+ chahiye."
       },
       "code": "DECLARE @doc JSON = '{\n  \"orderId\": 7, \"customer\": {\"name\": \"Sara\"},\n  \"items\": [ {\"sku\":\"A1\",\"qty\":2}, {\"sku\":\"B9\",\"qty\":1} ]\n}';\n\nSELECT o.orderId, o.customerName, i.sku, i.qty\nFROM OPENJSON(@doc)\n     WITH (orderId INT,\n           customerName NVARCHAR(100) '$.customer.name',\n           items NVARCHAR(MAX) AS JSON) AS o\nCROSS APPLY OPENJSON(o.items)\n     WITH (sku VARCHAR(10), qty INT) AS i;"
     },
     {
-      "heading": { "en": "Constructors: JSON_OBJECT, JSON_ARRAY" },
+      "heading": { "en": "Constructors: JSON_OBJECT, JSON_ARRAY", "roman": "Constructors: JSON_OBJECT, JSON_ARRAY" },
       "body": {
-        "en": "`JSON_OBJECT('key': value, …)` and `JSON_ARRAY(v1, v2, …)` build documents expression-by-expression. NULL handling: both accept `NULL ON NULL` (include nulls) or `ABSENT ON NULL`; JSON_OBJECT defaults to NULL ON NULL, JSON_ARRAY defaults to ABSENT ON NULL — an asymmetry worth memorizing. Nest constructors for structure; wrap pre-existing JSON strings in JSON_QUERY so they are embedded as JSON rather than escaped strings."
+        "en": "`JSON_OBJECT('key': value, …)` and `JSON_ARRAY(v1, v2, …)` build documents expression-by-expression. NULL handling: both accept `NULL ON NULL` (include nulls) or `ABSENT ON NULL`; JSON_OBJECT defaults to NULL ON NULL, JSON_ARRAY defaults to ABSENT ON NULL — an asymmetry worth memorizing. Nest constructors for structure; wrap pre-existing JSON strings in JSON_QUERY so they are embedded as JSON rather than escaped strings.", "roman": "`JSON_OBJECT('key': value, …)` aur `JSON_ARRAY(v1, v2, …)` ek ek expression se documents banate hain. NULL handling: dono `NULL ON NULL` (nulls shamil) ya `ABSENT ON NULL` lete hain; JSON_OBJECT ka default NULL ON NULL hai, JSON_ARRAY ka default ABSENT ON NULL — ye farq yaad rakhne ke qabil hai. Structure ke liye constructors ko ek doosre mein rakhein; pehle se maujood JSON strings ko JSON_QUERY mein lapetein taake woh escaped strings ke bajaye JSON ki tarah embed hon."
       },
       "code": "SELECT JSON_OBJECT(\n         'id': p.ProductId,\n         'name': p.Name,\n         'price': p.ListPrice,\n         'tags': JSON_ARRAY('sql', 'ai'),\n         'spec': JSON_QUERY(p.SpecJson)   -- embed, don't escape\n       ) AS Doc\nFROM Production.Product AS p;"
     },
     {
-      "heading": { "en": "Aggregates: JSON_ARRAYAGG and JSON_OBJECTAGG" },
+      "heading": { "en": "Aggregates: JSON_ARRAYAGG and JSON_OBJECTAGG", "roman": "Aggregates: JSON_ARRAYAGG aur JSON_OBJECTAGG" },
       "body": {
-        "en": "SQL Server 2025 adds ANSI JSON aggregates:\n- `JSON_ARRAYAGG(expr [ORDER BY …])` folds a group's values into one JSON array.\n- `JSON_OBJECTAGG(key: value)` folds key/value pairs into one JSON object.\nThey replace the FOR JSON-subquery and STRING_AGG hacks for building JSON from groups — and they compose with GROUP BY like any aggregate."
+        "en": "SQL Server 2025 adds ANSI JSON aggregates:\n- `JSON_ARRAYAGG(expr [ORDER BY …])` folds a group's values into one JSON array.\n- `JSON_OBJECTAGG(key: value)` folds key/value pairs into one JSON object.\nThey replace the FOR JSON-subquery and STRING_AGG hacks for building JSON from groups — and they compose with GROUP BY like any aggregate.", "roman": "SQL Server 2025 ANSI JSON aggregates add karta hai:\n- `JSON_ARRAYAGG(expr [ORDER BY …])` group ki values ko ek JSON array mein samet deta hai.\n- `JSON_OBJECTAGG(key: value)` key/value pairs ko ek JSON object mein samet deta hai.\nYe groups se JSON banane ke liye FOR JSON-subquery aur STRING_AGG wale jugaar ki jagah lete hain — aur kisi bhi aggregate ki tarah GROUP BY ke saath chalte hain."
       },
       "code": "SELECT o.CustomerId,\n       JSON_ARRAYAGG(o.OrderId ORDER BY o.OrderId) AS OrderIds,\n       JSON_OBJECTAGG(CAST(o.OrderId AS VARCHAR(20)): o.Total) AS Totals\nFROM Sales.Orders AS o\nGROUP BY o.CustomerId;"
     },
     {
-      "heading": { "en": "Testers: JSON_PATH_EXISTS and JSON_CONTAINS" },
+      "heading": { "en": "Testers: JSON_PATH_EXISTS and JSON_CONTAINS", "roman": "Testers: JSON_PATH_EXISTS aur JSON_CONTAINS" },
       "body": {
-        "en": "`JSON_PATH_EXISTS(doc, path)` → 1/0: does the path exist (regardless of value)? `JSON_CONTAINS(doc, value [, path])` (SQL Server 2025) → 1/0: does the value occur within the document/path? Use PATH_EXISTS for shape checks, CONTAINS for value search. Both pair well with JSON indexes."
+        "en": "`JSON_PATH_EXISTS(doc, path)` → 1/0: does the path exist (regardless of value)? `JSON_CONTAINS(doc, value [, path])` (SQL Server 2025) → 1/0: does the value occur within the document/path? Use PATH_EXISTS for shape checks, CONTAINS for value search. Both pair well with JSON indexes.", "roman": "`JSON_PATH_EXISTS(doc, path)` → 1/0: kya path maujood hai (value chahe kuch bhi ho)? `JSON_CONTAINS(doc, value [, path])` (SQL Server 2025) → 1/0: kya value document/path ke andar hai? Shakal check karne ke liye PATH_EXISTS, value dhoondne ke liye CONTAINS. Dono JSON indexes ke saath achhe chalte hain."
       },
       "code": "SELECT *\nFROM dbo.Orders\nWHERE JSON_PATH_EXISTS(Doc, '$.discount') = 1\n  AND JSON_CONTAINS(Doc, 'express', '$.shipping.method') = 1;"
     },
     {
-      "heading": { "en": "FOR JSON: result sets out as documents" },
+      "heading": { "en": "FOR JSON: result sets out as documents", "roman": "FOR JSON: result sets documents ki shakal mein" },
       "body": {
-        "en": "`FOR JSON PATH` (dot-aliases define nesting; full control) and `FOR JSON AUTO` (nesting from join order). Options: `ROOT('name')` wraps the array in an object; `WITHOUT_ARRAY_WRAPPER` returns a single object instead of [ … ] (only sensible for single-row results); `INCLUDE_NULL_VALUES` keeps nulls (omitted by default). This is the standard way to produce model-ready JSON for RAG prompts — Domain 3 uses it to 'convert structured data to JSON for language model processing'."
+        "en": "`FOR JSON PATH` (dot-aliases define nesting; full control) and `FOR JSON AUTO` (nesting from join order). Options: `ROOT('name')` wraps the array in an object; `WITHOUT_ARRAY_WRAPPER` returns a single object instead of [ … ] (only sensible for single-row results); `INCLUDE_NULL_VALUES` keeps nulls (omitted by default). This is the standard way to produce model-ready JSON for RAG prompts — Domain 3 uses it to 'convert structured data to JSON for language model processing'.", "roman": "`FOR JSON PATH` (dot-aliases nesting tay karte hain; poora control) aur `FOR JSON AUTO` (nesting join order se). Options: `ROOT('name')` array ko ek object mein lapet deta hai; `WITHOUT_ARRAY_WRAPPER` [ … ] ke bajaye ek akela object deta hai (sirf single-row results ke liye maqool); `INCLUDE_NULL_VALUES` nulls rakhta hai (default mein chhor diye jaate hain). RAG prompts ke liye model-ready JSON banane ka yahi standard tareeqa hai — Domain 3 ise 'convert structured data to JSON for language model processing' ke liye use karta hai."
       },
       "code": "SELECT TOP (3) ProductId AS [product.id], Name AS [product.name], ListPrice AS price\nFROM Production.Product\nORDER BY ListPrice DESC\nFOR JSON PATH, ROOT('topProducts');"
     }
   ],
   "examTips": [
-    { "en": "OPENJSON without WITH → key/value/type; with WITH → typed columns; AS JSON needed for nested fragments (nvarchar(max) only)." },
-    { "en": "JSON_OBJECT defaults NULL ON NULL; JSON_ARRAY defaults ABSENT ON NULL." },
-    { "en": "JSON_ARRAYAGG/JSON_OBJECTAGG are the 2025 group-to-JSON aggregates — spot them replacing FOR JSON subqueries." },
-    { "en": "JSON_PATH_EXISTS = does the path exist; JSON_CONTAINS = does the value occur. Different questions!" },
-    { "en": "FOR JSON PATH = you control nesting via aliases; AUTO = engine derives it. WITHOUT_ARRAY_WRAPPER for a single object." },
-    { "en": "OPENJSON needs compatibility level 130+ — a classic 'why does it fail' answer." },
-    { "en": "JSON_VALUE returns nvarchar(4000) by default — CAST for numbers/dates, or use OPENJSON WITH typed columns." }
+    { "en": "OPENJSON without WITH → key/value/type; with WITH → typed columns; AS JSON needed for nested fragments (nvarchar(max) only).", "roman": "WITH ke baghair OPENJSON → key/value/type; WITH ke saath → typed columns; nested tukron ke liye AS JSON chahiye (sirf nvarchar(max))." },
+    { "en": "JSON_OBJECT defaults NULL ON NULL; JSON_ARRAY defaults ABSENT ON NULL.", "roman": "JSON_OBJECT ka default NULL ON NULL; JSON_ARRAY ka default ABSENT ON NULL." },
+    { "en": "JSON_ARRAYAGG/JSON_OBJECTAGG are the 2025 group-to-JSON aggregates — spot them replacing FOR JSON subqueries.", "roman": "JSON_ARRAYAGG/JSON_OBJECTAGG 2025 ke group-to-JSON aggregates hain — inhein FOR JSON subqueries ki jagah lete hue pehchanein." },
+    { "en": "JSON_PATH_EXISTS = does the path exist; JSON_CONTAINS = does the value occur. Different questions!", "roman": "JSON_PATH_EXISTS = kya path maujood hai; JSON_CONTAINS = kya value maujood hai. Alag sawaal!" },
+    { "en": "FOR JSON PATH = you control nesting via aliases; AUTO = engine derives it. WITHOUT_ARRAY_WRAPPER for a single object.", "roman": "FOR JSON PATH = nesting aap aliases se control karte hain; AUTO = engine khud banata hai. Akele object ke liye WITHOUT_ARRAY_WRAPPER." },
+    { "en": "OPENJSON needs compatibility level 130+ — a classic 'why does it fail' answer.", "roman": "OPENJSON ko compatibility level 130+ chahiye — mashhoor 'why does it fail' jawab." },
+    { "en": "JSON_VALUE returns nvarchar(4000) by default — CAST for numbers/dates, or use OPENJSON WITH typed columns.", "roman": "JSON_VALUE default mein nvarchar(4000) deta hai — numbers/dates ke liye CAST karein, ya OPENJSON WITH typed columns use karein." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql",

@@ -1,60 +1,60 @@
 {
   "subtopic": "d1-graph-error",
-  "title": { "en": "Graph queries (MATCH) & error handling" },
+  "title": { "en": "Graph queries (MATCH) & error handling", "roman": "Graph queries (MATCH) aur error handling" },
   "lastVerified": "2026-11-15",
   "status": "ga",
   "prerequisiteRecap": [
     {
-      "heading": { "en": "Graph tables recap" },
+      "heading": { "en": "Graph tables recap", "roman": "Graph tables ka recap" },
       "body": {
-        "en": "From the specialized-tables subtopic: `AS NODE` tables hold entities, `AS EDGE` tables hold relationships with implicit `$node_id`, `$edge_id`, `$from_id`, `$to_id` columns. This subtopic covers QUERYING graphs with MATCH, plus T-SQL error handling — both named in the official 'write advanced T-SQL code' skill."
+        "en": "From the specialized-tables subtopic: `AS NODE` tables hold entities, `AS EDGE` tables hold relationships with implicit `$node_id`, `$edge_id`, `$from_id`, `$to_id` columns. This subtopic covers QUERYING graphs with MATCH, plus T-SQL error handling — both named in the official 'write advanced T-SQL code' skill.", "roman": "Specialized-tables subtopic se: `AS NODE` tables entities rakhti hain, `AS EDGE` tables relationships, chhupe `$node_id`, `$edge_id`, `$from_id`, `$to_id` columns ke saath. Ye subtopic graphs ko MATCH se QUERY karna aur T-SQL error handling cover karta hai — dono official 'write advanced T-SQL code' skill mein naam se hain."
       }
     }
   ],
   "sections": [
     {
-      "heading": { "en": "MATCH basics" },
+      "heading": { "en": "MATCH basics", "roman": "MATCH ki bunyaad" },
       "body": {
-        "en": "MATCH goes in the WHERE clause of a SELECT whose FROM lists node and edge tables (old-style comma joins). The pattern uses ASCII arrows: `MATCH(Person1-(Follows)->Person2)` — Person1 follows Person2; the arrow points FROM source TO target. Reverse with `<-`: `MATCH(Person1<-(Follows)-Person2)`. Chain hops: `MATCH(a-(f1)->b-(f2)->c)` finds friends-of-friends. Combine multiple patterns with AND (not OR — OR between MATCH predicates is not supported)."
+        "en": "MATCH goes in the WHERE clause of a SELECT whose FROM lists node and edge tables (old-style comma joins). The pattern uses ASCII arrows: `MATCH(Person1-(Follows)->Person2)` — Person1 follows Person2; the arrow points FROM source TO target. Reverse with `<-`: `MATCH(Person1<-(Follows)-Person2)`. Chain hops: `MATCH(a-(f1)->b-(f2)->c)` finds friends-of-friends. Combine multiple patterns with AND (not OR — OR between MATCH predicates is not supported).", "roman": "MATCH us SELECT ke WHERE clause mein aata hai jis ka FROM node aur edge tables list karta hai (purane andaaz ke comma joins). Pattern ASCII arrows use karta hai: `MATCH(Person1-(Follows)->Person2)` — Person1, Person2 ko follow karta hai; arrow source SE target KI taraf point karta hai. Ulta karne ke liye `<-`: `MATCH(Person1<-(Follows)-Person2)`. Hops jorein: `MATCH(a-(f1)->b-(f2)->c)` friends-of-friends dhoondta hai. Kai patterns ko AND se jorein (OR nahi — MATCH predicates ke darmiyan OR support nahi hota)."
       },
       "code": "-- Who does Alice follow?\nSELECT p2.Name\nFROM dbo.Person AS p1, dbo.Follows AS f, dbo.Person AS p2\nWHERE MATCH(p1-(f)->p2)\n  AND p1.Name = 'Alice';\n\n-- Friends of friends (2 hops), excluding direct friends and self\nSELECT DISTINCT p3.Name\nFROM Person p1, Follows f1, Person p2, Follows f2, Person p3\nWHERE MATCH(p1-(f1)->p2-(f2)->p3)\n  AND p1.Name = 'Alice' AND p3.Name <> 'Alice';"
     },
     {
-      "heading": { "en": "SHORTEST_PATH and arbitrary-length traversal" },
+      "heading": { "en": "SHORTEST_PATH and arbitrary-length traversal", "roman": "SHORTEST_PATH aur kisi bhi lambai ka safar" },
       "body": {
-        "en": "`SHORTEST_PATH` (inside MATCH) finds paths of arbitrary length: `MATCH(SHORTEST_PATH(p1(-(f)->p2)+))` with `+` = one-or-more hops or `{1,5}` = bounded hops. It requires `FOR PATH` aliases on the repeated tables and graph aggregate functions — `STRING_AGG(...) WITHIN GROUP (GRAPH PATH)`, `LAST_VALUE(...) WITHIN GROUP (GRAPH PATH)`, `COUNT(...) WITHIN GROUP (GRAPH PATH)` — to project values along the path. It returns A shortest path (ties broken arbitrarily), not all of them, and cannot be combined freely with every construct (e.g. no OUTER APPLY around it)."
+        "en": "`SHORTEST_PATH` (inside MATCH) finds paths of arbitrary length: `MATCH(SHORTEST_PATH(p1(-(f)->p2)+))` with `+` = one-or-more hops or `{1,5}` = bounded hops. It requires `FOR PATH` aliases on the repeated tables and graph aggregate functions — `STRING_AGG(...) WITHIN GROUP (GRAPH PATH)`, `LAST_VALUE(...) WITHIN GROUP (GRAPH PATH)`, `COUNT(...) WITHIN GROUP (GRAPH PATH)` — to project values along the path. It returns A shortest path (ties broken arbitrarily), not all of them, and cannot be combined freely with every construct (e.g. no OUTER APPLY around it).", "roman": "`SHORTEST_PATH` (MATCH ke andar) kisi bhi lambai ke paths dhoondta hai: `MATCH(SHORTEST_PATH(p1(-(f)->p2)+))` jahan `+` = ek ya zyada hops aur `{1,5}` = mehdood hops. Is ke liye dohrayi jane wali tables par `FOR PATH` aliases aur graph aggregate functions chahiye — `STRING_AGG(...) WITHIN GROUP (GRAPH PATH)`, `LAST_VALUE(...) WITHIN GROUP (GRAPH PATH)`, `COUNT(...) WITHIN GROUP (GRAPH PATH)` — taake path ke saath values project hon. Ye EK shortest path deta hai (ties marzi se toote jaate hain), sab nahi, aur har construct ke saath azadi se nahi jur sakta (jaise is ke gird OUTER APPLY nahi)."
       },
       "code": "SELECT p1.Name,\n       STRING_AGG(p2.Name, '->') WITHIN GROUP (GRAPH PATH) AS Chain,\n       COUNT(p2.Name) WITHIN GROUP (GRAPH PATH) AS Hops\nFROM dbo.Person AS p1,\n     dbo.Follows FOR PATH AS f,\n     dbo.Person FOR PATH AS p2\nWHERE MATCH(SHORTEST_PATH(p1(-(f)->p2)+))\n  AND p1.Name = 'Alice';"
     },
     {
-      "heading": { "en": "TRY…CATCH fundamentals" },
+      "heading": { "en": "TRY…CATCH fundamentals", "roman": "TRY…CATCH ki bunyaad" },
       "body": {
-        "en": "Wrap risky code in `BEGIN TRY … END TRY BEGIN CATCH … END CATCH`. When a (catchable) error occurs in TRY, control jumps to CATCH, where the ERROR_* functions describe it: `ERROR_NUMBER()`, `ERROR_MESSAGE()`, `ERROR_SEVERITY()`, `ERROR_STATE()`, `ERROR_LINE()`, `ERROR_PROCEDURE()`. They keep their values anywhere in the CATCH (unlike @@ERROR, which resets after every statement). Not everything is catchable: compile errors in the same scope, severity ≥ 20 (connection-killing), and attentions (client timeouts) bypass CATCH."
+        "en": "Wrap risky code in `BEGIN TRY … END TRY BEGIN CATCH … END CATCH`. When a (catchable) error occurs in TRY, control jumps to CATCH, where the ERROR_* functions describe it: `ERROR_NUMBER()`, `ERROR_MESSAGE()`, `ERROR_SEVERITY()`, `ERROR_STATE()`, `ERROR_LINE()`, `ERROR_PROCEDURE()`. They keep their values anywhere in the CATCH (unlike @@ERROR, which resets after every statement). Not everything is catchable: compile errors in the same scope, severity ≥ 20 (connection-killing), and attentions (client timeouts) bypass CATCH.", "roman": "Khatre wale code ko `BEGIN TRY … END TRY BEGIN CATCH … END CATCH` mein lapetein. Jab TRY mein (pakra ja sakne wala) error aaye to control CATCH mein chala jata hai, jahan ERROR_* functions use bayan karte hain: `ERROR_NUMBER()`, `ERROR_MESSAGE()`, `ERROR_SEVERITY()`, `ERROR_STATE()`, `ERROR_LINE()`, `ERROR_PROCEDURE()`. Ye CATCH mein kahin bhi apni values rakhte hain (@@ERROR ke bar-aks, jo har statement ke baad reset hota hai). Har cheez pakri nahi ja sakti: usi scope ke compile errors, severity ≥ 20 (connection khatam karne wale), aur attentions (client timeouts) CATCH ko bypass karte hain."
       },
       "code": "BEGIN TRY\n    INSERT INTO dbo.Orders (CustomerId, Total) VALUES (@c, @t);\nEND TRY\nBEGIN CATCH\n    INSERT INTO dbo.ErrorLog (Num, Msg, Proc_, Line, At)\n    VALUES (ERROR_NUMBER(), ERROR_MESSAGE(), ERROR_PROCEDURE(), ERROR_LINE(), SYSUTCDATETIME());\n    THROW;   -- re-raise for the caller\nEND CATCH;"
     },
     {
-      "heading": { "en": "THROW vs RAISERROR" },
+      "heading": { "en": "THROW vs RAISERROR", "roman": "THROW vs RAISERROR" },
       "body": {
-        "en": "- `THROW` (no args): only inside CATCH, re-raises the original error exactly — the modern default.\n- `THROW 50001, 'message', 1;` raises a custom error (error number ≥ 50000, severity always 16, statement must be preceded by a semicolon, message cannot use printf-style formatting).\n- `RAISERROR('fmt %s', 16, 1, @arg)`: printf formatting, chooseable severity, `WITH LOG`/`NOWAIT` options, can use sys.messages ids — but doesn't re-raise originals and is discouraged for new code.\nTransactions and errors: by default some errors abort only the statement, leaving the transaction open — `SET XACT_ABORT ON` makes errors doom the whole transaction, and in CATCH `XACT_STATE()` tells you: 1 committable, 0 none, -1 doomed (ROLLBACK only)."
+        "en": "- `THROW` (no args): only inside CATCH, re-raises the original error exactly — the modern default.\n- `THROW 50001, 'message', 1;` raises a custom error (error number ≥ 50000, severity always 16, statement must be preceded by a semicolon, message cannot use printf-style formatting).\n- `RAISERROR('fmt %s', 16, 1, @arg)`: printf formatting, chooseable severity, `WITH LOG`/`NOWAIT` options, can use sys.messages ids — but doesn't re-raise originals and is discouraged for new code.\nTransactions and errors: by default some errors abort only the statement, leaving the transaction open — `SET XACT_ABORT ON` makes errors doom the whole transaction, and in CATCH `XACT_STATE()` tells you: 1 committable, 0 none, -1 doomed (ROLLBACK only).", "roman": "- `THROW` (baghair args): sirf CATCH ke andar, asal error ko bilkul waisa hi dobara raise karta hai — modern default.\n- `THROW 50001, 'message', 1;` custom error raise karta hai (error number ≥ 50000, severity hamesha 16, statement se pehle semicolon zaroori, message printf-style formatting use nahi kar sakta).\n- `RAISERROR('fmt %s', 16, 1, @arg)`: printf formatting, apni marzi ki severity, `WITH LOG`/`NOWAIT` options, sys.messages ids use kar sakta hai — lekin asal errors dobara raise nahi karta aur naye code ke liye pasand nahi kiya jata.\nTransactions aur errors: default mein kuch errors sirf statement khatam karte hain aur transaction khuli rehti hai — `SET XACT_ABORT ON` errors se poori transaction doom kar deta hai, aur CATCH mein `XACT_STATE()` batata hai: 1 committable, 0 koi nahi, -1 doomed (sirf ROLLBACK)."
       },
       "code": ";THROW 50001, 'Customer not found.', 1;\n\nRAISERROR('Processing step %s failed for id %d.', 16, 1, 'validate', @id) WITH NOWAIT;"
     },
     {
-      "heading": { "en": "Error-handling patterns worth memorizing" },
+      "heading": { "en": "Error-handling patterns worth memorizing", "roman": "Error handling ke patterns jo yaad rakhne ke qabil hain" },
       "body": {
-        "en": "The production template: `SET NOCOUNT ON; SET XACT_ABORT ON;` then TRY with explicit transaction, CATCH with `IF XACT_STATE() <> 0 ROLLBACK; THROW;`. Log-and-rethrow preserves diagnostics while alerting callers. Avoid: empty CATCH blocks (swallowing), PRINT-as-handling, relying on @@ERROR across statements, RAISERROR severities ≥ 19 without WITH LOG (error), and forgetting that THROW statements need the preceding statement terminated with `;`."
+        "en": "The production template: `SET NOCOUNT ON; SET XACT_ABORT ON;` then TRY with explicit transaction, CATCH with `IF XACT_STATE() <> 0 ROLLBACK; THROW;`. Log-and-rethrow preserves diagnostics while alerting callers. Avoid: empty CATCH blocks (swallowing), PRINT-as-handling, relying on @@ERROR across statements, RAISERROR severities ≥ 19 without WITH LOG (error), and forgetting that THROW statements need the preceding statement terminated with `;`.", "roman": "Production template: `SET NOCOUNT ON; SET XACT_ABORT ON;` phir TRY mein saaf transaction, CATCH mein `IF XACT_STATE() <> 0 ROLLBACK; THROW;`. Log karke dobara throw karna diagnostics bachata hai aur callers ko khabar bhi deta hai. Bachein: khaali CATCH blocks (error nigal jana), PRINT ko handling samajhna, statements ke paar @@ERROR par bharosa, WITH LOG ke baghair RAISERROR severities ≥ 19 (error), aur ye bhool jana ke THROW statements se pehle wala statement `;` se khatam hona chahiye."
       }
     }
   ],
   "examTips": [
-    { "en": "MATCH lives in WHERE; FROM uses comma-separated node/edge tables; arrow points from source to target." },
-    { "en": "Multiple MATCH patterns combine with AND only — OR is not supported." },
-    { "en": "SHORTEST_PATH needs FOR PATH table aliases and WITHIN GROUP (GRAPH PATH) aggregates; + = 1..n hops, {1,n} = bounded." },
-    { "en": "ERROR_* functions persist throughout CATCH; @@ERROR resets after each statement." },
-    { "en": "Parameterless THROW only in CATCH; custom THROW needs number ≥ 50000, fixed severity 16, and a preceding semicolon." },
-    { "en": "CATCH can't catch: same-scope compile errors, severity ≥ 20, client timeouts (attention events)." },
-    { "en": "XACT_STATE(): 1 = commit allowed, -1 = doomed (rollback only), 0 = no transaction." }
+    { "en": "MATCH lives in WHERE; FROM uses comma-separated node/edge tables; arrow points from source to target.", "roman": "MATCH WHERE mein rehta hai; FROM comma-separated node/edge tables use karta hai; arrow source se target ki taraf point karta hai." },
+    { "en": "Multiple MATCH patterns combine with AND only — OR is not supported.", "roman": "Kai MATCH patterns sirf AND se jurte hain — OR support nahi hota." },
+    { "en": "SHORTEST_PATH needs FOR PATH table aliases and WITHIN GROUP (GRAPH PATH) aggregates; + = 1..n hops, {1,n} = bounded.", "roman": "SHORTEST_PATH ko FOR PATH table aliases aur WITHIN GROUP (GRAPH PATH) aggregates chahiye; + = 1..n hops, {1,n} = mehdood." },
+    { "en": "ERROR_* functions persist throughout CATCH; @@ERROR resets after each statement.", "roman": "ERROR_* functions poore CATCH mein rehte hain; @@ERROR har statement ke baad reset hota hai." },
+    { "en": "Parameterless THROW only in CATCH; custom THROW needs number ≥ 50000, fixed severity 16, and a preceding semicolon.", "roman": "Baghair parameters ka THROW sirf CATCH mein; custom THROW ko number ≥ 50000, fixed severity 16, aur pehle semicolon chahiye." },
+    { "en": "CATCH can't catch: same-scope compile errors, severity ≥ 20, client timeouts (attention events).", "roman": "CATCH nahi pakar sakta: usi scope ke compile errors, severity ≥ 20, client timeouts (attention events)." },
+    { "en": "XACT_STATE(): 1 = commit allowed, -1 = doomed (rollback only), 0 = no transaction.", "roman": "XACT_STATE(): 1 = commit ki ijazat, -1 = doomed (sirf rollback), 0 = koi transaction nahi." }
   ],
   "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph",
