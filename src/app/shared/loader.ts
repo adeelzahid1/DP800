@@ -25,6 +25,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       align-items: center;
       gap: 0.85rem;
       min-height: 4.5rem;
+      /* Fade in after a beat so loads served from the cache don't flash it. */
+      opacity: 0;
+      animation: app-loader-in 0.2s ease-out 0.12s forwards;
+    }
+    @keyframes app-loader-in {
+      to {
+        opacity: 1;
+      }
     }
     .app-loader-spinner {
       flex: none;
@@ -53,6 +61,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       }
     }
     @media (prefers-reduced-motion: reduce) {
+      :host {
+        animation-duration: 0.01s;
+      }
       .app-loader-spinner {
         animation: app-loader-pulse 1.6s ease-in-out infinite;
       }

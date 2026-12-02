@@ -8,9 +8,11 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChildren,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   CaseStudy,
   Difficulty,
@@ -61,6 +63,8 @@ export class StudyPage {
   protected readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  /** `#q-<questionId>` from search results: jump to that question once loaded. */
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
   /** Route param (component input binding). */
   readonly subtopicId = input<string>();
@@ -191,6 +195,18 @@ export class StudyPage {
       if (this.loading() || limit >= total) return;
       const id = setTimeout(() => this.renderLimit.set(Math.min(total, limit + NEXT_BATCH)), 16);
       onCleanup(() => clearTimeout(id));
+    });
+    // Deep link to a question (search results): render up to it, then scroll there.
+    effect(() => {
+      const frag = this.fragment();
+      if (this.loading() || !frag?.startsWith('q-')) return;
+      untracked(() => {
+        const index = this.visibleQuestions().findIndex((q) => `q-${q.id}` === frag);
+        if (index < 0) return;
+        this.renderLimit.update((n) => Math.max(n, index + 1));
+        this.currentIndex.set(index);
+        afterNextRender(() => this.cards()[index]?.focusCard(), { injector: this.injector });
+      });
     });
   }
 
