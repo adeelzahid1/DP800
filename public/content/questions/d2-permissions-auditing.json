@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "Grants the permission to everyone" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REVOKE deletes an existing GRANT or DENY. Afterwards the principal may still have the permission via another path (e.g. a role). It's not equivalent to DENY (b)." },
+      "explanation": { "en": "REVOKE deletes an existing GRANT or DENY. Afterwards the principal may still have the permission via another path (e.g. a role). It's not equivalent to DENY ([[b]])." },
       "example": { "en": "REVOKE SELECT ON dbo.Orders FROM Bob; — Bob can still read if his role has SELECT." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/revoke-transact-sql"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "Embed the password in the source code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity lets the platform obtain Entra tokens; the database maps the identity to a contained user. No secrets to store or rotate. Options b–d all rely on passwords, and c also violates least privilege." },
+      "explanation": { "en": "Managed identity lets the platform obtain Entra tokens; the database maps the identity to a contained user. No secrets to store or rotate. Options [[b,c,d]] all rely on passwords, and [[c]] also violates least privilege." },
       "example": { "en": "CREATE USER [orders-app] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [orders-app];" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview"]
     },
@@ -106,7 +106,7 @@
         { "id": "d", "text": { "en": "The procedure needs to be recompiled" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ownership chaining doesn't extend into dynamic SQL. Fixes: EXECUTE AS on the module or module signing with a certificate. Recompiling (d) changes nothing." },
+      "explanation": { "en": "Ownership chaining doesn't extend into dynamic SQL. Fixes: EXECUTE AS on the module or module signing with a certificate. Recompiling ([[d]]) changes nothing." },
       "example": { "en": "CREATE PROCEDURE ... WITH EXECUTE AS OWNER — or sign it and grant SELECT to a certificate user." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
     },
@@ -154,7 +154,7 @@
         { "id": "d", "text": { "en": "GRANT ALTER ON dbo.Employees TO HR;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Column-level permissions restrict which columns can be selected; SELECT * would then fail for HR. Masking (b) still allows inference through predicates. RLS (c) filters rows, not columns. ALTER (d) is unrelated and dangerous." },
+      "explanation": { "en": "Column-level permissions restrict which columns can be selected; SELECT * would then fail for HR. Masking ([[b]]) still allows inference through predicates. RLS ([[c]]) filters rows, not columns. ALTER ([[d]]) is unrelated and dangerous." },
       "example": { "en": "Alternatively expose a view with only the allowed columns." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/permissions-database-engine"]
     },
@@ -235,7 +235,7 @@
         { "id": "d", "text": { "en": "db_owner is deprecated" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Least privilege limits the blast radius: an app with db_owner can drop tables, disable RLS and grant itself anything. Performance (b) is unaffected, db_owner can read everything (c), and it isn't deprecated (d)." },
+      "explanation": { "en": "Least privilege limits the blast radius: an app with db_owner can drop tables, disable RLS and grant itself anything. Performance ([[b]]) is unaffected, db_owner can read everything ([[c]]), and it isn't deprecated ([[d]])." },
       "example": { "en": "Give apps EXECUTE on an API schema or narrow SELECT/INSERT grants instead." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/securing-sql-server"]
     },
@@ -273,7 +273,7 @@
         { "id": "d", "text": { "en": "Use WITH RECOMPILE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Signing attaches extra permissions to the code, not the caller, and keeps the caller's identity (useful for auditing). db_owner (b) is excessive; TRUSTWORTHY (c) is a broad, risky setting; RECOMPILE (d) is a plan option." },
+      "explanation": { "en": "Signing attaches extra permissions to the code, not the caller, and keeps the caller's identity (useful for auditing). db_owner ([[b]]) is excessive; TRUSTWORTHY ([[c]]) is a broad, risky setting; RECOMPILE ([[d]]) is a plan option." },
       "example": { "en": "CREATE CERTIFICATE SignCert …; ADD SIGNATURE TO dbo.GetData BY CERTIFICATE SignCert; CREATE USER SignUser FROM CERTIFICATE SignCert; GRANT SELECT ON Other.T TO SignUser;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tutorial-signing-stored-procedures-with-a-certificate"]
     },
@@ -320,7 +320,7 @@
         { "id": "d", "text": { "en": "Use NOLOCK" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Audit logs show the shared service identity (b), not the human. Passing the user through SESSION_CONTEXT lets the database record who acted. Disabling auditing (c) and NOLOCK (d) are irrelevant." },
+      "explanation": { "en": "Audit logs show the shared service identity ([[b]]), not the human. Passing the user through SESSION_CONTEXT lets the database record who acted. Disabling auditing ([[c]]) and NOLOCK ([[d]]) are irrelevant." },
       "example": { "en": "EXEC sp_set_session_context N'UserId', @userId, @read_only = 1; then UpdatedBy DEFAULT CAST(SESSION_CONTEXT(N'UserId') AS NVARCHAR(128))." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/session-context-transact-sql"]
     },
@@ -397,7 +397,7 @@
         { "id": "d", "text": { "en": "The query store" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Logins are server-scoped events, so they belong in a server audit specification. Table-level specs (b) can't see logins, system views can't have triggers (c), and Query Store (d) tracks query performance." },
+      "explanation": { "en": "Logins are server-scoped events, so they belong in a server audit specification. Table-level specs ([[b]]) can't see logins, system views can't have triggers ([[c]]), and Query Store ([[d]]) tracks query performance." },
       "example": { "en": "CREATE SERVER AUDIT SPECIFICATION LoginSpec FOR SERVER AUDIT A1 ADD (FAILED_LOGIN_GROUP) WITH (STATE = ON);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-action-groups-and-actions"]
     },
@@ -429,7 +429,7 @@
         { "id": "d", "text": { "en": "Roles bypass DENY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Role-based access keeps permission sets consistent and auditable. Users can technically receive direct grants (c), roles don't affect performance (b), and DENY still applies (d)." },
+      "explanation": { "en": "Role-based access keeps permission sets consistent and auditable. Users can technically receive direct grants ([[c]]), roles don't affect performance ([[b]]), and DENY still applies ([[d]])." },
       "example": { "en": "With Entra, map an Entra group to a database role for central membership management." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"]
     },
@@ -445,7 +445,7 @@
         { "id": "d", "text": { "en": "Removes the need for database permissions" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Managed identities eliminate stored credentials and centralize identity lifecycle. They grant nothing by themselves (c) — database users and permissions are still required (d)." },
+      "explanation": { "en": "Managed identities eliminate stored credentials and centralize identity lifecycle. They grant nothing by themselves ([[c]]) — database users and permissions are still required ([[d]])." },
       "example": { "en": "Disable the identity or remove its database user to cut access immediately." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview"]
     },
@@ -461,7 +461,7 @@
         { "id": "d", "text": { "en": "TDE is enabled" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Token authentication succeeds at Entra, but the database needs a user mapped to the identity. Managed identities have no passwords (b); performance (c) and TDE (d) don't cause login failures." },
+      "explanation": { "en": "Token authentication succeeds at Entra, but the database needs a user mapped to the identity. Managed identities have no passwords ([[b]]); performance ([[c]]) and TDE ([[d]]) don't cause login failures." },
       "example": { "en": "Also verify the Entra admin is configured on the logical server so FROM EXTERNAL PROVIDER works." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"]
     },
@@ -579,7 +579,7 @@
         { "id": "d", "text": { "en": "Grant the group sysadmin" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Group-mapped users let Entra membership control access. Per-member SQL logins (b) and shared passwords (c) defeat central identity; sysadmin (d) is excessive." },
+      "explanation": { "en": "Group-mapped users let Entra membership control access. Per-member SQL logins ([[b]]) and shared passwords ([[c]]) defeat central identity; sysadmin ([[d]]) is excessive." },
       "example": { "en": "New team member? Add them to the Entra group — no database change needed." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"]
     },
@@ -671,7 +671,7 @@
         { "id": "d", "text": { "en": "DROP USER TheUser;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DENY DELETE blocks deletes regardless of grants elsewhere. Revoking INSERT (b) is a different permission, GRANT (c) is the opposite, and dropping the user (d) is not what's asked." },
+      "explanation": { "en": "DENY DELETE blocks deletes regardless of grants elsewhere. Revoking INSERT ([[b]]) is a different permission, GRANT ([[c]]) is the opposite, and dropping the user ([[d]]) is not what's asked." },
       "example": { "en": "Use DENY sparingly — it can confuse troubleshooting; prefer not granting in the first place." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/deny-object-permissions-transact-sql"]
     },
@@ -750,7 +750,7 @@
         { "id": "d", "text": { "en": "It's impossible" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Signing adds permissions without changing execution context, so audits show the real caller. ORIGINAL_LOGIN() returns the login that started the session even under impersonation. Granting sysadmin (c) defeats the purpose." },
+      "explanation": { "en": "Signing adds permissions without changing execution context, so audits show the real caller. ORIGINAL_LOGIN() returns the login that started the session even under impersonation. Granting sysadmin ([[c]]) defeats the purpose." },
       "example": { "en": "INSERT INTO dbo.CleanupLog (RunBy) VALUES (ORIGINAL_LOGIN());" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/original-login-transact-sql"]
     },
@@ -798,7 +798,7 @@
         { "id": "d", "text": { "en": "Store audit files on the same disk as the data with no retention" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "You need to record reads of the table and keep logs where they can be analyzed and retained. Failed logins alone (c) miss authorized-but-abused access; unretained logs next to the data (d) are fragile and may be tampered with." },
+      "explanation": { "en": "You need to record reads of the table and keep logs where they can be analyzed and retained. Failed logins alone ([[c]]) miss authorized-but-abused access; unretained logs next to the data ([[d]]) are fragile and may be tampered with." },
       "example": { "en": "Combine with SESSION_CONTEXT to attribute reads behind service identities." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
     },
@@ -814,7 +814,7 @@
         { "id": "d", "text": { "en": "Enabling TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2022+ supports Entra authentication via Azure Arc with an Entra admin configured. It's not limited to Azure SQL (b); ADFS (c) isn't required; TDE (d) is unrelated." },
+      "explanation": { "en": "SQL Server 2022+ supports Entra authentication via Azure Arc with an Entra admin configured. It's not limited to Azure SQL ([[b]]); ADFS ([[c]]) isn't required; TDE ([[d]]) is unrelated." },
       "example": { "en": "The same Arc connection provides the managed identity used for external models in SQL Server 2025." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview"]
     },

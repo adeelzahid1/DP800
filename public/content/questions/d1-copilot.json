@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "Microsoft support, by ticket" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Copilot is governed by tenant settings (optionally scoped to security groups) in the Fabric admin portal. Workspace members (b) and individual developers (c) can't override tenant policy, and no support ticket is involved (d)." },
+      "explanation": { "en": "Copilot is governed by tenant settings (optionally scoped to security groups) in the Fabric admin portal. Workspace members ([[b]]) and individual developers ([[c]]) can't override tenant policy, and no support ticket is involved ([[d]])." },
       "example": { "en": "Admin portal → Tenant settings → 'Copilot and Azure OpenAI Service' → Enabled (optionally for specific security groups)." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-copilot"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "A SQL Server license" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Copilot in Fabric requires a paid capacity and consumes capacity units. GitHub Copilot (c) is a separate product for IDEs, and SQL Server licensing (d) is unrelated to the Fabric SaaS service." },
+      "explanation": { "en": "Copilot in Fabric requires a paid capacity and consumes capacity units. GitHub Copilot ([[c]]) is a separate product for IDEs, and SQL Server licensing ([[d]]) is unrelated to the Fabric SaaS service." },
       "example": { "en": "Capacity-based gating is the pattern across Fabric AI features." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "settings.json only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": ".github/copilot-instructions.md is the documented repo-wide location, automatically included in chat context. Machine-local files (b) and database metadata (c) aren't read by Copilot; VS Code settings can point to instruction files but the canonical shareable location is the repo file (d)." },
+      "explanation": { "en": ".github/copilot-instructions.md is the documented repo-wide location, automatically included in chat context. Machine-local files ([[b]]) and database metadata ([[c]]) aren't read by Copilot; VS Code settings can point to instruction files but the canonical shareable location is the repo file ([[d]])." },
       "example": { "en": "Being in the repo means the instructions are code-reviewed and shared with every teammate." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "It's impossible — instructions are always global" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scoped instruction files use applyTo glob patterns in their frontmatter; Copilot includes them when the files being worked on match. Filenames alone (b) carry no semantics, comments (c) aren't an instruction mechanism, and scoping is explicitly supported (d)." },
+      "explanation": { "en": "Scoped instruction files use applyTo glob patterns in their frontmatter; Copilot includes them when the files being worked on match. Filenames alone ([[b]]) carry no semantics, comments ([[c]]) aren't an instruction mechanism, and scoping is explicitly supported ([[d]])." },
       "example": { "en": "---\\napplyTo: \"**/*.sql\"\\n---\\nAlways schema-qualify object names." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -94,7 +94,7 @@
         { "id": "e", "text": { "en": "AI suggestions are always deterministic and auditable" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Data boundary, output quality, and inherited permissions are the three pillars the 'interpret security impact' bullet targets. Copilot doesn't touch database encryption (d), and suggestions are probabilistic, not deterministic (e) — the opposite of that claim is part of the risk." },
+      "explanation": { "en": "Data boundary, output quality, and inherited permissions are the three pillars the 'interpret security impact' bullet targets. Copilot doesn't touch database encryption ([[d]]), and suggestions are probabilistic, not deterministic ([[e]]) — the opposite of that claim is part of the risk." },
       "example": { "en": "Mitigations map 1:1: content exclusions/policies, mandatory review, least-privilege connections." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -110,7 +110,7 @@
         { "id": "d", "text": { "en": "There is no way to use AI tools under such a rule" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Business/Enterprise tiers contractually exclude customer prompts/code from training and add org policy + content exclusion controls — the standard enterprise answer. (b) and (c) are non-answers, and (d) is false: governance tiers exist precisely for this." },
+      "explanation": { "en": "Business/Enterprise tiers contractually exclude customer prompts/code from training and add org policy + content exclusion controls — the standard enterprise answer. ([[b]]) and ([[c]]) are non-answers, and ([[d]]) is false: governance tiers exist precisely for this." },
       "example": { "en": "Content exclusions can also hide specific sensitive paths (e.g. /migrations/secrets) from Copilot context." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization"]
     },
@@ -141,7 +141,7 @@
         { "id": "d", "text": { "en": "Convert it to a trigger" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AI tools reproduce insecure patterns from their training data; the human review gate exists for exactly this. Nothing is 'pre-validated' (b), comments don't fix vulnerabilities (c), and triggers are irrelevant (d)." },
+      "explanation": { "en": "AI tools reproduce insecure patterns from their training data; the human review gate exists for exactly this. Nothing is 'pre-validated' ([[b]]), comments don't fix vulnerabilities ([[c]]), and triggers are irrelevant ([[d]])." },
       "example": { "en": "EXEC sp_executesql N'SELECT * FROM Orders WHERE Name = @n', N'@n NVARCHAR(100)', @n = @input;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql"]
     },
@@ -157,7 +157,7 @@
         { "id": "d", "text": { "en": "Only the query history" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Grounding is metadata-based: table/column names and types inform suggestions. Row data isn't wholesale shipped to the model (b) — a key privacy point; tenant isolation prevents (c); history alone (d) wouldn't enable schema-correct generation." },
+      "explanation": { "en": "Grounding is metadata-based: table/column names and types inform suggestions. Row data isn't wholesale shipped to the model ([[b]]) — a key privacy point; tenant isolation prevents ([[c]]); history alone ([[d]]) wouldn't enable schema-correct generation." },
       "example": { "en": "That's why Copilot can name your actual columns without having read your rows." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -195,7 +195,7 @@
         { "id": "d", "text": { "en": "It encrypts prompts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure OpenAI isn't deployed in every region; this switch governs cross-geo processing for tenants with residency obligations. It's compliance, not performance (b); tenants in regions WITH Azure OpenAI may not need it (c); encryption is standard regardless (d)." },
+      "explanation": { "en": "Azure OpenAI isn't deployed in every region; this switch governs cross-geo processing for tenants with residency obligations. It's compliance, not performance ([[b]]); tenants in regions WITH Azure OpenAI may not need it ([[c]]); encryption is standard regardless ([[d]])." },
       "example": { "en": "An EU-only mandate → leave cross-geo processing disabled and verify regional availability." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-copilot"]
     },
@@ -211,7 +211,7 @@
         { "id": "d", "text": { "en": "A full dump of table data" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Instructions are conventions and guardrails — reviewable prose that shapes generation. Secrets (b, c) must NEVER go in repo files (they'd also leak into AI context), and data dumps (d) belong nowhere near instruction context." },
+      "explanation": { "en": "Instructions are conventions and guardrails — reviewable prose that shapes generation. Secrets ([[b,c]]) must NEVER go in repo files (they'd also leak into AI context), and data dumps ([[d]]) belong nowhere near instruction context." },
       "example": { "en": "Think of it as the team's style guide that the AI actually reads." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -227,7 +227,7 @@
         { "id": "d", "text": { "en": "Not a threat — models ignore data content" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hostile instructions embedded in DATA the model reads is prompt injection — distinct from SQL injection (b), which targets query construction. Models can and do follow injected text (d is dangerously wrong), so bound the agent's permissions and gate destructive tools behind confirmation." },
+      "explanation": { "en": "Hostile instructions embedded in DATA the model reads is prompt injection — distinct from SQL injection ([[b]]), which targets query construction. Models can and do follow injected text ([[d]] is dangerously wrong), so bound the agent's permissions and gate destructive tools behind confirmation." },
       "example": { "en": "Agent reading user-generated content + write-capable tools = the highest-risk configuration." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -243,7 +243,7 @@
         { "id": "d", "text": { "en": "Copilot cannot read existing code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Explanation/summarization of existing code is a headline Copilot use case (and low-risk — it changes nothing). Unreviewed production rewrites (b) violate the review principle. Completion (c) is for writing, not understanding. Copilot reads open files/selected code fine (d)." },
+      "explanation": { "en": "Explanation/summarization of existing code is a headline Copilot use case (and low-risk — it changes nothing). Unreviewed production rewrites ([[b]]) violate the review principle. Completion ([[c]]) is for writing, not understanding. Copilot reads open files/selected code fine ([[d]])." },
       "example": { "en": "'/explain' or 'Explain this procedure step by step, note any bugs' — then verify claims." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -274,7 +274,7 @@
         { "id": "d", "text": { "en": "Only answers licensing questions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Chat participants add tool/domain context: @mssql queries your connection's metadata, so generated SQL references real tables instead of guessed ones. The model provider doesn't change (b), a connection is the point (c), and it's a full SQL assistant (d)." },
+      "explanation": { "en": "Chat participants add tool/domain context: @mssql queries your connection's metadata, so generated SQL references real tables instead of guessed ones. The model provider doesn't change ([[b]]), a connection is the point ([[c]]), and it's a full SQL assistant ([[d]])." },
       "example": { "en": "'@mssql write a query joining customers to their open orders' → uses your actual column names." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -290,7 +290,7 @@
         { "id": "d", "text": { "en": "AI scripts run faster through pipelines" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Governance attaches to the CHANGE, not its author. 'Pre-tested' (b) is a fiction; licensing (c) and speed (d) are irrelevant. This principle connects the AI-assisted skill to the CI/CD domain." },
+      "explanation": { "en": "Governance attaches to the CHANGE, not its author. 'Pre-tested' ([[b]]) is a fiction; licensing ([[c]]) and speed ([[d]]) are irrelevant. This principle connects the AI-assisted skill to the CI/CD domain." },
       "example": { "en": "Same branch policies, same approvals, same drift checks — AI is just another author." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -335,7 +335,7 @@
         { "id": "d", "text": { "en": "INSERT generation is not allowed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Prompts travel to the service; pasting PII into them is an exfiltration event under most data policies (GDPR etc.). Chat is not local (b). It's compliance, not performance (c), and the task itself is fine with safe data (d)." },
+      "explanation": { "en": "Prompts travel to the service; pasting PII into them is an exfiltration event under most data policies (GDPR etc.). Chat is not local ([[b]]). It's compliance, not performance ([[c]]), and the task itself is fine with safe data ([[d]])." },
       "example": { "en": "Generate from masked exports or ask for parameterized templates instead." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -351,7 +351,7 @@
         { "id": "d", "text": { "en": "Manage billing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Editor-level Copilot = code assistance: explanations, error fixes, completions. Capacity (b), tenant administration (c) and billing (d) are admin-portal concerns, not editor AI actions." },
+      "explanation": { "en": "Editor-level Copilot = code assistance: explanations, error fixes, completions. Capacity ([[b]]), tenant administration ([[c]]) and billing ([[d]]) are admin-portal concerns, not editor AI actions." },
       "example": { "en": "Select a failing query → 'Fix query errors' quick action → review the suggested correction." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/database/sql/copilot"]
     },
@@ -367,7 +367,7 @@
         { "id": "d", "text": { "en": "Wrong indentation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LLMs produce syntactically perfect, semantically confident fabrications — the distinctive AI failure mode. Keyword typos (b) are rare for models (and common for humans!), while semicolons (c) and formatting (d) are trivia linters catch." },
+      "explanation": { "en": "LLMs produce syntactically perfect, semantically confident fabrications — the distinctive AI failure mode. Keyword typos ([[b]]) are rare for models (and common for humans!), while semicolons ([[c]]) and formatting ([[d]]) are trivia linters catch." },
       "example": { "en": "Review ritual: verify every object exists, run against test data, compare row counts to expectations." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -383,7 +383,7 @@
         { "id": "d", "text": { "en": "Tiers based on SQL Server edition" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The tier ladder adds organizational governance as you climb — Business/Enterprise bring the policy, privacy and exclusion controls enterprises require. Licensing is per developer seat, not per database (c) or SQL edition (d)." },
+      "explanation": { "en": "The tier ladder adds organizational governance as you climb — Business/Enterprise bring the policy, privacy and exclusion controls enterprises require. Licensing is per developer seat, not per database ([[c]]) or SQL edition ([[d]])." },
       "example": { "en": "Enterprise questions: the answer usually hinges on governance features, not raw capability." },
       "sources": ["https://docs.github.com/en/copilot/get-started/plans"]
     },
@@ -415,7 +415,7 @@
         { "id": "d", "text": { "en": "Disable Copilot" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Persistent conventions belong in instruction files — fix the system, not each instance (b). Renaming environments (c) inverts the problem; disabling the tool (d) discards the benefit over a configurable behavior." },
+      "explanation": { "en": "Persistent conventions belong in instruction files — fix the system, not each instance ([[b]]). Renaming environments ([[c]]) inverts the problem; disabling the tool ([[d]]) discards the benefit over a configurable behavior." },
       "example": { "en": "Three-part names also break SQL Database Projects portability — the rule has deployment grounding." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -431,7 +431,7 @@
         { "id": "d", "text": { "en": "Inside the SQL engine process" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "By default, Fabric Copilot calls Azure OpenAI service models managed by Microsoft (admins can opt in to OpenAI as a Microsoft subprocessor instead); customers configure governance, not infrastructure. No local (b), customer-deployed (c) or in-engine (d) model hosting is involved — contrast with SQL Server 2025's optional local ONNX models for EMBEDDINGS, a different feature." },
+      "explanation": { "en": "By default, Fabric Copilot calls Azure OpenAI service models managed by Microsoft (admins can opt in to OpenAI as a Microsoft subprocessor instead); customers configure governance, not infrastructure. No local ([[b]]), customer-deployed ([[c]]) or in-engine ([[d]]) model hosting is involved — contrast with SQL Server 2025's optional local ONNX models for EMBEDDINGS, a different feature." },
       "example": { "en": "Processing location is why the cross-geo tenant setting exists." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -447,7 +447,7 @@
         { "id": "d", "text": { "en": "The AI model itself" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Accountability frameworks (and vendor terms) place responsibility on the humans who adopt the output; commit authorship, PR approvals and pipeline gates create the audit trail. Vendors (b) disclaim correctness; (c) and (d) are governance voids no auditor accepts." },
+      "explanation": { "en": "Accountability frameworks (and vendor terms) place responsibility on the humans who adopt the output; commit authorship, PR approvals and pipeline gates create the audit trail. Vendors ([[b]]) disclaim correctness; ([[c]]) and ([[d]]) are governance voids no auditor accepts." },
       "example": { "en": "This is why 'AI wrote it' never appears in a root-cause analysis as the terminal answer." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -479,7 +479,7 @@
         { "id": "d", "text": { "en": "Completions require agent mode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two complementary surfaces: ghost-text completions for flow, chat for reasoning/explanation/multi-file work. They're distinct (b), both require connectivity (c), and completions predate and don't need agent mode (d)." },
+      "explanation": { "en": "Two complementary surfaces: ghost-text completions for flow, chat for reasoning/explanation/multi-file work. They're distinct ([[b]]), both require connectivity ([[c]]), and completions predate and don't need agent mode ([[d]])." },
       "example": { "en": "Typing 'CREATE PROCEDURE dbo.GetOrders' → completion drafts the body; chat refactors it on request." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -495,7 +495,7 @@
         { "id": "d", "text": { "en": "It queries the data rows first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Access-scoped metadata grounding: Copilot sees what YOU can see in the workspace, nothing cross-tenant (b — also a privacy violation it avoids by design). Manual pasting (c) is the pre-Copilot workflow it replaces; grounding is metadata-first, not data-scanning (d)." },
+      "explanation": { "en": "Access-scoped metadata grounding: Copilot sees what YOU can see in the workspace, nothing cross-tenant ([[b]] — also a privacy violation it avoids by design). Manual pasting ([[c]]) is the pre-Copilot workflow it replaces; grounding is metadata-first, not data-scanning ([[d]])." },
       "example": { "en": "Your permissions bound Copilot's visibility — least privilege again governs the AI." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -511,7 +511,7 @@
         { "id": "d", "text": { "en": "Trusting it because it ran fast" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fan-out double-counting is semantically wrong yet syntactically perfect — only result validation (control totals, unit tests, sampled reconciliation) exposes it. Compilation (c) and speed (d) prove nothing about correctness; highlighting (b) is cosmetic." },
+      "explanation": { "en": "Fan-out double-counting is semantically wrong yet syntactically perfect — only result validation (control totals, unit tests, sampled reconciliation) exposes it. Compilation ([[c]]) and speed ([[d]]) prove nothing about correctness; highlighting ([[b]]) is cosmetic." },
       "example": { "en": "Keep a 'golden numbers' test set; every AI-drafted report query must reproduce it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -527,7 +527,7 @@
         { "id": "d", "text": { "en": "Both require the same license" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two different products with different licensing, admin surfaces and billing — the study guide's 'enable GitHub Copilot AND Microsoft Copilot in Fabric' bullet treats them as parallel tasks. No cross-enablement (b), no Configuration Manager involvement (c), separate licenses (d)." },
+      "explanation": { "en": "Two different products with different licensing, admin surfaces and billing — the study guide's 'enable GitHub Copilot AND Microsoft Copilot in Fabric' bullet treats them as parallel tasks. No cross-enablement ([[b]]), no Configuration Manager involvement ([[c]]), separate licenses ([[d]])." },
       "example": { "en": "Keep a two-column mental table: GitHub (seat, IDE, org policy) vs Fabric (tenant, capacity, admin portal)." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -558,7 +558,7 @@
         { "id": "d", "text": { "en": "Windows services" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The integration spans query authoring, schema exploration/design and code understanding, all connection-aware. It is not limited to SELECTs (b), and infrastructure artifacts (c, d) are out of its domain." },
+      "explanation": { "en": "The integration spans query authoring, schema exploration/design and code understanding, all connection-aware. It is not limited to SELECTs ([[b]]), and infrastructure artifacts ([[c,d]]) are out of its domain." },
       "example": { "en": "'@mssql design a table for storing product embeddings with a vector column' — schema-aware DDL drafting." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -574,7 +574,7 @@
         { "id": "d", "text": { "en": "Only use Copilot on Fridays" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The pre-existing anti-pattern (secrets in code) gains a new exfiltration path (AI context). Secret management (covered in Domain 2's secrets bullet) plus content exclusion is the compound fix. (b) is false, (c) is cosmetic, (d) is absurd." },
+      "explanation": { "en": "The pre-existing anti-pattern (secrets in code) gains a new exfiltration path (AI context). Secret management (covered in Domain 2's secrets bullet) plus content exclusion is the compound fix. ([[b]]) is false, ([[c]]) is cosmetic, ([[d]]) is absurd." },
       "example": { "en": "AI adoption often surfaces latent hygiene problems — exam scenarios exploit this intersection." },
       "sources": ["https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/content-exclusion"]
     },
@@ -590,7 +590,7 @@
         { "id": "d", "text": { "en": "Rewrite it back" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Plausible rewrites can change semantics (NULL handling, duplicates); verification + measurement is non-negotiable. Self-approval (c) is circular; blind trust (b) and blind rejection (d) both skip engineering judgment." },
+      "explanation": { "en": "Plausible rewrites can change semantics (NULL handling, duplicates); verification + measurement is non-negotiable. Self-approval ([[c]]) is circular; blind trust ([[b]]) and blind rejection ([[d]]) both skip engineering judgment." },
       "example": { "en": "Compare actual plans and checksum/count the result sets before and after." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/execution-plans"]
     },
@@ -606,7 +606,7 @@
         { "id": "d", "text": { "en": "It cannot be known" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Governance questions resolve to documented data-handling commitments plus the admin controls that tune them. Weights (b) and binaries (c) reveal nothing about data flows, and 'unknowable' (d) contradicts the published privacy documentation." },
+      "explanation": { "en": "Governance questions resolve to documented data-handling commitments plus the admin controls that tune them. Weights ([[b]]) and binaries ([[c]]) reveal nothing about data flows, and 'unknowable' ([[d]]) contradicts the published privacy documentation." },
       "example": { "en": "Compliance review artifacts: privacy docs, DPAs, tenant-setting screenshots." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -644,7 +644,7 @@
         { "id": "d", "text": { "en": "Automatic documentation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'Comprehension debt' is the organizational risk the review culture mitigates: code enters production that no human reasoned about. (b) ignores the compounding costs; (c) and (d) are unrelated fantasies." },
+      "explanation": { "en": "'Comprehension debt' is the organizational risk the review culture mitigates: code enters production that no human reasoned about. ([[b]]) ignores the compounding costs; ([[c]]) and ([[d]]) are unrelated fantasies." },
       "example": { "en": "Team norm: you own what you accept — be able to explain every accepted suggestion." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -660,7 +660,7 @@
         { "id": "d", "text": { "en": "The database is too small" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tenant switch + capacity eligibility are BOTH required; trial/unsupported capacities block Copilot even when the tenant allows it. Hardware keys (b), IDE installs (c) and database size (d) are irrelevant to the SaaS feature." },
+      "explanation": { "en": "Tenant switch + capacity eligibility are BOTH required; trial/unsupported capacities block Copilot even when the tenant allows it. Hardware keys ([[b]]), IDE installs ([[c]]) and database size ([[d]]) are irrelevant to the SaaS feature." },
       "example": { "en": "Troubleshooting order: tenant setting → security-group scope → capacity SKU → region policy." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -676,7 +676,7 @@
         { "id": "d", "text": { "en": "Pasting incident data into prompts for speed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AI-assisted security review (spotting concatenated SQL, missing TRY/CATCH, over-grants) plus codified secure defaults flips the tool to the defensive side. (b), (c) and (d) are each a named anti-pattern from this lesson." },
+      "explanation": { "en": "AI-assisted security review (spotting concatenated SQL, missing TRY/CATCH, over-grants) plus codified secure defaults flips the tool to the defensive side. ([[b]]), ([[c]]) and ([[d]]) are each a named anti-pattern from this lesson." },
       "example": { "en": "'Review this proc for injection risks and missing XACT_ABORT' — a high-yield prompt pattern." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -692,7 +692,7 @@
         { "id": "d", "text": { "en": "Invisible to the team" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The four properties that make them engineering artifacts: git history, team-wide consistency, PR review, zero per-prompt effort. No encryption is involved (b), 'execution speed' isn't the dimension (c), and visibility is the point, not invisibility (d)." },
+      "explanation": { "en": "The four properties that make them engineering artifacts: git history, team-wide consistency, PR review, zero per-prompt effort. No encryption is involved ([[b]]), 'execution speed' isn't the dimension ([[c]]), and visibility is the point, not invisibility ([[d]])." },
       "example": { "en": "Treat instruction files like lint configs: owned, reviewed, evolved." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -723,7 +723,7 @@
         { "id": "d", "text": { "en": "It is always free" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fabric's universal consumption model covers Copilot: operations consume CUs, monitored in the metrics app. Character-based (b) is invented; per-seat licensing (c) is GitHub's model, not Fabric's; and it is not free (d)." },
+      "explanation": { "en": "Fabric's universal consumption model covers Copilot: operations consume CUs, monitored in the metrics app. Character-based ([[b]]) is invented; per-seat licensing ([[c]]) is GitHub's model, not Fabric's; and it is not free ([[d]])." },
       "example": { "en": "Capacity planning questions: heavy Copilot use competes with other workloads for CUs." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -739,7 +739,7 @@
         { "id": "d", "text": { "en": "Screenshot the data into chat" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Dev environments with representative fake data deliver full schema-grounding at zero data risk — the standard pattern. Production access (b) and data screenshots (d) are the exposure paths to avoid; vague verbal schemas (c) produce hallucination-prone output." },
+      "explanation": { "en": "Dev environments with representative fake data deliver full schema-grounding at zero data risk — the standard pattern. Production access ([[b]]) and data screenshots ([[d]]) are the exposure paths to avoid; vague verbal schemas ([[c]]) produce hallucination-prone output." },
       "example": { "en": "Pairs with Domain 2's static-data and masking topics: one test-data strategy serves CI, Copilot and demos." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
     },
@@ -755,7 +755,7 @@
         { "id": "d", "text": { "en": "Trusting model defaults" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Per-repo + automatic + git-audited = instruction files exactly. Personal habits (b) fail 'without developer action' and auditability; wikis (c) aren't applied automatically; defaults (d) know nothing of your conventions." },
+      "explanation": { "en": "Per-repo + automatic + git-audited = instruction files exactly. Personal habits ([[b]]) fail 'without developer action' and auditability; wikis ([[c]]) aren't applied automatically; defaults ([[d]]) know nothing of your conventions." },
       "example": { "en": "Requirement-triplet matching is the skeleton of harder configuration questions." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions"]
     },
@@ -787,7 +787,7 @@
         { "id": "d", "text": { "en": "Line lengths" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The model produces syntactically pristine DDL; what it cannot know is YOUR domain — cardinalities, lifecycle, integrity rules. Review effort goes where AI knowledge ends. Formatting concerns (b–d) are linter work." },
+      "explanation": { "en": "The model produces syntactically pristine DDL; what it cannot know is YOUR domain — cardinalities, lifecycle, integrity rules. Review effort goes where AI knowledge ends. Formatting concerns ([[b,c,d]]) are linter work." },
       "example": { "en": "Reviewer prompt: 'What business rules does this schema fail to enforce?'" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -803,7 +803,7 @@
         { "id": "d", "text": { "en": "Unrestricted use, no policy" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The layered configuration covers governance (tier), data boundary (exclusions), quality (instructions) and blast radius (dev connections). (b)/(d) ignore risk, and (c) forfeits value without analysis — exams reward calibrated adoption over extremes." },
+      "explanation": { "en": "The layered configuration covers governance (tier), data boundary (exclusions), quality (instructions) and blast radius (dev connections). ([[b]])/([[d]]) ignore risk, and ([[c]]) forfeits value without analysis — exams reward calibrated adoption over extremes." },
       "example": { "en": "Defense in depth applies to AI tooling just as to database security." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization"]
     },

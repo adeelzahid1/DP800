@@ -110,6 +110,9 @@ import { Loader } from '../../shared/loader';
                   @if (a.weakFocused) {
                     <span class="chip chip-outline">{{ locale.t('mock.focused') }}</span>
                   }
+                  @if (a.format !== 2) {
+                    <span class="chip chip-outline">{{ locale.t('mock.oldFormat') }}</span>
+                  }
                 </td>
                 <td>{{ minutesOf(a.timeUsedSec) }}</td>
                 <td><a class="btn btn-sm" [routerLink]="['/mock/results', a.id]">{{ locale.t('mock.review') }}</a></td>
@@ -117,6 +120,9 @@ import { Loader } from '../../shared/loader';
             }
           </tbody>
         </table>
+        @if (hasOldFormat()) {
+          <p class="dim">{{ locale.t('mock.oldFormatNote') }}</p>
+        }
       </section>
     }
   `,
@@ -163,6 +169,8 @@ export class MockSetup {
       .slice()
       .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0)),
   );
+
+  protected readonly hasOldFormat = computed(() => this.history().some((a) => a.format !== 2));
 
   protected readonly trend = computed<TrendPoint[]>(() =>
     this.history()

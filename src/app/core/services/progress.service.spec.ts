@@ -57,6 +57,22 @@ describe('ProgressService spaced repetition', () => {
     expect(svc.q('q1')?.box).toBe(2);
   });
 
+  it('hides answers once for settings saved while they were shown by default', () => {
+    const load = (saved: object) => {
+      localStorage.setItem('dp800.settings.v1', JSON.stringify(saved));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      return TestBed.inject(ProgressService);
+    };
+    svc = load({ theme: 'dark', locale: 'roman', showAnswers: true, showExamples: false });
+    expect(svc.settings()).toEqual(
+      jasmine.objectContaining({ theme: 'dark', locale: 'roman', showAnswers: false, showExamples: false }),
+    );
+    // Turned back on by the learner: stays on.
+    svc.updateSettings({ showAnswers: true });
+    expect(load(svc.settings()).settings().showAnswers).toBeTrue();
+  });
+
   it('rejects files from a newer version', () => {
     const v3 = JSON.stringify({ format: 'dp800-progress', version: 3, progress: {} });
     expect(svc.importAll(v3)).toContain('newer version');

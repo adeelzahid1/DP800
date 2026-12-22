@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "One per distinct non-NULL value" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server treats NULL as a value for UNIQUE constraints, so a second NULL violates it — one NULL maximum. 'None' describes PRIMARY KEY behavior. 'Unlimited' is what a filtered unique index (WHERE col IS NOT NULL) achieves, and (d) is nonsense." },
+      "explanation": { "en": "SQL Server treats NULL as a value for UNIQUE constraints, so a second NULL violates it — one NULL maximum. 'None' describes PRIMARY KEY behavior. 'Unlimited' is what a filtered unique index (WHERE col IS NOT NULL) achieves, and ([[d]]) is nonsense." },
       "example": { "en": "Need many NULLs? CREATE UNIQUE INDEX UX ON T(Col) WHERE Col IS NOT NULL;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "The behavior depends on ANSI_NULLS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CHECK rejects rows only when the predicate is FALSE; UNKNOWN (from NULL) passes. This is the single most-tested CHECK fact. It doesn't fail (b), nothing substitutes 0 (c — that's DEFAULT's job and only when the column is omitted), and ANSI_NULLS doesn't change CHECK semantics here (d)." },
+      "explanation": { "en": "CHECK rejects rows only when the predicate is FALSE; UNKNOWN (from NULL) passes. This is the single most-tested CHECK fact. It doesn't fail ([[b]]), nothing substitutes 0 ([[c]] — that's DEFAULT's job and only when the column is omitted), and ANSI_NULLS doesn't change CHECK semantics here ([[d]])." },
       "example": { "en": "To require a valid discount: Discount DECIMAL(5,2) NOT NULL CHECK (Discount BETWEEN 0 AND 50)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "ON UPDATE CASCADE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ON DELETE CASCADE propagates the parent delete to child rows. NO ACTION (b) blocks the delete while orders exist. SET NULL (c) keeps the orders but orphans them logically (CustomerId = NULL). ON UPDATE CASCADE (d) reacts to key *updates*, not deletes." },
+      "explanation": { "en": "ON DELETE CASCADE propagates the parent delete to child rows. NO ACTION ([[b]]) blocks the delete while orders exist. SET NULL ([[c]]) keeps the orders but orphans them logically (CustomerId = NULL). ON UPDATE CASCADE ([[d]]) reacts to key *updates*, not deletes." },
       "example": { "en": "FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId) ON DELETE CASCADE" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "Only the clustered index key" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The referenced columns must be guaranteed unique — PK, UNIQUE constraint, or unique index. Arbitrary columns (b) can't anchor referential integrity. IDENTITY (c) is irrelevant to the rule, and the key need not be clustered (d)." },
+      "explanation": { "en": "The referenced columns must be guaranteed unique — PK, UNIQUE constraint, or unique index. Arbitrary columns ([[b]]) can't anchor referential integrity. IDENTITY ([[c]]) is irrelevant to the rule, and the key need not be clustered ([[d]])." },
       "example": { "en": "FKs can also reference a UNIQUE alternate key: REFERENCES dbo.Products(Sku)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -93,7 +93,7 @@
         { "id": "d", "text": { "en": "SELECT SEQUENCE(dbo.OrderSeq)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL uses NEXT VALUE FOR. NEXTVAL (b) is Oracle syntax, and (c)/(d) are invented. NEXT VALUE FOR is valid in SELECT lists, DEFAULT constraints, and SET assignments." },
+      "explanation": { "en": "T-SQL uses NEXT VALUE FOR. NEXTVAL ([[b]]) is Oracle syntax, and ([[c]])/([[d]]) are invented. NEXT VALUE FOR is valid in SELECT lists, DEFAULT constraints, and SET assignments." },
       "example": { "en": "DECLARE @id INT = NEXT VALUE FOR dbo.OrderSeq; INSERT ... VALUES (@id, ...);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/next-value-for-transact-sql"]
     },
@@ -110,7 +110,7 @@
         { "id": "e", "text": { "en": "Generating values automatically without any column default" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Sequences are standalone: fetch values any time (a), feed any number of tables (b), and support CYCLE (c). Neither mechanism is gap-free (d) — rollbacks and caching skip values in both. And IDENTITY is actually the one that generates automatically without a DEFAULT; a sequence needs NEXT VALUE FOR somewhere (e)." },
+      "explanation": { "en": "Sequences are standalone: fetch values any time ([[a]]), feed any number of tables ([[b]]), and support CYCLE ([[c]]). Neither mechanism is gap-free ([[d]]) — rollbacks and caching skip values in both. And IDENTITY is actually the one that generates automatically without a DEFAULT; a sequence needs NEXT VALUE FOR somewhere ([[e]])." },
       "example": { "en": "CREATE SEQUENCE dbo.S START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 999 CYCLE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -171,7 +171,7 @@
         { "id": "d", "text": { "en": "Quantity must be between 1 and 100" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CHECK constraints see only the current row (and scalar expressions) — they cannot query other tables. Cross-row/cross-table rules need FKs, triggers, or application logic. Same-row column comparison (b), regex via REGEXP_LIKE in SQL Server 2025 (c), and range checks (d) are all standard CHECK use." },
+      "explanation": { "en": "CHECK constraints see only the current row (and scalar expressions) — they cannot query other tables. Cross-row/cross-table rules need FKs, triggers, or application logic. Same-row column comparison ([[b]]), regex via REGEXP_LIKE in SQL Server 2025 ([[c]]), and range checks ([[d]]) are all standard CHECK use." },
       "example": { "en": "CONSTRAINT CK_Dates CHECK (EndDate >= StartDate) is table-level because it references two columns." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -187,7 +187,7 @@
         { "id": "d", "text": { "en": "Foreign keys require a clustered index on the child" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When a parent row is deleted/updated, the engine must find matching children — without an index on the FK column, that's a scan of Orders per parent row; joins suffer identically. The FK itself is valid without any index (b), trust depends on validation not indexing (c), and no clustered requirement exists (d)." },
+      "explanation": { "en": "When a parent row is deleted/updated, the engine must find matching children — without an index on the FK column, that's a scan of Orders per parent row; joins suffer identically. The FK itself is valid without any index ([[b]]), trust depends on validation not indexing ([[c]]), and no clustered requirement exists ([[d]])." },
       "example": { "en": "Deleting one customer from a 100M-row Orders table without the FK index = one full table scan." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -243,7 +243,7 @@
         { "id": "d", "text": { "en": "Stores 100 values per transaction, rolled back on failure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CACHE writes metadata once per 100 values instead of per value — much faster — but a crash loses the unwritten remainder, creating gaps. Values are never 'reused' (b), there is no total cap (c — that's MAXVALUE), and caching is independent of transactions (d)." },
+      "explanation": { "en": "CACHE writes metadata once per 100 values instead of per value — much faster — but a crash loses the unwritten remainder, creating gaps. Values are never 'reused' ([[b]]), there is no total cap ([[c]] — that's MAXVALUE), and caching is independent of transactions ([[d]])." },
       "example": { "en": "Gap-sensitive series → NO CACHE (still not gapless — rollbacks remain) or application-level serialization." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql"]
     },
@@ -259,7 +259,7 @@
         { "id": "d", "text": { "en": "The customer already has too many orders" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FK violations on INSERT mean the child references a non-existent parent key. Capacity (b) produces different errors; duplicates (c) violate PK/UNIQUE, not FK; and no constraint counts rows per parent (d)." },
+      "explanation": { "en": "FK violations on INSERT mean the child references a non-existent parent key. Capacity ([[b]]) produces different errors; duplicates ([[c]]) violate PK/UNIQUE, not FK; and no constraint counts rows per parent ([[d]])." },
       "example": { "en": "Insert the parent first, or wrap both inserts in one transaction parent-then-child." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -290,7 +290,7 @@
         { "id": "d", "text": { "en": "Negative totals are silently corrected to 0" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WITH NOCHECK adds the constraint without scanning existing data — bad rows stay, the constraint is marked not trusted (sys.check_constraints.is_not_trusted = 1), yet future DML is enforced. Validation did NOT occur (b). The constraint is enabled, just untrusted (c). Nothing rewrites data (d)." },
+      "explanation": { "en": "WITH NOCHECK adds the constraint without scanning existing data — bad rows stay, the constraint is marked not trusted (sys.check_constraints.is_not_trusted = 1), yet future DML is enforced. Validation did NOT occur ([[b]]). The constraint is enabled, just untrusted ([[c]]). Nothing rewrites data ([[d]])." },
       "example": { "en": "Restore trust: ALTER TABLE Orders WITH CHECK CHECK CONSTRAINT CK_Total; -- fails if bad rows still exist" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -306,7 +306,7 @@
         { "id": "d", "text": { "en": "The FK must be dropped to allow this" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FK validation applies only to non-NULL values; NULL means 'no reference'. No failure (b), no substitution (c — that would be SET DEFAULT on parent actions, a different thing), and the FK can stay (d)." },
+      "explanation": { "en": "FK validation applies only to non-NULL values; NULL means 'no reference'. No failure ([[b]]), no substitution ([[c]] — that would be SET DEFAULT on parent actions, a different thing), and the FK can stay ([[d]])." },
       "example": { "en": "To force every order to have a customer, add NOT NULL to the column — the FK alone doesn't." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -351,7 +351,7 @@
         { "id": "d", "text": { "en": "It only works with composite keys" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SET NULL detaches children rather than deleting (that's CASCADE, b) or blocking (NO ACTION, c). Naturally the FK column must allow NULL or the action fails. No composite-key requirement exists (d)." },
+      "explanation": { "en": "SET NULL detaches children rather than deleting (that's CASCADE, [[b]]) or blocking (NO ACTION, [[c]]). Naturally the FK column must allow NULL or the action fails. No composite-key requirement exists ([[d]])." },
       "example": { "en": "Use case: deleting a sales rep keeps the accounts but clears their AssignedRepId." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -383,7 +383,7 @@
         { "id": "d", "text": { "en": "It returns 999 repeatedly" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without CYCLE, exhausting the range raises an error (Msg 11728). Restarting at MINVALUE (b) is exactly what CYCLE would do. Sequences never return NULL (c) or repeat the max (d)." },
+      "explanation": { "en": "Without CYCLE, exhausting the range raises an error (Msg 11728). Restarting at MINVALUE ([[b]]) is exactly what CYCLE would do. Sequences never return NULL ([[c]]) or repeat the max ([[d]])." },
       "example": { "en": "ALTER SEQUENCE dbo.S RESTART WITH 1; -- manual reset, or declare CYCLE upfront when wraparound is acceptable" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql"]
     },
@@ -399,7 +399,7 @@
         { "id": "d", "text": { "en": "Only one DEFAULT is allowed per table" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Defaults fire on omission (or the DEFAULT keyword) and may call niladic/scalar functions. An explicit NULL is a supplied value — the default does NOT replace it (c), a frequent misconception. Each column may have its own default; there's no per-table limit (d)." },
+      "explanation": { "en": "Defaults fire on omission (or the DEFAULT keyword) and may call niladic/scalar functions. An explicit NULL is a supplied value — the default does NOT replace it ([[c]]), a frequent misconception. Each column may have its own default; there's no per-table limit ([[d]])." },
       "example": { "en": "INSERT INTO T(Col) VALUES (NULL) stores NULL even with DEFAULT 'x' — use NOT NULL to prevent it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/specify-default-values-for-columns"]
     },
@@ -415,7 +415,7 @@
         { "id": "d", "text": { "en": "A FOREIGN KEY from ReturnDate to CheckoutDate" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Multi-column row rules are table-level CHECK constraints; the IS NULL arm admits open loans explicitly. DEFAULT (b) fills omitted values, UNIQUE (c) enforces uniqueness, and FKs (d) relate tables — none expresses an inequality between two columns." },
+      "explanation": { "en": "Multi-column row rules are table-level CHECK constraints; the IS NULL arm admits open loans explicitly. DEFAULT ([[b]]) fills omitted values, UNIQUE ([[c]]) enforces uniqueness, and FKs ([[d]]) relate tables — none expresses an inequality between two columns." },
       "example": { "en": "CONSTRAINT CK_Loan_Dates CHECK (ReturnDate IS NULL OR ReturnDate >= CheckoutDate)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -431,7 +431,7 @@
         { "id": "d", "text": { "en": "An INSTEAD OF trigger parsing the email in C#" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2025's REGEXP_LIKE inside a CHECK gives real pattern validation — a scenario Microsoft's own docs showcase. LIKE '%@%' (b) accepts '@@@'. DEFAULT (c) doesn't validate. A trigger (d) adds complexity and still couldn't run C# directly (that would need CLR)." },
+      "explanation": { "en": "SQL Server 2025's REGEXP_LIKE inside a CHECK gives real pattern validation — a scenario Microsoft's own docs showcase. LIKE '%@%' ([[b]]) accepts '@@@'. DEFAULT ([[c]]) doesn't validate. A trigger ([[d]]) adds complexity and still couldn't run C# directly (that would need CLR)." },
       "example": { "en": "Phone too: CHECK (REGEXP_LIKE(Phone, '^(\\d{3})-(\\d{3})-(\\d{4})$'))" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -480,7 +480,7 @@
         { "id": "d", "text": { "en": "Values are assigned in commit order" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Sequences hand out unique values atomically across sessions — no duplicates (b) and no blocking on user transactions (c): a rollback simply wastes the value. Assignment order is request order, not commit order (d), which is one source of gaps and out-of-order ids." },
+      "explanation": { "en": "Sequences hand out unique values atomically across sessions — no duplicates ([[b]]) and no blocking on user transactions ([[c]]): a rollback simply wastes the value. Assignment order is request order, not commit order ([[d]]), which is one source of gaps and out-of-order ids." },
       "example": { "en": "This is why sequence/identity values are unique but not chronological or gapless." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -512,7 +512,7 @@
         { "id": "d", "text": { "en": "A CHECK constraint comparing the columns" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Uniqueness over the combination requires one composite constraint. Email alone (b) wrongly blocks the same address across tenants. Separate constraints (c) are far stricter still — each column individually unique. CHECK (d) cannot see other rows." },
+      "explanation": { "en": "Uniqueness over the combination requires one composite constraint. Email alone ([[b]]) wrongly blocks the same address across tenants. Separate constraints ([[c]]) are far stricter still — each column individually unique. CHECK ([[d]]) cannot see other rows." },
       "example": { "en": "CONSTRAINT UQ_Users_Tenant_Email UNIQUE (TenantId, Email)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -528,7 +528,7 @@
         { "id": "d", "text": { "en": "The engine requires names since SQL Server 2022" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without a name, the engine invents one (PK__Orders__C3905BAF…) that varies per database — schema-compare then flags phantom differences and generates drop/recreate churn. Enforcement (b) and performance (c) are identical either way, and names remain optional (d)." },
+      "explanation": { "en": "Without a name, the engine invents one (PK__Orders__C3905BAF…) that varies per database — schema-compare then flags phantom differences and generates drop/recreate churn. Enforcement ([[b]]) and performance ([[c]]) are identical either way, and names remain optional ([[d]])." },
       "example": { "en": "Naming conventions (PK_, FK_, CK_, DF_, UQ_) make deployment scripts deterministic." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -544,7 +544,7 @@
         { "id": "d", "text": { "en": "Renumbers existing rows from 1 to 500" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RESEED repositions the counter only — existing data is untouched (so b and d are wrong). No conversion to sequences exists (c). Beware setting the seed below existing ids: future inserts can collide with the PK." },
+      "explanation": { "en": "RESEED repositions the counter only — existing data is untouched (so [[b,d]] are wrong). No conversion to sequences exists ([[c]]). Beware setting the seed below existing ids: future inserts can collide with the PK." },
       "example": { "en": "Common after bulk-loading historical rows with SET IDENTITY_INSERT ON." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-checkident-transact-sql"]
     },
@@ -560,7 +560,7 @@
         { "id": "d", "text": { "en": "SET ANSI_IDENTITY OFF" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SET IDENTITY_INSERT table ON permits explicit identity values for that table (one table at a time per session; remember to set it OFF). The other statements don't exist (b, d) or merely report the current identity value (c)." },
+      "explanation": { "en": "SET IDENTITY_INSERT table ON permits explicit identity values for that table (one table at a time per session; remember to set it OFF). The other statements don't exist ([[b,d]]) or merely report the current identity value ([[c]])." },
       "example": { "en": "SET IDENTITY_INSERT dbo.T ON; INSERT dbo.T (Id, Name) VALUES (42, 'x'); SET IDENTITY_INSERT dbo.T OFF;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-identity-insert-transact-sql"]
     },
@@ -605,7 +605,7 @@
         { "id": "d", "text": { "en": "DEFAULT ('new', 'active', 'closed')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "IN compares against a value list. (b) is invalid boolean syntax ('active' is not a predicate). LIKE takes one pattern, not a list (c). DEFAULT (d) supplies one omitted value and can't restrict choices. (A lookup table + FK is the more maintainable design when values change often.)" },
+      "explanation": { "en": "IN compares against a value list. ([[b]]) is invalid boolean syntax ('active' is not a predicate). LIKE takes one pattern, not a list ([[c]]). DEFAULT ([[d]]) supplies one omitted value and can't restrict choices. (A lookup table + FK is the more maintainable design when values change often.)" },
       "example": { "en": "Trade-off: CHECK IN-list is simple; FK to a StatusTypes table lets you add statuses without ALTERing." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -621,7 +621,7 @@
         { "id": "d", "text": { "en": "Cascade requires disabling the PK on children" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cascades run as one transaction: a single DELETE may fan out to millions of rows — lock escalation, log growth, blocking, and data gone without any explicit statement touching it. Cascades traverse arbitrarily deep chains (b is false — though cycles/multiple paths are restricted at design time). Everything is fully logged (c). PKs remain intact (d)." },
+      "explanation": { "en": "Cascades run as one transaction: a single DELETE may fan out to millions of rows — lock escalation, log growth, blocking, and data gone without any explicit statement touching it. Cascades traverse arbitrarily deep chains ([[b]] is false — though cycles/multiple paths are restricted at design time). Everything is fully logged ([[c]]). PKs remain intact ([[d]])." },
       "example": { "en": "Many teams prefer NO ACTION + explicit, batched deletes (or soft deletes) for deep hierarchies." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -637,7 +637,7 @@
         { "id": "d", "text": { "en": "SET CONSTRAINTS OFF" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NOCHECK CONSTRAINT pauses enforcement; re-enabling with CHECK CONSTRAINT alone leaves it untrusted — you need WITH CHECK CHECK CONSTRAINT to validate and restore optimizer trust. Dropping (b) loses the definition. CHECKs aren't triggers (c). SET CONSTRAINTS is not T-SQL (d)." },
+      "explanation": { "en": "NOCHECK CONSTRAINT pauses enforcement; re-enabling with CHECK CONSTRAINT alone leaves it untrusted — you need WITH CHECK CHECK CONSTRAINT to validate and restore optimizer trust. Dropping ([[b]]) loses the definition. CHECKs aren't triggers ([[c]]). SET CONSTRAINTS is not T-SQL ([[d]])." },
       "example": { "en": "ALTER TABLE T NOCHECK CONSTRAINT ALL; -- load --; ALTER TABLE T WITH CHECK CHECK CONSTRAINT ALL;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -691,7 +691,7 @@
         { "id": "d", "text": { "en": "Use a GUID computed by the database after insert" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A sequence hands the id out before any insert — one round trip, no ordering constraints among the inserts. SCOPE_IDENTITY (b) works but forces the parent insert first and is table-bound. MAX+1 (c) breaks under concurrency. (d) contradicts 'before inserting'." },
+      "explanation": { "en": "A sequence hands the id out before any insert — one round trip, no ordering constraints among the inserts. SCOPE_IDENTITY ([[b]]) works but forces the parent insert first and is table-bound. MAX+1 ([[c]]) breaks under concurrency. ([[d]]) contradicts 'before inserting'." },
       "example": { "en": "DECLARE @id INT = NEXT VALUE FOR dbo.OrderSeq; INSERT Orders(OrderId,…) VALUES (@id,…); INSERT Audit(OrderId,…) VALUES (@id,…);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -723,7 +723,7 @@
         { "id": "d", "text": { "en": "Child rows keep 10 and become orphans" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ON UPDATE CASCADE propagates key changes to children — useful for natural keys that occasionally change. Deletion (b) is DELETE CASCADE. Rejection (c) is NO ACTION. Orphans (d) can't occur while the FK is enforced." },
+      "explanation": { "en": "ON UPDATE CASCADE propagates key changes to children — useful for natural keys that occasionally change. Deletion ([[b]]) is DELETE CASCADE. Rejection ([[c]]) is NO ACTION. Orphans ([[d]]) can't occur while the FK is enforced." },
       "example": { "en": "With surrogate (IDENTITY) keys, parent key updates are rare — natural-key designs are where UPDATE CASCADE earns its keep." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -755,7 +755,7 @@
         { "id": "d", "text": { "en": "No — but switching to IDENTITY fixes it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NO CACHE only removes cache-loss gaps; a rollback after NEXT VALUE FOR permanently burns that number. Gapless series require serializing issuance (e.g., a numbers table updated in the same committed transaction) at a concurrency cost. CYCLE (c) is unrelated, and IDENTITY (d) gaps identically." },
+      "explanation": { "en": "NO CACHE only removes cache-loss gaps; a rollback after NEXT VALUE FOR permanently burns that number. Gapless series require serializing issuance (e.g., a numbers table updated in the same committed transaction) at a concurrency cost. CYCLE ([[c]]) is unrelated, and IDENTITY ([[d]]) gaps identically." },
       "example": { "en": "UPDATE dbo.Counter SET LastNo = LastNo + 1 OUTPUT inserted.LastNo ... inside the same transaction as the invoice insert." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -771,7 +771,7 @@
         { "id": "d", "text": { "en": "Succeed and leave the FKs dangling" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The engine protects referential integrity: you must remove dependent FKs before dropping the referenced PK/UNIQUE. Nothing is dropped implicitly (b), transformed (c), or left dangling (d)." },
+      "explanation": { "en": "The engine protects referential integrity: you must remove dependent FKs before dropping the referenced PK/UNIQUE. Nothing is dropped implicitly ([[b]]), transformed ([[c]]), or left dangling ([[d]])." },
       "example": { "en": "Msg 3725: 'The constraint ... is being referenced by table ..., foreign key constraint ...'" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -816,7 +816,7 @@
         { "id": "d", "text": { "en": "SCOPE_IDENTITY() works across all sessions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "If your insert fires a trigger that inserts into another identity table, @@IDENTITY returns the trigger's value — a subtle bug. SCOPE_IDENTITY() is confined to the current scope. Performance is equivalent (b), @@IDENTITY isn't deprecated (c), and both are session-scoped, not cross-session (d) — IDENT_CURRENT is table-level across sessions." },
+      "explanation": { "en": "If your insert fires a trigger that inserts into another identity table, @@IDENTITY returns the trigger's value — a subtle bug. SCOPE_IDENTITY() is confined to the current scope. Performance is equivalent ([[b]]), @@IDENTITY isn't deprecated ([[c]]), and both are session-scoped, not cross-session ([[d]]) — IDENT_CURRENT is table-level across sessions." },
       "example": { "en": "Best of all for multi-row inserts: the OUTPUT clause (OUTPUT inserted.Id)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/scope-identity-transact-sql"]
     },
@@ -832,7 +832,7 @@
         { "id": "d", "text": { "en": "A UNIQUE constraint generates the numbers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "IDENTITY and sequences generate one global series — they cannot restart per group. Per-group numbering needs either one sequence per department (unmanageable at scale) or application/stored-proc logic with a counters table. UNIQUE (d) validates but never generates." },
+      "explanation": { "en": "IDENTITY and sequences generate one global series — they cannot restart per group. Per-group numbering needs either one sequence per department (unmanageable at scale) or application/stored-proc logic with a counters table. UNIQUE ([[d]]) validates but never generates." },
       "example": { "en": "UPDATE DeptCounters SET LastNo += 1 OUTPUT inserted.LastNo WHERE DeptId = @d; -- inside the insert transaction" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -848,7 +848,7 @@
         { "id": "d", "text": { "en": "Only temporal tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cross-table sharing is a design feature of sequences: one business-wide document series spanning multiple document types. There is no same-schema (c) or temporal (d) requirement, and sharing is explicitly supported (b is false)." },
+      "explanation": { "en": "Cross-table sharing is a design feature of sequences: one business-wide document series spanning multiple document types. There is no same-schema ([[c]]) or temporal ([[d]]) requirement, and sharing is explicitly supported ([[b]] is false)." },
       "example": { "en": "DEFAULT (NEXT VALUE FOR dbo.GlobalDocSeq) on both tables' DocNo columns." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },

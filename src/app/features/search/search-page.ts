@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Lesson, QuestionBank } from '../../core/models/content.models';
 import { ContentService } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { stripOptionRefs } from '../../core/utils/present';
 import { Loader } from '../../shared/loader';
 
 interface SearchHit {
@@ -137,7 +138,7 @@ export class SearchPage {
           this.locale.lt(question.text),
           question.code ?? '',
           ...(question.options ?? []).map((o) => this.locale.lt(o.text)),
-          this.locale.lt(question.explanation),
+          stripOptionRefs(this.locale.lt(question.explanation)),
         ].join(' ');
         if (all.toLowerCase().includes(q)) {
           hits.push({

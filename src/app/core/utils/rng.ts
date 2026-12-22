@@ -11,6 +11,15 @@ export function createRng(seed: number): () => number {
   };
 }
 
+/** 32-bit seed from a string (FNV-1a), so the same text always gives the same order. */
+export function hashSeed(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  return h >>> 0;
+}
+
 export function shuffled<T>(arr: readonly T[], rng: () => number = Math.random): T[] {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {

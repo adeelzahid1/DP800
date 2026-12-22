@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "TLS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AE performs cryptography in the client driver with keys the server never holds. TDE (b) decrypts for anyone who can query. Masking (c) is presentation-layer obfuscation, trivially bypassed by authorized queries. TLS (d) protects only the wire." },
+      "explanation": { "en": "AE performs cryptography in the client driver with keys the server never holds. TDE ([[b]]) decrypts for anyone who can query. Masking ([[c]]) is presentation-layer obfuscation, trivially bypassed by authorized queries. TLS ([[d]]) protects only the wire." },
       "example": { "en": "Threat-model keyword 'protect from privileged users / cloud operators' → Always Encrypted." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "Inside the CEK" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The CMK must live beyond the server's reach — that externality IS the security model; the database stores only metadata about its location. (b)-(d) would put the key where the server (and its admins) could use it, defeating AE." },
+      "explanation": { "en": "The CMK must live beyond the server's reach — that externality IS the security model; the database stores only metadata about its location. ([[b,c,d]]) would put the key where the server (and its admins) could use it, defeating AE." },
       "example": { "en": "CEK (in DB, encrypted) ← protected by CMK (outside DB). Two-level hierarchy." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "Neither — encrypted columns can't be filtered" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic encryption produces stable ciphertext, so the driver encrypts @ssn and the server compares ciphertexts — equality works. Randomized (b) yields different ciphertext per encryption: nothing matches. (c) is wrong therefore, and (d) ignores deterministic's purpose." },
+      "explanation": { "en": "Deterministic encryption produces stable ciphertext, so the driver encrypts @ssn and the server compares ciphertexts — equality works. Randomized ([[b]]) yields different ciphertext per encryption: nothing matches. ([[c]]) is wrong therefore, and ([[d]]) ignores deterministic's purpose." },
       "example": { "en": "Equality/joins/GROUP BY → deterministic; everything else about the value stays hidden-but-patterned." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "It is not risky at all" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic leaks equality patterns; low-cardinality domains collapse to a lookup exercise (the rarer ciphertext is 'F'...). Length (b) and size (c) aren't the issue. Microsoft explicitly warns about exactly this (d)." },
+      "explanation": { "en": "Deterministic leaks equality patterns; low-cardinality domains collapse to a lookup exercise (the rarer ciphertext is 'F'...). Length ([[b]]) and size ([[c]]) aren't the issue. Microsoft explicitly warns about exactly this ([[d]])." },
       "example": { "en": "Low-cardinality + sensitive → randomized; use deterministic only where lookup is required and cardinality is high." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "Dynamic Data Masking" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Enclaves run computations on plaintext inside a hardware/VBS-protected enclave the host can't inspect — enabling rich computations (ranges, LIKE, sorting) on randomized-encrypted data. Classic randomized (b) supports no operations; TDE (c) doesn't protect from DBAs; DDM (d) isn't encryption." },
+      "explanation": { "en": "Enclaves run computations on plaintext inside a hardware/VBS-protected enclave the host can't inspect — enabling rich computations (ranges, LIKE, sorting) on randomized-encrypted data. Classic randomized ([[b]]) supports no operations; TDE ([[c]]) doesn't protect from DBAs; DDM ([[d]]) isn't encryption." },
       "example": { "en": "'Rich computations on encrypted data' is the enclave signature phrase." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
     },
@@ -131,7 +131,7 @@
         { "id": "d", "text": { "en": "Nothing — symmetric keys are stored raw" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hierarchy: SMK → DMK → certificate/asymmetric key → symmetric key → data. The CEK (c) belongs to Always Encrypted, a different stack. Keys are never stored raw (d), and the page file (b) is noise." },
+      "explanation": { "en": "Hierarchy: SMK → DMK → certificate/asymmetric key → symmetric key → data. The CEK ([[c]]) belongs to Always Encrypted, a different stack. Keys are never stored raw ([[d]]), and the page file ([[b]]) is noise." },
       "example": { "en": "CREATE SYMMETRIC KEY K WITH ALGORITHM = AES_256 ENCRYPTION BY CERTIFICATE C;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"]
     },
@@ -176,7 +176,7 @@
         { "id": "d", "text": { "en": "AE encrypts backups; TDE doesn't" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TDE lives below the query layer (apps unaffected); AE moves crypto into the client — parameterization requirements, operation restrictions, enabled connection strings. (b) reverses it. TDE does cover backups (d reversed)." },
+      "explanation": { "en": "TDE lives below the query layer (apps unaffected); AE moves crypto into the client — parameterization requirements, operation restrictions, enabled connection strings. ([[b]]) reverses it. TDE does cover backups ([[d]] reversed)." },
       "example": { "en": "'No application changes allowed' + at-rest requirement → TDE. Column secrecy from admins → accept AE's constraints." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption"]
     },
@@ -192,7 +192,7 @@
         { "id": "d", "text": { "en": "The entire database file" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Because data is encrypted by CEKs, rotating the master key means decrypting/re-encrypting those small CEK values with the new CMK — fast and online. Full data rewrite (b) is what CEK rotation would cost. It's more than pure metadata (c) — CEK ciphertexts change. Files (d) are TDE territory." },
+      "explanation": { "en": "Because data is encrypted by CEKs, rotating the master key means decrypting/re-encrypting those small CEK values with the new CMK — fast and online. Full data rewrite ([[b]]) is what CEK rotation would cost. It's more than pure metadata ([[c]]) — CEK ciphertexts change. Files ([[d]]) are TDE territory." },
       "example": { "en": "Key-rotation cost asymmetry is why the two-tier CMK/CEK design exists." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/rotate-always-encrypted-keys-using-ssms"]
     },
@@ -208,7 +208,7 @@
         { "id": "d", "text": { "en": "App Service configuration" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Key Vault provides access policies/RBAC, rotation, auditing and HSM backing — the canonical CMK home. Blob storage (b) is unmanaged bytes, in-database storage (c) breaks the model entirely, and app settings (d) leak through deployment tooling." },
+      "explanation": { "en": "Key Vault provides access policies/RBAC, rotation, auditing and HSM backing — the canonical CMK home. Blob storage ([[b]]) is unmanaged bytes, in-database storage ([[c]]) breaks the model entirely, and app settings ([[d]]) leak through deployment tooling." },
       "example": { "en": "Grant the app's managed identity get/unwrapKey on the vault — no secrets in config." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/create-and-store-column-master-keys-always-encrypted"]
     },
@@ -224,7 +224,7 @@
         { "id": "d", "text": { "en": "SSMS can never work with AE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The server compares what you sent (plaintext) with what the column expects (ciphertext) — mismatch. Parameterize (SSMS: enable Parameterization for Always Encrypted on an enabled connection) so the driver encrypts @p before sending. Updates are fine when done correctly (c), and SSMS does support AE workflows (d)." },
+      "explanation": { "en": "The server compares what you sent (plaintext) with what the column expects (ciphertext) — mismatch. Parameterize (SSMS: enable Parameterization for Always Encrypted on an enabled connection) so the driver encrypts @p before sending. Updates are fine when done correctly ([[c]]), and SSMS does support AE workflows ([[d]])." },
       "example": { "en": "DECLARE @ssn CHAR(11) = '...'; UPDATE ... SET SSN = @ssn; -- with AE-enabled, parameterized connection" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-query-columns-ssms"]
     },
@@ -256,7 +256,7 @@
         { "id": "d", "text": { "en": "Joins are impossible under AE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ciphertext-equality joins require identical ciphertexts for identical plaintexts: deterministic type AND the same CEK on both sides. Randomized (b) never matches. Mixed keys/types (c) produce incomparable ciphertexts. Deterministic joins are supported (d)." },
+      "explanation": { "en": "Ciphertext-equality joins require identical ciphertexts for identical plaintexts: deterministic type AND the same CEK on both sides. Randomized ([[b]]) never matches. Mixed keys/types ([[c]]) produce incomparable ciphertexts. Deterministic joins are supported ([[d]])." },
       "example": { "en": "Plan shared CEKs for columns that join — a design-time decision." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -272,7 +272,7 @@
         { "id": "d", "text": { "en": "Only for numbers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hashes have no inverse — ideal for passwords (verify by re-hashing + compare, with salt), wrong for data you must read back (card numbers → encryption). Reversibility (b) defines encryption, not hashing. (c) and (d) are category errors." },
+      "explanation": { "en": "Hashes have no inverse — ideal for passwords (verify by re-hashing + compare, with salt), wrong for data you must read back (card numbers → encryption). Reversibility ([[b]]) defines encryption, not hashing. ([[c]]) and ([[d]]) are category errors." },
       "example": { "en": "Store: salt + HASHBYTES('SHA2_512', salt + password). Never ENCRYPTBYKEY for passwords." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql"]
     },
@@ -288,7 +288,7 @@
         { "id": "d", "text": { "en": "Nothing — admins can read enclave memory" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Enclave memory is protected by the platform (virtualization-based security or Intel SGX); **attestation** proves to the client that a genuine, untampered enclave is running before CEKs are released to it. Passwords (b) and obfuscation (c) are not isolation; (d) would void the feature." },
+      "explanation": { "en": "Enclave memory is protected by the platform (virtualization-based security or Intel SGX); **attestation** proves to the client that a genuine, untampered enclave is running before CEKs are released to it. Passwords ([[b]]) and obfuscation ([[c]]) are not isolation; ([[d]]) would void the feature." },
       "example": { "en": "Attestation services (e.g. Microsoft Azure Attestation) are part of enclave deployment questions." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
     },
@@ -304,7 +304,7 @@
         { "id": "d", "text": { "en": "Store card numbers in plain text with TLS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When the threat model trusts server admins, the classic hierarchy delivers selective encryption with zero client/driver changes — simpler than AE (b), which earns its complexity only when admins are IN the threat model. Masking (c) isn't encryption; TLS-only (d) leaves rest exposure." },
+      "explanation": { "en": "When the threat model trusts server admins, the classic hierarchy delivers selective encryption with zero client/driver changes — simpler than AE ([[b]]), which earns its complexity only when admins are IN the threat model. Masking ([[c]]) isn't encryption; TLS-only ([[d]]) leaves rest exposure." },
       "example": { "en": "Match mechanism strength to the ACTUAL adversary — over-engineering is also a wrong answer." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encrypt-a-column-of-data"]
     },
@@ -349,7 +349,7 @@
         { "id": "d", "text": { "en": "Decryption is impossible once encrypted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The server holds the whole key chain; CONTROL-level principals can open keys and decrypt — the fundamental threat-model difference from AE. Vendors (b) and OS admins (c) aren't the boundary; and reversibility is the point of encryption (d)." },
+      "explanation": { "en": "The server holds the whole key chain; CONTROL-level principals can open keys and decrypt — the fundamental threat-model difference from AE. Vendors ([[b]]) and OS admins ([[c]]) aren't the boundary; and reversibility is the point of encryption ([[d]])." },
       "example": { "en": "Exam phrasing: 'protects data at rest within the database, but not from administrators'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"]
     },
@@ -365,7 +365,7 @@
         { "id": "d", "text": { "en": "LIKE searches" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Randomized columns are opaque blobs to the server: insert/select round-trips work (the client decrypts), but no predicates, sorts or pattern matches (b–d all need enclaves or deterministic). Maximum secrecy, minimum computability." },
+      "explanation": { "en": "Randomized columns are opaque blobs to the server: insert/select round-trips work (the client decrypts), but no predicates, sorts or pattern matches ([[b,c,d]] all need enclaves or deterministic). Maximum secrecy, minimum computability." },
       "example": { "en": "Design: filter on other columns, retrieve the randomized ones for display." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -381,7 +381,7 @@
         { "id": "d", "text": { "en": "TLS replaces the need for at-rest encryption" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL requires encrypted connections (TLS); it's part of the platform, not an add-on (b) and independent of AE (c). Layers are complementary — transit encryption does nothing for files at rest (d)." },
+      "explanation": { "en": "Azure SQL requires encrypted connections (TLS); it's part of the platform, not an add-on ([[b]]) and independent of AE ([[c]]). Layers are complementary — transit encryption does nothing for files at rest ([[d]])." },
       "example": { "en": "Defense in depth: TLS + TDE + (AE where the threat model demands)." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/security-overview"]
     },
@@ -412,7 +412,7 @@
         { "id": "d", "text": { "en": "Masked values" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ciphertext travels with backups; keys don't. Restores succeed (c is wrong) but protected data stays opaque (b is wrong) — a feature for dev/test refresh workflows. Masking (d) is a different feature." },
+      "explanation": { "en": "Ciphertext travels with backups; keys don't. Restores succeed ([[c]] is wrong) but protected data stays opaque ([[b]] is wrong) — a feature for dev/test refresh workflows. Masking ([[d]]) is a different feature." },
       "example": { "en": "Pair with synthetic test data generation for usable dev environments." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -428,7 +428,7 @@
         { "id": "d", "text": { "en": "Copying the key into appsettings.json" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity + scoped vault permissions = no secrets anywhere, auditable key usage. Hard-coded passwords (b), public access (c) and config-file keys (d) each reintroduce the leak the vault exists to prevent." },
+      "explanation": { "en": "Managed identity + scoped vault permissions = no secrets anywhere, auditable key usage. Hard-coded passwords ([[b]]), public access ([[c]]) and config-file keys ([[d]]) each reintroduce the leak the vault exists to prevent." },
       "example": { "en": "This bridges to Domain 2's 'passwordless' bullet — the same identity pattern everywhere." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/create-and-store-column-master-keys-always-encrypted"]
     },
@@ -444,7 +444,7 @@
         { "id": "d", "text": { "en": "You can — it works normally" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "B-trees need stable, order-preserving keys; randomized encryption destroys both properties by design. Other columns index normally (b). Length (c) isn't the principle. Deterministic columns CAN be indexed (for equality) — randomized cannot (d). Enclave-enabled indexes change this story on supported platforms." },
+      "explanation": { "en": "B-trees need stable, order-preserving keys; randomized encryption destroys both properties by design. Other columns index normally ([[b]]). Length ([[c]]) isn't the principle. Deterministic columns CAN be indexed (for equality) — randomized cannot ([[d]]). Enclave-enabled indexes change this story on supported platforms." },
       "example": { "en": "Encryption type choice = queryability choice. Decide per column at design time." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -476,7 +476,7 @@
         { "id": "d", "text": { "en": "They see NULLs" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Decryption requires CMK access (Key Vault permission / cert private key); without it the driver can't unwrap the CEK — errors on enabled connections, raw varbinary on plain ones. The server never decrypts (b). Masking (c) and NULLs (d) are different mechanisms." },
+      "explanation": { "en": "Decryption requires CMK access (Key Vault permission / cert private key); without it the driver can't unwrap the CEK — errors on enabled connections, raw varbinary on plain ones. The server never decrypts ([[b]]). Masking ([[c]]) and NULLs ([[d]]) are different mechanisms." },
       "example": { "en": "AE adds a second authorization layer: database permission AND key permission." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -508,7 +508,7 @@
         { "id": "d", "text": { "en": "It cannot be decrypted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Passphrase functions trade infrastructure for exposure: the secret rides in statements (plan cache, traces, logs!) and rotation is manual. The hierarchy centralizes and protects keys. (b) inverts the trade; it's symmetric (c); DECRYPTBYPASSPHRASE exists (d)." },
+      "explanation": { "en": "Passphrase functions trade infrastructure for exposure: the secret rides in statements (plan cache, traces, logs!) and rotation is manual. The hierarchy centralizes and protects keys. ([[b]]) inverts the trade; it's symmetric ([[c]]); DECRYPTBYPASSPHRASE exists ([[d]])." },
       "example": { "en": "If you see a passphrase literal in code, flag it in review — observability surfaces leak it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/encryptbypassphrase-transact-sql"]
     },
@@ -539,7 +539,7 @@
         { "id": "d", "text": { "en": "The algorithm is configurable per query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AEAD = authenticated encryption with associated data: modification of stored ciphertext fails decryption rather than yielding garbage silently. It encrypts (not hash-only, b), uses AES-256 (not DES, c), and is fixed per column at definition time (d)." },
+      "explanation": { "en": "AEAD = authenticated encryption with associated data: modification of stored ciphertext fails decryption rather than yielding garbage silently. It encrypts (not hash-only, [[b]]), uses AES-256 (not DES, [[c]]), and is fixed per column at definition time ([[d]])." },
       "example": { "en": "Integrity protection matters: an attacker who can WRITE ciphertext still can't forge values." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-cryptography"]
     },
@@ -555,7 +555,7 @@
         { "id": "d", "text": { "en": "Store plaintext but rename the column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic leakage is equality patterns; for near-unique values that leakage approximates nothing useful, while low-cardinality columns (flags, categories) genuinely suffer — so split the strategy per column. (b) breaks requirements unilaterally, (c) maximizes leakage, (d) is security theater." },
+      "explanation": { "en": "Deterministic leakage is equality patterns; for near-unique values that leakage approximates nothing useful, while low-cardinality columns (flags, categories) genuinely suffer — so split the strategy per column. ([[b]]) breaks requirements unilaterally, ([[c]]) maximizes leakage, ([[d]]) is security theater." },
       "example": { "en": "Cardinality-aware encryption-type selection is the designed 'hard' version of the deterministic/randomized question." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -587,7 +587,7 @@
         { "id": "d", "text": { "en": "Encrypt the whole log server with TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Encryption protects the database; plaintext exfiltrated into logs recreates the exposure elsewhere (and violates PCI-style rules outright). 'Database is encrypted' (b) is the classic fallacy; file renaming (c) is nothing; TDE on a log server (d) still leaves authorized-read exposure and misses the point." },
+      "explanation": { "en": "Encryption protects the database; plaintext exfiltrated into logs recreates the exposure elsewhere (and violates PCI-style rules outright). 'Database is encrypted' ([[b]]) is the classic fallacy; file renaming ([[c]]) is nothing; TDE on a log server ([[d]]) still leaves authorized-read exposure and misses the point." },
       "example": { "en": "Data protection follows the DATA, not the original container." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"]
     },
@@ -603,7 +603,7 @@
         { "id": "d", "text": { "en": "A browser plug-in" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AE lives in the driver; supported Microsoft drivers implement the key retrieval and crypto. Arbitrary/old drivers see ciphertext (b). SSMS is just one AE-capable client (c). Browsers (d) don't speak TDS." },
+      "explanation": { "en": "AE lives in the driver; supported Microsoft drivers implement the key retrieval and crypto. Arbitrary/old drivers see ciphertext ([[b]]). SSMS is just one AE-capable client ([[c]]). Browsers ([[d]]) don't speak TDS." },
       "example": { "en": "Driver support is a deployment-checklist item for AE adoption." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-client-development"]
     },
@@ -641,7 +641,7 @@
         { "id": "d", "text": { "en": "Authenticate end users" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Attestation is trust bootstrapping: the client verifies enclave identity/integrity (via an attestation service) before releasing CEKs into it. It's security, not performance (b) or memory management (c), and user auth (d) is a separate layer." },
+      "explanation": { "en": "Attestation is trust bootstrapping: the client verifies enclave identity/integrity (via an attestation service) before releasing CEKs into it. It's security, not performance ([[b]]) or memory management ([[c]]), and user auth ([[d]]) is a separate layer." },
       "example": { "en": "No successful attestation → no keys → no enclave computations. Fail-closed." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
     },
@@ -657,7 +657,7 @@
         { "id": "d", "text": { "en": "Data is silently stored unencrypted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without an AE-aware driver, writes mismatch the column's encryption requirements and error out; the server never encrypts for clients (c — it has no keys), nothing bypasses the column definition (d). Driver upgrades are part of AE rollout planning (b is the wish, not the reality)." },
+      "explanation": { "en": "Without an AE-aware driver, writes mismatch the column's encryption requirements and error out; the server never encrypts for clients ([[c]] — it has no keys), nothing bypasses the column definition ([[d]]). Driver upgrades are part of AE rollout planning ([[b]] is the wish, not the reality)." },
       "example": { "en": "Inventory every consuming app's driver version before flipping columns to ENCRYPTED." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-client-development"]
     },
@@ -673,7 +673,7 @@
         { "id": "d", "text": { "en": "The server decrypts per row to evaluate predicates" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic equality is index-seekable on ciphertext, but ranges/LIKE/functions are gone and statistics describe ciphertext, not business values. Not everything scans (b), plans aren't identical (c), and the server never decrypts (d) — that's the entire model." },
+      "explanation": { "en": "Deterministic equality is index-seekable on ciphertext, but ranges/LIKE/functions are gone and statistics describe ciphertext, not business values. Not everything scans ([[b]]), plans aren't identical ([[c]]), and the server never decrypts ([[d]]) — that's the entire model." },
       "example": { "en": "Capacity planning for AE: audit every query pattern against the allowed-operations list first." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -689,7 +689,7 @@
         { "id": "d", "text": { "en": "DMK backups are part of every database backup" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Key loss = data loss for ENCRYPTBYKEY data; explicit key backups (stored separately and securely) are mandatory operational practice. Keys don't regenerate to the same value (b), 'never' (c) is how disasters happen, and database backups include the encrypted key but recovery scenarios (restore elsewhere) still demand the password/backup (d oversimplifies)." },
+      "explanation": { "en": "Key loss = data loss for ENCRYPTBYKEY data; explicit key backups (stored separately and securely) are mandatory operational practice. Keys don't regenerate to the same value ([[b]]), 'never' ([[c]]) is how disasters happen, and database backups include the encrypted key but recovery scenarios (restore elsewhere) still demand the password/backup ([[d]] oversimplifies)." },
       "example": { "en": "BACKUP CERTIFICATE / BACKUP SYMMETRIC KEY equivalents round out the key-recovery kit." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/backup-master-key-transact-sql"]
     },
@@ -720,7 +720,7 @@
         { "id": "d", "text": { "en": "It is optional ceremony" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Symmetric keys are stored encrypted; OPEN unwraps them into session scope (CLOSE removes them). No table locks (b) or transactions (c) are involved, and skipping it makes DECRYPTBYKEY return NULL — not optional (d)." },
+      "explanation": { "en": "Symmetric keys are stored encrypted; OPEN unwraps them into session scope (CLOSE removes them). No table locks ([[b]]) or transactions ([[c]]) are involved, and skipping it makes DECRYPTBYKEY return NULL — not optional ([[d]])." },
       "example": { "en": "DECRYPTBYKEYAUTOCERT combines open+decrypt in one call for convenience." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/open-symmetric-key-transact-sql"]
     },
@@ -736,7 +736,7 @@
         { "id": "d", "text": { "en": "The table needs reindexing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DECRYPTBYKEY fails soft: wrong/missing key → NULL, not an error — a notorious silent-failure design. Age (b), success-NULL (c) and indexes (d) have nothing to do with it." },
+      "explanation": { "en": "DECRYPTBYKEY fails soft: wrong/missing key → NULL, not an error — a notorious silent-failure design. Age ([[b]]), success-NULL ([[c]]) and indexes ([[d]]) have nothing to do with it." },
       "example": { "en": "Debug: SELECT * FROM sys.openkeys; -- is the right key open in this session?" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/decryptbykey-transact-sql"]
     },
@@ -752,7 +752,7 @@
         { "id": "d", "text": { "en": "BitLocker and EFS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The bullet's two named techniques are exactly this subtopic's two halves. Transit protocols (b), access-control features (c) and OS disk encryption (d) are different exam bullets or out of scope." },
+      "explanation": { "en": "The bullet's two named techniques are exactly this subtopic's two halves. Transit protocols ([[b]]), access-control features ([[c]]) and OS disk encryption ([[d]]) are different exam bullets or out of scope." },
       "example": { "en": "When a bullet names features, know each one's threat model, syntax and limitations." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -768,7 +768,7 @@
         { "id": "d", "text": { "en": "Have a trigger decrypt into a shadow table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SUM over ciphertext doesn't work under ANY AE type — deterministic enables equality only (c is a false fix). Shipping master key material into tool configs (b) or building server-side plaintext shadows (d — impossible under AE anyway, and a leak by design) destroy the guarantee. Right answer: revisit what truly needs AE, or build a controlled decryption tier." },
+      "explanation": { "en": "SUM over ciphertext doesn't work under ANY AE type — deterministic enables equality only ([[c]] is a false fix). Shipping master key material into tool configs ([[b]]) or building server-side plaintext shadows ([[d]] — impossible under AE anyway, and a leak by design) destroy the guarantee. Right answer: revisit what truly needs AE, or build a controlled decryption tier." },
       "example": { "en": "Feature limits sometimes mean redesign — the exam rewards recognizing when a workaround is a hole." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -784,7 +784,7 @@
         { "id": "d", "text": { "en": "Windows admin rights" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Three gates: data permission, AE metadata visibility, and real key access (e.g. Key Vault policy). SELECT alone (c) yields ciphertext at best. db_owner (b) without key access still reads nothing. OS rights (d) are orthogonal (unless the CMK is in the local cert store — then ACLs on it matter)." },
+      "explanation": { "en": "Three gates: data permission, AE metadata visibility, and real key access (e.g. Key Vault policy). SELECT alone ([[c]]) yields ciphertext at best. db_owner ([[b]]) without key access still reads nothing. OS rights ([[d]]) are orthogonal (unless the CMK is in the local cert store — then ACLs on it matter)." },
       "example": { "en": "The key-access gate is what makes AE's separation of duties real." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -829,7 +829,7 @@
         { "id": "d", "text": { "en": "AE proves tamper-evidence" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Confidentiality vs integrity — orthogonal goals, combinable features (noting vector/ledger/AE cross-feature limits). Ledger doesn't encrypt at all (c), and AE makes no tamper-evidence claims (d)." },
+      "explanation": { "en": "Confidentiality vs integrity — orthogonal goals, combinable features (noting vector/ledger/AE cross-feature limits). Ledger doesn't encrypt at all ([[c]]), and AE makes no tamper-evidence claims ([[d]])." },
       "example": { "en": "CIA triad mapping: AE→C, ledger→I, availability→HA/DR features." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"]
     },

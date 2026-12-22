@@ -162,10 +162,6 @@
               <input type="checkbox" [checked]="sessionRandom()" (change)="sessionRandom.set(!sessionRandom())" />
               {{ locale.t('session.random') }}
             </label>
-            <label class="check">
-              <input type="checkbox" [checked]="sessionShuffleOptions()" (change)="sessionShuffleOptions.set(!sessionShuffleOptions())" />
-              {{ locale.t('session.shuffleOptions') }}
-            </label>
             @if (session() === null) {
               <button type="button" class="btn btn-primary" (click)="startSession()">{{ locale.t('session.start') }}</button>
             } @else {

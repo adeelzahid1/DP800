@@ -7,6 +7,7 @@
  *  - every non-lesson-only subtopic has >= MIN_QUESTIONS questions
  *  - every question has: stable unique id, valid type/difficulty, text.en,
  *    explanation.en, sources, and a consistent answer key for its type
+ *  - explanations name options as [[b]], never by a fixed letter like "(b)"
  *  - manifest questionCount matches the actual bank size
  *  - no duplicate question ids across the whole portal
  *  - no duplicate question text within a bank (exact-match filler check)
@@ -95,6 +96,35 @@ function checkLocalized(obj, field, where) {
   return true;
 }
 
+/** "(b)", "(b, d)", "(c — why)", "Option B": letters typed by hand. "(a second…" is just English. */
+const TYPED_LETTERS = [
+  /(?:^|[^\w`'])\(([a-f])(?=[),])/g,
+  /(?:^|[^\w`'])\(([b-f])(?=[ ;–—-])/g,
+  /\b[Oo]ptions? ([A-Fb-f])\b/g,
+];
+
+/**
+ * Options are shown in a random order, so an explanation must name them as [[b]]
+ * (or [[b,d]]); the app replaces that with the letter on screen. A letter typed
+ * by hand, like "(b)", would point at the wrong option.
+ */
+function checkOptionRefs(q, optIds, where) {
+  const refs = /\[\[([a-z](?:,[a-z])*)\]\]/g;
+  const text = q.explanation?.en ?? '';
+  for (const [ref, ids] of text.matchAll(refs)) {
+    for (const id of ids.split(',')) if (!optIds.has(id)) err(`${where}: explanation refers to ${ref}, but there is no option "${id}"`);
+  }
+  for (const typed of TYPED_LETTERS) {
+    for (const m of text.matchAll(typed)) {
+      const id = m[1].toLowerCase();
+      if (optIds.has(id)) err(`${where}: explanation names an option by a fixed letter ("${m[0].trim()}…"); write [[${id}]]`);
+    }
+  }
+  for (const field of ['text', 'example']) {
+    if ((q[field]?.en ?? '').search(refs) >= 0) err(`${where}: [[…]] option references only work in the explanation, not in ${field}`);
+  }
+}
+
 function checkQuestion(q, sub, bank, textSeen) {
   const where = `${sub.id} / ${q.id ?? '(no id)'}`;
 
@@ -118,6 +148,7 @@ function checkQuestion(q, sub, bank, textSeen) {
   // Answer-key consistency per type
   const optIds = new Set((q.options ?? []).map((o) => o.id));
   const itemIds = new Set((q.items ?? []).map((o) => o.id));
+  checkOptionRefs(q, optIds, where);
   switch (q.type) {
     case 'single': {
       if (!q.options || q.options.length < 3) err(`${where}: single needs >= 3 options`);

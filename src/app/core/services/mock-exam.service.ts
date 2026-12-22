@@ -7,7 +7,8 @@ import {
   WEAK_AREA_CONFIG,
 } from '../models/content.models';
 import { MockAnswer, MockAttempt, MockSectionStat } from '../models/progress.models';
-import { isAnswered, isCorrect } from '../utils/grade';
+import { gradePoints, hasResponse, isAnswered, isCorrect } from '../utils/grade';
+import { presentQuestion } from '../utils/present';
 import { createRng, sample, shuffled } from '../utils/rng';
 import { ContentService } from './content.service';
 import { ProgressService } from './progress.service';
@@ -61,6 +62,8 @@ export class MockExamService {
           const sub = attempt.questionSubtopics[qid];
           if (!sub) continue;
           const ans = attempt.answers[qid];
+          // Recorded as question progress on submit, so already counted above.
+          if (attempt.format === 2 && hasResponse(ans)) continue;
           const a = (acc[sub] ??= { attempts: 0, correct: 0 });
           a.attempts++;
           if (ans?.correct) a.correct++;
@@ -183,6 +186,7 @@ export class MockExamService {
     const ordered = shuffled(units, rng).flat();
 
     const attempt: MockAttempt = {
+      format: 2,
       id: `mock-${Date.now().toString(36)}`,
       startedAt: Date.now(),
       durationMinutes: EXAM_CONFIG.durationMinutes,
@@ -193,7 +197,11 @@ export class MockExamService {
       boostedSubtopics: boosted,
     };
 
-    this.active.set({ attempt, questions: ordered, cases });
+    this.active.set({
+      attempt,
+      questions: ordered.map((q) => presentQuestion(q, attempt.id)),
+      cases,
+    });
     this.currentIndex.set(0);
     this.progress.setActiveMock(attempt);
     this.startTimer();
@@ -227,7 +235,7 @@ export class MockExamService {
     }
     for (const qid of saved.questionIds) {
       const q = byId.get(qid);
-      if (q) questions.push(q);
+      if (q) questions.push(saved.format === 2 ? presentQuestion(q, saved.id) : q);
     }
     if (questions.length !== saved.questionIds.length) return false;
     this.active.set({ attempt: saved, questions, cases });
@@ -282,6 +290,8 @@ export class MockExamService {
 
     const answers: Record<string, MockAnswer> = {};
     let totalCorrect = 0;
+    let points = 0;
+    let maxPoints = 0;
     const domStats = new Map<string, MockSectionStat>();
     const topStats = new Map<string, MockSectionStat>();
     const subStats = new Map<string, MockSectionStat>();
@@ -289,7 +299,7 @@ export class MockExamService {
     const stat = (map: Map<string, MockSectionStat>, id: string, title: string) => {
       let s = map.get(id);
       if (!s) {
-        s = { id, title, total: 0, correct: 0, wrong: 0, unanswered: 0 };
+        s = { id, title, total: 0, correct: 0, partial: 0, wrong: 0, unanswered: 0, points: 0, maxPoints: 0 };
         map.set(id, s);
       }
       return s;
@@ -297,10 +307,13 @@ export class MockExamService {
 
     for (const q of ex.questions) {
       const r = ex.attempt.answers[q.id] ?? { questionId: q.id };
-      const answered = isAnswered(q, r);
-      const correct = answered && isCorrect(q, r);
-      answers[q.id] = { ...r, correct };
+      const answered = hasResponse(r);
+      const correct = isCorrect(q, r);
+      const { earned, possible } = gradePoints(q, r);
+      answers[q.id] = { ...r, correct, points: earned, maxPoints: possible };
       if (correct) totalCorrect++;
+      points += earned;
+      maxPoints += possible;
 
       const ref = refById.get(q.subtopic);
       const dTitle = ref?.domain.title.en ?? q.domain;
@@ -312,16 +325,17 @@ export class MockExamService {
         stat(subStats, q.subtopic, sTitle),
       ]) {
         s.total++;
+        s.points = (s.points ?? 0) + earned;
+        s.maxPoints = (s.maxPoints ?? 0) + possible;
         if (!answered) s.unanswered++;
         else if (correct) s.correct++;
+        else if (earned > 0) s.partial = (s.partial ?? 0) + 1;
         else s.wrong++;
       }
     }
 
-    const ratio = ex.questions.length > 0 ? totalCorrect / ex.questions.length : 0;
-    const score = Math.round(
-      EXAM_CONFIG.scaleMin + (EXAM_CONFIG.scaleMax - EXAM_CONFIG.scaleMin) * ratio,
-    );
+    const ratio = maxPoints > 0 ? points / maxPoints : 0;
+    const score = Math.max(EXAM_CONFIG.scaleMin, Math.round(EXAM_CONFIG.scaleMax * ratio));
     const domainOrder = (manifest?.domains ?? []).map((d: DomainMeta) => d.id);
     const sortByDomain = (a: MockSectionStat, b: MockSectionStat) =>
       domainOrder.indexOf(a.id) - domainOrder.indexOf(b.id);
@@ -337,6 +351,8 @@ export class MockExamService {
         Math.round((Date.now() - ex.attempt.startedAt) / 1000),
       ),
       totalCorrect,
+      points,
+      maxPoints,
       score,
       passed: score >= EXAM_CONFIG.passingScore,
       byDomain: [...domStats.values()].sort(sortByDomain),
@@ -345,10 +361,27 @@ export class MockExamService {
     };
 
     this.active.set({ ...ex, attempt });
+    this.recordAnswers(attempt);
     this.progress.saveMockAttempt(attempt);
     this.progress.setActiveMock(null);
     this.stopTimer();
     return attempt;
+  }
+
+  /**
+   * Feed the answers into question progress, so mistakes reach spaced review and
+   * the notebook. Partly correct counts as wrong; skipped questions aren't
+   * attempts. Attempts started before format 2 stay out, as their options
+   * weren't shuffled.
+   */
+  private recordAnswers(attempt: MockAttempt): void {
+    if (attempt.format !== 2) return;
+    for (const qid of attempt.questionIds) {
+      const ans = attempt.answers[qid];
+      if (hasResponse(ans)) {
+        this.progress.recordAttempt(qid, attempt.questionSubtopics[qid], ans.correct ?? false);
+      }
+    }
   }
 
   abandon(): void {

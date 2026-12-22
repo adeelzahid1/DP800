@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "An inline TVF" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Multi-statement data modification with transactional guarantees is exactly what procedures are for. Functions can't modify permanent data or control transactions (b, d), and views are stored queries (c)." },
+      "explanation": { "en": "Multi-statement data modification with transactional guarantees is exactly what procedures are for. Functions can't modify permanent data or control transactions ([[b,d]]), and views are stored queries ([[c]])." },
       "example": { "en": "BEGIN TRY BEGIN TRAN; INSERT...; UPDATE...; INSERT...; COMMIT; END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK; THROW; END CATCH" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/stored-procedures-database-engine"]
     },
@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "Twice: before and after" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server DML triggers are statement-level: one firing, inserted holds all affected rows. Per-row firing (b) is other-database behavior and the root of the classic single-row trigger bug. (c) and (d) are invented." },
+      "explanation": { "en": "SQL Server DML triggers are statement-level: one firing, inserted holds all affected rows. Per-row firing ([[b]]) is other-database behavior and the root of the classic single-row trigger bug. ([[c]]) and ([[d]]) are invented." },
       "example": { "en": "That's why 'SELECT @id = Id FROM inserted' silently processes only one arbitrary row of the 10,000." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/dml-triggers"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "Use the OLD and NEW row aliases" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "UPDATE populates both pseudo-tables: deleted = pre-image, inserted = post-image; joining them on the key pairs old/new per row. The base table already shows new values only (b). inserted has one set of columns (c). OLD/NEW aliases are MySQL/Oracle trigger syntax (d)." },
+      "explanation": { "en": "UPDATE populates both pseudo-tables: deleted = pre-image, inserted = post-image; joining them on the key pairs old/new per row. The base table already shows new values only ([[b]]). inserted has one set of columns ([[c]]). OLD/NEW aliases are MySQL/Oracle trigger syntax ([[d]])." },
       "example": { "en": "FROM inserted i JOIN deleted d ON d.OrderId = i.OrderId WHERE i.Total <> d.Total" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/use-the-inserted-and-deleted-tables"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "Marking the view SCHEMABINDING" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "INSTEAD OF triggers intercept the DML aimed at the view and perform the correct underlying writes — the documented route around the one-base-table rule. CHECK OPTION (b) only validates filter membership. Views support INSTEAD OF, not AFTER triggers (c). Schemabinding (d) protects schema, nothing more." },
+      "explanation": { "en": "INSTEAD OF triggers intercept the DML aimed at the view and perform the correct underlying writes — the documented route around the one-base-table rule. CHECK OPTION ([[b]]) only validates filter membership. Views support INSTEAD OF, not AFTER triggers ([[c]]). Schemabinding ([[d]]) protects schema, nothing more." },
       "example": { "en": "CREATE TRIGGER trg ON vOrderCustomer INSTEAD OF UPDATE AS BEGIN UPDATE Orders ... ; UPDATE Customers ... ; END" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-trigger-transact-sql"]
     },
@@ -106,7 +106,7 @@
         { "id": "d", "text": { "en": "TempDB contention" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The first execution's parameter shapes the cached plan; with skewed distributions, a seek plan compiled for a small customer devastates big-customer queries (or vice versa). Deadlocks (b) kill sessions with error 1205, escalation (c) and tempdb (d) have different signatures." },
+      "explanation": { "en": "The first execution's parameter shapes the cached plan; with skewed distributions, a seek plan compiled for a small customer devastates big-customer queries (or vice versa). Deadlocks ([[b]]) kill sessions with error 1205, escalation ([[c]]) and tempdb ([[d]]) have different signatures." },
       "example": { "en": "Fixes: OPTION (RECOMPILE), OPTIMIZE FOR, or SQL Server 2022's Parameter Sensitive Plan optimization (multiple plans per proc)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/parameter-sensitive-plan-optimization"]
     },
@@ -122,7 +122,7 @@
         { "id": "d", "text": { "en": "Procedures bypass auditing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "GRANT EXECUTE on the procedure suffices (same-owner chaining skips table checks) — tables stay un-granted, the procedure is the narrow door. No automatic encryption exists (b). Parameterized procs *help* against injection but apps can still concatenate strings badly (c). Auditing still sees everything (d)." },
+      "explanation": { "en": "GRANT EXECUTE on the procedure suffices (same-owner chaining skips table checks) — tables stay un-granted, the procedure is the narrow door. No automatic encryption exists ([[b]]). Parameterized procs *help* against injection but apps can still concatenate strings badly ([[c]]). Auditing still sees everything ([[d]])." },
       "example": { "en": "GRANT EXECUTE ON SCHEMA::Sales TO AppRole; -- the entire API surface in one grant" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
     },
@@ -154,7 +154,7 @@
         { "id": "d", "text": { "en": "EXEC is forbidden in triggers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Assigning a multi-row set to a scalar grabs one arbitrary row — the rest are silently ignored. The fix is set-based processing (JOIN inserted) or, if a per-row call is unavoidable, an explicit cursor with full awareness of cost. (b)–(d) are false: inserted, variables and EXEC are all legal." },
+      "explanation": { "en": "Assigning a multi-row set to a scalar grabs one arbitrary row — the rest are silently ignored. The fix is set-based processing (JOIN inserted) or, if a per-row call is unavoidable, an explicit cursor with full awareness of cost. ([[b,c,d]]) are false: inserted, variables and EXEC are all legal." },
       "example": { "en": "Set-based fix: INSERT INTO Queue(OrderId) SELECT OrderId FROM inserted;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/dml-triggers"]
     },
@@ -170,7 +170,7 @@
         { "id": "d", "text": { "en": "Setting the database to single-user mode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DDL triggers intercept schema statements; rolling back inside cancels the DROP. AFTER DELETE (b) reacts to row deletions, not table drops. System views can't carry constraints (c). Single-user mode (d) blocks everyone from everything — not targeted protection." },
+      "explanation": { "en": "DDL triggers intercept schema statements; rolling back inside cancels the DROP. AFTER DELETE ([[b]]) reacts to row deletions, not table drops. System views can't carry constraints ([[c]]). Single-user mode ([[d]]) blocks everyone from everything — not targeted protection." },
       "example": { "en": "CREATE TRIGGER t ON DATABASE FOR DROP_TABLE AS BEGIN RAISERROR('Use the pipeline',16,1); ROLLBACK; END" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/ddl-triggers"]
     },
@@ -187,7 +187,7 @@
         { "id": "e", "text": { "en": "Writing to the console" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "The three channels: result sets, OUTPUT parameters, RETURN code. Procedures cannot see or modify the caller's locals except through OUTPUT (d), and PRINT messages go to the client's message stream, not a 'console' return channel usable programmatically (e)." },
+      "explanation": { "en": "The three channels: result sets, OUTPUT parameters, RETURN code. Procedures cannot see or modify the caller's locals except through OUTPUT ([[d]]), and PRINT messages go to the client's message stream, not a 'console' return channel usable programmatically ([[e]])." },
       "example": { "en": "DECLARE @rc INT, @id INT; EXEC @rc = Sales.PlaceOrder @CustomerId=7, @Total=10, @OrderId=@id OUTPUT;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/return-data-from-a-stored-procedure"]
     },
@@ -203,7 +203,7 @@
         { "id": "d", "text": { "en": "It turns off transaction logging" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DONE_IN_PROC messages per statement waste bandwidth and historically break some ORMs/drivers expecting result sets. @@ROWCOUNT still works (b). Writes remain possible (c) and logging is untouchable (d)." },
+      "explanation": { "en": "DONE_IN_PROC messages per statement waste bandwidth and historically break some ORMs/drivers expecting result sets. @@ROWCOUNT still works ([[b]]). Writes remain possible ([[c]]) and logging is untouchable ([[d]])." },
       "example": { "en": "SET NOCOUNT ON; -- first line after BEGIN in virtually every production proc" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-nocount-transact-sql"]
     },
@@ -235,7 +235,7 @@
         { "id": "d", "text": { "en": "Whether the statement was an UPDATE rather than INSERT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "UPDATE(Col) is true when the column appears in the assignment list — even if assigned the same value. To detect real changes, compare inserted vs deleted (b is the trap). Row counts come from @@ROWCOUNT or counting inserted (c). Statement type is known from the trigger's event definition (d)." },
+      "explanation": { "en": "UPDATE(Col) is true when the column appears in the assignment list — even if assigned the same value. To detect real changes, compare inserted vs deleted ([[b]] is the trap). Row counts come from @@ROWCOUNT or counting inserted ([[c]]). Statement type is known from the trigger's event definition ([[d]])." },
       "example": { "en": "IF UPDATE(Total) ... -- ran even for SET Total = Total; add i.Total <> d.Total for true changes" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/update-trigger-functions-transact-sql"]
     },
@@ -251,7 +251,7 @@
         { "id": "d", "text": { "en": "Temporal tables require application changes for every write" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The trade-off triangle: temporal = automatic + queryable history (preferred for 'row history'); OUTPUT = explicit per-statement capture (misses writers that don't use it, so b is wrong); triggers = automatic but procedural cost. (c) and (d) are both false — temporal needs zero app changes." },
+      "explanation": { "en": "The trade-off triangle: temporal = automatic + queryable history (preferred for 'row history'); OUTPUT = explicit per-statement capture (misses writers that don't use it, so [[b]] is wrong); triggers = automatic but procedural cost. ([[c]]) and ([[d]]) are both false — temporal needs zero app changes." },
       "example": { "en": "Modern default: temporal for history; triggers when custom logic must run in-transaction." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"]
     },
@@ -267,7 +267,7 @@
         { "id": "d", "text": { "en": "Disables parallelism for the statement" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Statement-level RECOMPILE gives a value-optimal plan each run (and enables aggressive constant-folding of parameters) at CPU cost per execution. Whole-proc recompilation is WITH RECOMPILE (b). Cache clearing is DBCC FREEPROCCACHE (c — never casually). Parallelism is MAXDOP (d)." },
+      "explanation": { "en": "Statement-level RECOMPILE gives a value-optimal plan each run (and enables aggressive constant-folding of parameters) at CPU cost per execution. Whole-proc recompilation is WITH RECOMPILE ([[b]]). Cache clearing is DBCC FREEPROCCACHE ([[c]] — never casually). Parallelism is MAXDOP ([[d]])." },
       "example": { "en": "Great for 'kitchen-sink' optional-filter queries: WHERE (@from IS NULL OR Date >= @from) ... OPTION (RECOMPILE)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-query"]
     },
@@ -298,7 +298,7 @@
         { "id": "d", "text": { "en": "EXEC dbo.MyProc @p = 1 INTO @rc;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "EXEC @var = proc captures RETURN's integer. Procedures can't be invoked like functions in SELECT (b). CALL is ODBC/other dialects (c), and INTO isn't EXEC syntax (d)." },
+      "explanation": { "en": "EXEC @var = proc captures RETURN's integer. Procedures can't be invoked like functions in SELECT ([[b]]). CALL is ODBC/other dialects ([[c]]), and INTO isn't EXEC syntax ([[d]])." },
       "example": { "en": "Convention: RETURN 0 for success, non-zero codes for business failures." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql"]
     },
@@ -314,7 +314,7 @@
         { "id": "d", "text": { "en": "UPDATE inserted SET NeedsEmbedding = 1;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Set-based queueing handles any row count and keeps the trigger fast — the documented embedding-maintenance pattern (trigger marks/queues; an async process generates embeddings). (b) breaks on multi-row DML. Calling external REST synchronously in a trigger (c) couples write latency to an external service — explicitly discouraged. inserted is read-only (d)." },
+      "explanation": { "en": "Set-based queueing handles any row count and keeps the trigger fast — the documented embedding-maintenance pattern (trigger marks/queues; an async process generates embeddings). ([[b]]) breaks on multi-row DML. Calling external REST synchronously in a trigger ([[c]]) couples write latency to an external service — explicitly discouraged. inserted is read-only ([[d]])." },
       "example": { "en": "This trigger+queue pattern is one of the official 'embedding maintenance methods' in Domain 3." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/dml-triggers"]
     },
@@ -330,7 +330,7 @@
         { "id": "d", "text": { "en": "The nesting depth limit" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Only First and Last are assignable per event; middle triggers run in undefined order (b overstates). Triggers never parallelize within a statement (c), and the 32-level nesting limit is fixed (d)." },
+      "explanation": { "en": "Only First and Last are assignable per event; middle triggers run in undefined order ([[b]] overstates). Triggers never parallelize within a statement ([[c]]), and the 32-level nesting limit is fixed ([[d]])." },
       "example": { "en": "EXEC sp_settriggerorder @triggername='trg_Audit', @order='Last', @stmttype='UPDATE';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-settriggerorder-transact-sql"]
     },
@@ -375,7 +375,7 @@
         { "id": "d", "text": { "en": "The transaction can still be committed normally" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "XACT_STATE(): 1 = active and committable, 0 = none, -1 = active but uncommittable (doomed) — only ROLLBACK is allowed. The three values map precisely; -1 means 'must roll back', making (b)-(d) wrong." },
+      "explanation": { "en": "XACT_STATE(): 1 = active and committable, 0 = none, -1 = active but uncommittable (doomed) — only ROLLBACK is allowed. The three values map precisely; -1 means 'must roll back', making ([[b,c,d]]) wrong." },
       "example": { "en": "IF XACT_STATE() = -1 ROLLBACK; ELSE IF XACT_STATE() = 1 COMMIT; -- careful CATCH pattern" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/xact-state-transact-sql"]
     },
@@ -391,7 +391,7 @@
         { "id": "d", "text": { "en": "It encrypts the procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "One statement covers create-new and update-existing paths — no IF EXISTS boilerplate, no dropped permissions. Execution speed (b), compilation (c) and encryption (d) are unrelated." },
+      "explanation": { "en": "One statement covers create-new and update-existing paths — no IF EXISTS boilerplate, no dropped permissions. Execution speed ([[b]]), compilation ([[c]]) and encryption ([[d]]) are unrelated." },
       "example": { "en": "Available since SQL Server 2016 SP1 — standard in SQL Database Projects pre/post scripts too." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql"]
     },
@@ -407,7 +407,7 @@
         { "id": "d", "text": { "en": "It would fire the trigger recursively" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A trigger runs inside the DML transaction: a 2-second model endpoint call makes every INSERT 2 seconds slower and an endpoint outage blocks writes. Queue-and-process-async is the pattern. Triggers can EXEC procs (b), REST calls are supported via the system proc (c), and recursion isn't the issue (d)." },
+      "explanation": { "en": "A trigger runs inside the DML transaction: a 2-second model endpoint call makes every INSERT 2 seconds slower and an endpoint outage blocks writes. Queue-and-process-async is the pattern. Triggers can EXEC procs ([[b]]), REST calls are supported via the system proc ([[c]]), and recursion isn't the issue ([[d]])." },
       "example": { "en": "Trigger writes to EmbedQueue; an Azure Function / background job drains it and calls the model." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -423,7 +423,7 @@
         { "id": "d", "text": { "en": "THROW is deprecated" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Parameterless THROW re-raises exactly what was caught — the recommended CATCH pattern. RAISERROR composes new messages (with formatting/severity control) but loses the original error number/state unless you rebuild them. They differ meaningfully (c), and it's RAISERROR that Microsoft steers away from for new code (d reversed)." },
+      "explanation": { "en": "Parameterless THROW re-raises exactly what was caught — the recommended CATCH pattern. RAISERROR composes new messages (with formatting/severity control) but loses the original error number/state unless you rebuild them. They differ meaningfully ([[c]]), and it's RAISERROR that Microsoft steers away from for new code ([[d]] reversed)." },
       "example": { "en": "BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK; THROW; END CATCH" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -439,7 +439,7 @@
         { "id": "d", "text": { "en": "Delete the master database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The DAC bypasses logon triggers, letting an admin DISABLE TRIGGER ... ON ALL SERVER. No timeout rescues you (c), and (b)/(d) are catastrophic non-answers. This risk is why logon triggers demand careful testing." },
+      "explanation": { "en": "The DAC bypasses logon triggers, letting an admin DISABLE TRIGGER ... ON ALL SERVER. No timeout rescues you ([[c]]), and ([[b]])/([[d]]) are catastrophic non-answers. This risk is why logon triggers demand careful testing." },
       "example": { "en": "sqlcmd -S admin:MyServer -E then DISABLE TRIGGER trg_Logon ON ALL SERVER;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/logon-triggers"]
     },
@@ -477,7 +477,7 @@
         { "id": "d", "text": { "en": "GRANT IMPERSONATE TO PUBLIC" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "EXECUTE AS OWNER (or 'user_name'/SELF/CALLER) sets the module's execution context — the sanctioned way to let low-privilege callers perform specific privileged actions inside a controlled procedure. (b)/(c) don't exist, and impersonation grants to PUBLIC (d) is a security hole, not a pattern." },
+      "explanation": { "en": "EXECUTE AS OWNER (or 'user_name'/SELF/CALLER) sets the module's execution context — the sanctioned way to let low-privilege callers perform specific privileged actions inside a controlled procedure. ([[b]])/([[c]]) don't exist, and impersonation grants to PUBLIC ([[d]]) is a security hole, not a pattern." },
       "example": { "en": "CREATE PROCEDURE dbo.PurgeOld WITH EXECUTE AS OWNER AS DELETE FROM Audit WHERE ...;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
     },
@@ -509,7 +509,7 @@
         { "id": "d", "text": { "en": "BULK INSERT corrupted the triggers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "BULK INSERT/BCP default to NOT executing triggers (performance); the FIRE_TRIGGERS option opts in. Insert triggers obviously exist (b), there's no BULK trigger type (c), and nothing corrupts (d)." },
+      "explanation": { "en": "BULK INSERT/BCP default to NOT executing triggers (performance); the FIRE_TRIGGERS option opts in. Insert triggers obviously exist ([[b]]), there's no BULK trigger type ([[c]]), and nothing corrupts ([[d]])." },
       "example": { "en": "BULK INSERT dbo.T FROM 'file.csv' WITH (FIRE_TRIGGERS, FORMAT='CSV');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/bulk-insert-transact-sql"]
     },
@@ -541,7 +541,7 @@
         { "id": "d", "text": { "en": "Avoid declaring any types" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TVPs (CREATE TYPE ... AS TABLE; parameter declared READONLY) carry rowsets into procedures — the clean alternative to CSV strings or many round trips. They are inputs, not outputs (b), immutable inside (c — READONLY is mandatory), and require the table type to exist (d)." },
+      "explanation": { "en": "TVPs (CREATE TYPE ... AS TABLE; parameter declared READONLY) carry rowsets into procedures — the clean alternative to CSV strings or many round trips. They are inputs, not outputs ([[b]]), immutable inside ([[c]] — READONLY is mandatory), and require the table type to exist ([[d]])." },
       "example": { "en": "CREATE TYPE dbo.OrderLineTvp AS TABLE (Sku VARCHAR(20), Qty INT); CREATE PROC ... @Lines dbo.OrderLineTvp READONLY ..." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/use-table-valued-parameters-database-engine"]
     },
@@ -557,7 +557,7 @@
         { "id": "d", "text": { "en": "The trigger fires exactly twice always" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Direct recursion requires the database option RECURSIVE_TRIGGERS ON; off (default) suppresses self-re-firing. Even when on, the 32-level nesting cap prevents infinity (b). The inner update itself succeeds (c), and 'exactly twice' (d) describes nothing." },
+      "explanation": { "en": "Direct recursion requires the database option RECURSIVE_TRIGGERS ON; off (default) suppresses self-re-firing. Even when on, the 32-level nesting cap prevents infinity ([[b]]). The inner update itself succeeds ([[c]]), and 'exactly twice' ([[d]]) describes nothing." },
       "example": { "en": "Indirect recursion (T1's trigger updates T2 whose trigger updates T1) is instead governed by the 'nested triggers' server option." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/create-nested-triggers"]
     },
@@ -602,7 +602,7 @@
         { "id": "d", "text": { "en": "It requires sysadmin" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'An INSERT EXEC statement cannot be nested' is the notorious runtime error in layered reporting procs. Temp tables and table variables both work as targets (b), any row count flows (c), and ordinary permissions suffice (d)." },
+      "explanation": { "en": "'An INSERT EXEC statement cannot be nested' is the notorious runtime error in layered reporting procs. Temp tables and table variables both work as targets ([[b]]), any row count flows ([[c]]), and ordinary permissions suffice ([[d]])." },
       "example": { "en": "INSERT INTO #r EXEC dbo.GetReport @year = 2026; SELECT * FROM #r WHERE ..." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql"]
     },
@@ -618,7 +618,7 @@
         { "id": "d", "text": { "en": "Triggers disable Query Store" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The app sees 'INSERT took 900 ms' with no hint that 850 ms was trigger logic. Tools DO show trigger activity if you look (plans include trigger branches; Query Store tracks them) — so (b) and (d) overstate; (c) is fantasy. The lesson: triggers hide cost from the caller's mental model, not from the engine." },
+      "explanation": { "en": "The app sees 'INSERT took 900 ms' with no hint that 850 ms was trigger logic. Tools DO show trigger activity if you look (plans include trigger branches; Query Store tracks them) — so ([[b]]) and ([[d]]) overstate; ([[c]]) is fantasy. The lesson: triggers hide cost from the caller's mental model, not from the engine." },
       "example": { "en": "Check sys.dm_exec_trigger_stats for cumulative trigger cost." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-trigger-stats-transact-sql"]
     },
@@ -634,7 +634,7 @@
         { "id": "d", "text": { "en": "DELETE TRIGGER trg_Audit;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DML triggers are schema-scoped objects: DROP TRIGGER schema.name (no ON clause — that's for DDL/server triggers). ALTER TABLE doesn't drop triggers (c), DELETE operates on rows (d)." },
+      "explanation": { "en": "DML triggers are schema-scoped objects: DROP TRIGGER schema.name (no ON clause — that's for DDL/server triggers). ALTER TABLE doesn't drop triggers ([[c]]), DELETE operates on rows ([[d]])." },
       "example": { "en": "DDL trigger removal differs: DROP TRIGGER trg_BlockDrops ON DATABASE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-trigger-transact-sql"]
     },
@@ -650,7 +650,7 @@
         { "id": "d", "text": { "en": "Run the loop in parallel sessions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Row-by-row (RBAR) processing wastes the optimizer entirely; one set statement is routinely 10–1000× faster. Indexes (b) merely make each slow iteration slightly faster. Cursors (c) are the same anti-pattern explicitly. Parallel sessions (d) add contention and complexity for a problem the engine solves natively." },
+      "explanation": { "en": "Row-by-row (RBAR) processing wastes the optimizer entirely; one set statement is routinely 10–1000× faster. Indexes ([[b]]) merely make each slow iteration slightly faster. Cursors ([[c]]) are the same anti-pattern explicitly. Parallel sessions ([[d]]) add contention and complexity for a problem the engine solves natively." },
       "example": { "en": "WHILE + fetch + UPDATE one row → single UPDATE o SET ... FROM Orders o JOIN ... WHERE ..." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/stored-procedures-database-engine"]
     },
@@ -682,7 +682,7 @@
         { "id": "d", "text": { "en": "Dynamic SQL cannot reference table names" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Identifiers can't be parameterized, so whitelist-validate and QUOTENAME them; everything that CAN be a parameter goes through sp_executesql — the two-layer defense against SQL injection. Raw concatenation (b, c) is the injection vulnerability itself. (d) is false; identifiers just need this discipline." },
+      "explanation": { "en": "Identifiers can't be parameterized, so whitelist-validate and QUOTENAME them; everything that CAN be a parameter goes through sp_executesql — the two-layer defense against SQL injection. Raw concatenation ([[b,c]]) is the injection vulnerability itself. ([[d]]) is false; identifiers just need this discipline." },
       "example": { "en": "SET @sql = N'SELECT * FROM ' + QUOTENAME(@schema) + N'.' + QUOTENAME(@table) + N' WHERE Id = @id'; EXEC sp_executesql @sql, N'@id INT', @id;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql"]
     },
@@ -698,7 +698,7 @@
         { "id": "d", "text": { "en": "The DMV data is corrupt" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A huge max/avg divergence with high execution counts is the fingerprint of intermittent pathology — sniffing on outlier parameters, periodic blocking, or skewed keys. 'Always slow' (b) would raise the average itself. The cached_time proves caching works (c). DMVs aren't corrupt (d); they're telling the story." },
+      "explanation": { "en": "A huge max/avg divergence with high execution counts is the fingerprint of intermittent pathology — sniffing on outlier parameters, periodic blocking, or skewed keys. 'Always slow' ([[b]]) would raise the average itself. The cached_time proves caching works ([[c]]). DMVs aren't corrupt ([[d]]); they're telling the story." },
       "example": { "en": "Next step: Query Store → find the regressed plan/variants for that query_id, check PSP eligibility." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-procedure-stats-transact-sql"]
     },
@@ -746,7 +746,7 @@
         { "id": "d", "text": { "en": "It disables TRY/CATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "XACT_ABORT ON makes statement-terminating errors doom and roll back the transaction — closing the gap where some errors (like lock timeouts) would otherwise leave a half-done transaction open. It never suppresses (b), isn't about syntax errors (c — those fail at compile), and TRY/CATCH still catches (d), with XACT_STATE() = -1." },
+      "explanation": { "en": "XACT_ABORT ON makes statement-terminating errors doom and roll back the transaction — closing the gap where some errors (like lock timeouts) would otherwise leave a half-done transaction open. It never suppresses ([[b]]), isn't about syntax errors ([[c]] — those fail at compile), and TRY/CATCH still catches ([[d]]), with XACT_STATE() = -1." },
       "example": { "en": "Best practice for transactional procs: SET NOCOUNT ON; SET XACT_ABORT ON;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"]
     },
@@ -778,7 +778,7 @@
         { "id": "d", "text": { "en": "sys.trigger_events only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.triggers lists DML/DDL triggers with is_disabled, is_instead_of_trigger, etc. INFORMATION_SCHEMA has no TRIGGERS view in SQL Server (c — unlike MySQL). sys.trigger_events (d) maps triggers to events but lacks status. Schedulers (b) are CPU internals." },
+      "explanation": { "en": "sys.triggers lists DML/DDL triggers with is_disabled, is_instead_of_trigger, etc. INFORMATION_SCHEMA has no TRIGGERS view in SQL Server ([[c]] — unlike MySQL). sys.trigger_events ([[d]]) maps triggers to events but lacks status. Schedulers ([[b]]) are CPU internals." },
       "example": { "en": "SELECT name, is_disabled, is_instead_of_trigger FROM sys.triggers WHERE parent_id = OBJECT_ID('Sales.Orders');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-triggers-transact-sql"]
     },
@@ -794,7 +794,7 @@
         { "id": "d", "text": { "en": "Using a permanent staging table per session" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Table variables don't trigger stats-based recompiles (they historically carry minimal statistics — improved by deferred compilation in 2019+ but still coarser), while #temp tables have real statistics that cause recompilations when data changes significantly. (b) reverses the trade. Global temps (c) add sharing hazards; permanent per-session staging (d) adds cleanup/concurrency complexity." },
+      "explanation": { "en": "Table variables don't trigger stats-based recompiles (they historically carry minimal statistics — improved by deferred compilation in 2019+ but still coarser), while #temp tables have real statistics that cause recompilations when data changes significantly. ([[b]]) reverses the trade. Global temps ([[c]]) add sharing hazards; permanent per-session staging ([[d]]) adds cleanup/concurrency complexity." },
       "example": { "en": "Rule of thumb: big rowsets + complex joins → #temp (stats matter); small control sets → @table." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"]
     },
@@ -810,7 +810,7 @@
         { "id": "d", "text": { "en": "Logging schema changes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Non-updatable view shapes (UNION ALL, aggregates, DISTINCT…) accept DML only through INSTEAD OF triggers that route rows manually. Auditing (b) suits AFTER triggers/temporal, ranges (c) are CHECK constraints, schema logging (d) is DDL triggers." },
+      "explanation": { "en": "Non-updatable view shapes (UNION ALL, aggregates, DISTINCT…) accept DML only through INSTEAD OF triggers that route rows manually. Auditing ([[b]]) suits AFTER triggers/temporal, ranges ([[c]]) are CHECK constraints, schema logging ([[d]]) is DDL triggers." },
       "example": { "en": "The trigger decides: new row's PartitionKey < 100 → insert into TableA, else TableB." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-trigger-transact-sql"]
     },
@@ -826,7 +826,7 @@
         { "id": "d", "text": { "en": "GRANT RUN ON SCHEMA Sales TO Reporting;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Schema-scoped grants (SCHEMA::name) cover all current AND future procedures in it. Sales.* (b) is MySQL wildcard syntax. GRANT ALL (c) is deprecated, over-broad and doesn't target the schema. RUN (d) isn't a permission." },
+      "explanation": { "en": "Schema-scoped grants (SCHEMA::name) cover all current AND future procedures in it. Sales.* ([[b]]) is MySQL wildcard syntax. GRANT ALL ([[c]]) is deprecated, over-broad and doesn't target the schema. RUN ([[d]]) isn't a permission." },
       "example": { "en": "Schema-level grants are the maintainable pattern — no per-proc grant scripts after each deployment." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/grant-schema-permissions-transact-sql"]
     },

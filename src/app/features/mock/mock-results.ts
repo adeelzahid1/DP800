@@ -13,7 +13,8 @@ import { MockAttempt } from '../../core/models/progress.models';
 import { ContentService } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ProgressService } from '../../core/services/progress.service';
-import { Response } from '../../core/utils/grade';
+import { Response, hasResponse } from '../../core/utils/grade';
+import { explanationOf, presentQuestion } from '../../core/utils/present';
 import { BarChart, BarDatum } from '../../shared/bar-chart';
 import { CodeBlock } from '../../shared/code-block';
 import { RichText } from '../../shared/rich-text';
@@ -40,6 +41,7 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
           <p class="estimate-note">{{ locale.t('mock.estimateNote').replace('{n}', '' + cfg.passingScore) }}</p>
           <p class="meta">
             {{ locale.t('results.correct') }}: {{ a.totalCorrect }}/{{ a.questionIds.length }}
+            @if (a.maxPoints) { · {{ locale.t('results.points') }}: {{ a.points }}/{{ a.maxPoints }} }
             · {{ locale.t('mock.time') }}: {{ minutesOf(a.timeUsedSec) }}
             @if (a.autoSubmitted) { · {{ locale.t('results.autoSubmitted') }} }
             @if (a.weakFocused) { · {{ locale.t('mock.focused') }} }
@@ -52,28 +54,32 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
         <h2>{{ locale.t('results.byDomain') }}</h2>
         <app-bar-chart [data]="domainChart()" [caption]="locale.t('results.byDomain')" />
         <h2 class="mt">{{ locale.t('results.byTopic') }}</h2>
-        <table class="breakdown">
-          <thead>
-            <tr>
-              <th scope="col">{{ locale.t('results.section') }}</th>
-              <th scope="col">{{ locale.t('results.total') }}</th>
-              <th scope="col">{{ locale.t('results.correct') }}</th>
-              <th scope="col">{{ locale.t('results.wrong') }}</th>
-              <th scope="col">{{ locale.t('results.unanswered') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of a.byTopic ?? []; track s.id) {
+        <div class="table-scroll">
+          <table class="breakdown">
+            <thead>
               <tr>
-                <td>{{ s.title }}</td>
-                <td>{{ s.total }}</td>
-                <td class="ok-text">{{ s.correct }}</td>
-                <td class="err-text">{{ s.wrong }}</td>
-                <td>{{ s.unanswered }}</td>
+                <th scope="col">{{ locale.t('results.section') }}</th>
+                <th scope="col">{{ locale.t('results.total') }}</th>
+                <th scope="col">{{ locale.t('results.correct') }}</th>
+                <th scope="col">{{ locale.t('results.partial') }}</th>
+                <th scope="col">{{ locale.t('results.wrong') }}</th>
+                <th scope="col">{{ locale.t('results.unanswered') }}</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (s of a.byTopic ?? []; track s.id) {
+                <tr>
+                  <td>{{ s.title }}</td>
+                  <td>{{ s.total }}</td>
+                  <td class="ok-text">{{ s.correct }}</td>
+                  <td>{{ s.partial ?? 0 }}</td>
+                  <td class="err-text">{{ s.wrong }}</td>
+                  <td>{{ s.unanswered }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card">
@@ -106,6 +112,10 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
                   <span class="chip chip-ok">{{ locale.t('q.correct') }}</span>
                 } @else if (isUnanswered(a, q.id)) {
                   <span class="chip chip-outline">{{ locale.t('results.unanswered') }}</span>
+                } @else if (a.answers[q.id].points) {
+                  <span class="chip chip-outline">
+                    {{ locale.t('results.partial') }} · {{ a.answers[q.id].points }}/{{ a.answers[q.id].maxPoints }}
+                  </span>
                 } @else {
                   <span class="chip chip-weak">{{ locale.t('q.incorrect') }}</span>
                 }
@@ -133,7 +143,7 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
 
               <div class="rq-explain">
                 <h4>{{ locale.t('q.explanation') }}</h4>
-                <app-rich-text [text]="q.explanation" />
+                <app-rich-text [text]="explanation(q)" />
                 @if (q.example) {
                   <h4>{{ locale.t('q.example') }}</h4>
                   <app-rich-text [text]="q.example" />
@@ -164,6 +174,7 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
     .estimate-note { color: var(--text-dim); font-size: 0.82rem; margin: 4px 0; }
     .meta { font-size: 0.9rem; margin: 2px 0 0; }
     .mt { margin-top: 20px; }
+    .table-scroll { overflow-x: auto; }
     .breakdown { width: 100%; border-collapse: collapse; }
     .breakdown th, .breakdown td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
     .ok-text { color: var(--ok); font-weight: 600; }
@@ -201,6 +212,7 @@ export class MockResults {
   private readonly questionsById = signal<Map<string, Question>>(new Map());
   private readonly casesById = signal<Map<string, CaseStudy>>(new Map());
   protected readonly questionsLoaded = signal(false);
+  protected readonly explanation = explanationOf;
 
   constructor() {
     effect(() => {
@@ -219,7 +231,11 @@ export class MockResults {
         const cmap = new Map<string, CaseStudy>();
         for (const bank of banks) {
           if (!bank) continue;
-          for (const q of bank.questions) qmap.set(q.id, q);
+          for (const q of bank.questions) {
+            if (!(q.id in a.questionSubtopics)) continue;
+            // Same option order as during the exam.
+            qmap.set(q.id, a.format === 2 ? presentQuestion(q, a.id) : q);
+          }
           for (const c of bank.cases ?? []) cmap.set(c.id, c);
         }
         this.questionsById.set(qmap);
@@ -232,12 +248,13 @@ export class MockResults {
   protected readonly domainChart = computed<BarDatum[]>(() => {
     const a = this.attempt();
     if (!a) return [];
-    return (a.byDomain ?? []).map((s) => ({
-      label: s.title,
-      value: s.total > 0 ? s.correct / s.total : 0,
-      detail: `${s.correct}/${s.total}`,
-      tone: s.total > 0 && s.correct / s.total >= 0.7 ? 'ok' : 'err',
-    }));
+    return (a.byDomain ?? []).map((s) => {
+      // By points where the attempt has them, like the score itself.
+      const got = s.maxPoints ? (s.points ?? 0) : s.correct;
+      const of = s.maxPoints || s.total;
+      const value = of > 0 ? got / of : 0;
+      return { label: s.title, value, detail: `${got}/${of}`, tone: value >= 0.7 ? 'ok' : 'err' };
+    });
   });
 
   protected readonly reviewQuestions = computed<Question[]>(() => {
@@ -277,8 +294,7 @@ export class MockResults {
   }
 
   protected isUnanswered(a: MockAttempt, qid: string): boolean {
-    const ans = a.answers[qid];
-    return !ans || (!ans.answer?.length && !Object.keys(ans.answerMap ?? {}).length);
+    return !hasResponse(a.answers[qid]);
   }
 
   protected indexOf(a: MockAttempt, qid: string): number {

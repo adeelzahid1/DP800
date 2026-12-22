@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { Question } from '../../../core/models/content.models';
 import { LocaleService } from '../../../core/services/locale.service';
 import { Response } from '../../../core/utils/grade';
+import { optionLetter } from '../../../core/utils/present';
 import { RichText } from '../../../shared/rich-text';
 import { CodeBlock } from '../../../shared/code-block';
 import { DdMatch } from './dd-match';
@@ -159,7 +160,7 @@ import { DdOrder } from './dd-order';
           [value]="value().answer ?? defaultOrder()"
           [disabled]="disabled()"
           [showCorrect]="showCorrect()"
-          [answerOrder]="showCorrect() ? (q().answer ?? []) : []"
+          [answerOrder]="showCorrect() && value().answer?.length ? (q().answer ?? []) : []"
           (valueChange)="emitOrder($event)"
         />
         @if (showCorrect()) {
@@ -248,9 +249,7 @@ export class QuestionInput {
 
   protected readonly defaultOrder = computed(() => (this.q().items ?? []).map((i) => i.id));
 
-  protected letter(i: number): string {
-    return String.fromCharCode(65 + i);
-  }
+  protected readonly letter = optionLetter;
 
   protected isSelected(id: string): boolean {
     return (this.value().answer ?? []).includes(id);

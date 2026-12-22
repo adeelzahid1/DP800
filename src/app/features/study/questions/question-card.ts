@@ -19,6 +19,8 @@ import { QuestionProgress } from '../../../core/models/progress.models';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ProgressService } from '../../../core/services/progress.service';
 import { Response, isAnswered, isCorrect } from '../../../core/utils/grade';
+import { explanationOf, presentQuestion } from '../../../core/utils/present';
+import { newId } from '../../../core/utils/rng';
 import { dayNumber } from '../../../core/utils/srs';
 import { CodeBlock } from '../../../shared/code-block';
 import { RichText } from '../../../shared/rich-text';
@@ -92,7 +94,7 @@ import { QuestionInput } from './question-input';
 
     <app-question-input
       #qinput
-      [q]="q()"
+      [q]="shown()"
       [value]="response()"
       [disabled]="submitted()"
       [showCorrect]="revealed()"
@@ -177,7 +179,7 @@ import { QuestionInput } from './question-input';
     @if (revealed()) {
       <section class="explain">
         <h4>{{ locale.t('q.explanation') }}</h4>
-        <app-rich-text [text]="q().explanation" />
+        <app-rich-text [text]="explanation()" />
         @if (q().sources.length > 0) {
           <p class="sources">
             {{ locale.t('q.sources') }}:
@@ -288,6 +290,12 @@ export class QuestionCard {
   });
   protected readonly editingNote = signal(false);
 
+  /** Changes on every retry, so the right answer can't be remembered by its position. */
+  private readonly orderSeed = signal(newId('order'));
+  /** The question with its options in the order shown. */
+  protected readonly shown = computed(() => presentQuestion(this.q(), this.orderSeed()));
+  protected readonly explanation = computed(() => explanationOf(this.shown()));
+
   protected readonly response = signal<Response>({});
   protected readonly submitted = signal(false);
   protected readonly lastResult = signal(false);
@@ -304,11 +312,12 @@ export class QuestionCard {
   protected readonly showAnswerEff = computed(
     () => this.showAnswerLocal() ?? this.globalShowAnswer(),
   );
-  protected readonly showExampleEff = computed(
-    () => this.showExampleLocal() ?? this.globalShowExample(),
-  );
   /** Answer/explanation revealed: by toggle or after submitting. */
   protected readonly revealed = computed(() => this.showAnswerEff() || this.submitted());
+  /** Examples often give the answer away, so by default they wait until it is revealed. */
+  protected readonly showExampleEff = computed(
+    () => this.showExampleLocal() ?? (this.globalShowExample() && this.revealed()),
+  );
 
   protected readonly canSubmit = computed(() => isAnswered(this.q(), this.response()));
 
@@ -359,12 +368,11 @@ export class QuestionCard {
     this.submitted.set(false);
     this.response.set({});
     this.guessed.set(false);
+    this.orderSeed.set(newId('order'));
   }
 
   protected resetQuestion(): void {
-    this.submitted.set(false);
-    this.response.set({});
-    this.guessed.set(false);
+    this.retry();
     this.progress.resetQuestion(this.q().id);
   }
 

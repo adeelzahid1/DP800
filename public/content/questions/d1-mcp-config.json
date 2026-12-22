@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "It encrypts chat transcripts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MCP is a uniform tool/resource interface between AI hosts and external systems — one protocol instead of bespoke per-integration plugins. It has nothing to do with weights (b), doesn't replace SQL (c — it often CALLS SQL), and isn't an encryption layer (d)." },
+      "explanation": { "en": "MCP is a uniform tool/resource interface between AI hosts and external systems — one protocol instead of bespoke per-integration plugins. It has nothing to do with weights ([[b]]), doesn't replace SQL ([[c]] — it often CALLS SQL), and isn't an encryption layer ([[d]])." },
       "example": { "en": "One SQL MCP Server endpoint can serve any MCP-compatible client: VS Code, other agents, custom apps." },
       "sources": ["https://modelcontextprotocol.io/introduction", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
     },
@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "GitHub's cloud" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The model only REQUESTS tool calls; the server executes them with whatever connection it was given — which is why server credential scope is the central security decision. Models have no direct database access (b), the host brokers but doesn't execute DB work (c), and GitHub's cloud isn't in the data path for a local stdio server (d)." },
+      "explanation": { "en": "The model only REQUESTS tool calls; the server executes them with whatever connection it was given — which is why server credential scope is the central security decision. Models have no direct database access ([[b]]), the host brokers but doesn't execute DB work ([[c]]), and GitHub's cloud isn't in the data path for a local stdio server ([[d]])." },
       "example": { "en": "Server connection string = the agent's effective permission boundary." },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "package.json dependencies" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Workspace MCP configuration ships with the repo: VS Code's Copilot harness reads a workspace-root .mcp.json (top-level key mcpServers), and the editor-format .vscode/mcp.json (key servers) is read by the Local harness, which is deprecated and scheduled for removal in February 2027. Personal servers go in the user-level ~/.copilot/mcp-config.json. Windows INI files (b) and database configuration (c) play no role; package.json (d) manages npm dependencies, not MCP registration." },
+      "explanation": { "en": "Workspace MCP configuration ships with the repo: VS Code's Copilot harness reads a workspace-root .mcp.json (top-level key mcpServers), and the editor-format .vscode/mcp.json (key servers) is read by the Local harness, which is deprecated and scheduled for removal in February 2027. Personal servers go in the user-level ~/.copilot/mcp-config.json. Windows INI files ([[b]]) and database configuration ([[c]]) play no role; package.json ([[d]]) manages npm dependencies, not MCP registration." },
       "example": { "en": "A committed workspace MCP config = team-consistent tooling, reviewable like all other config." },
       "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "All modes equally" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tool invocation is an agent-mode capability — the model plans and calls tools iteratively. Ask mode answers from context without tool execution (b), completions are keystroke-level (c), and the modes decidedly differ (d)." },
+      "explanation": { "en": "Tool invocation is an agent-mode capability — the model plans and calls tools iteratively. Ask mode answers from context without tool execution ([[b]]), completions are keystroke-level ([[c]]), and the modes decidedly differ ([[d]])." },
       "example": { "en": "In agent mode, the MSSQL extension's tools (connect, list_tables, run_query…) and MCP server tools become callable — each call needs your approval." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/agent-mode", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "None — it only serves documentation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL MCP Server exposes seven DML tools over the entities configured in dab-config.json; every call respects the role's permissions (RBAC), and each tool can be switched off under runtime.mcp.dml-tools (e.g. delete-record: false). It's built for data, not schema — no DDL tools (b) — and it intentionally doesn't do NL2SQL, so there's no free-form SQL tool (c); it's an active tool server, not documentation (d)." },
+      "explanation": { "en": "SQL MCP Server exposes seven DML tools over the entities configured in dab-config.json; every call respects the role's permissions (RBAC), and each tool can be switched off under runtime.mcp.dml-tools (e.g. delete-record: false). It's built for data, not schema — no DDL tools ([[b]]) — and it intentionally doesn't do NL2SQL, so there's no free-form SQL tool ([[c]]); it's an active tool server, not documentation ([[d]])." },
       "example": { "en": "A role with only read permission on an entity sees just read_records for it (plus describe_entities); create, update and delete aren't available to that role." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/data-manipulation-language-tools", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
     },
@@ -93,7 +93,7 @@
         { "id": "d", "text": { "en": "The chat font size" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Two independent fences: what the server CAN do (credentials, readonly mode) and what the model may do WITHOUT a human (approval policy). Cosmetic settings (c, d) are filler." },
+      "explanation": { "en": "Two independent fences: what the server CAN do (credentials, readonly mode) and what the model may do WITHOUT a human (approval policy). Cosmetic settings ([[c,d]]) are filler." },
       "example": { "en": "A read-only role or login + manual approval for any write tool = sane default posture." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview", "https://code.visualstudio.com/docs/agents/run/approvals"]
     },
@@ -124,7 +124,7 @@
         { "id": "d", "text": { "en": "A network failure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tool RESULTS are untrusted input to the model; embedded instructions can redirect it — the private data + untrusted content + exfiltration-channel triad. Not SQL injection (b — no query manipulation), certainly not intended (c), and no failure occurred (d) — that's the problem." },
+      "explanation": { "en": "Tool RESULTS are untrusted input to the model; embedded instructions can redirect it — the private data + untrusted content + exfiltration-channel triad. Not SQL injection ([[b]] — no query manipulation), certainly not intended ([[c]]), and no failure occurred ([[d]]) — that's the problem." },
       "example": { "en": "Disable web/exfiltration-capable tools in sessions that read untrusted data." },
       "sources": ["https://code.visualstudio.com/docs/agents/run/approvals", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -169,7 +169,7 @@
         { "id": "d", "text": { "en": "The picker is decorative" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Model choice trades speed and cost against reasoning depth — VS Code recommends a fast model for quick edits and simple questions and a reasoning model for complex refactoring or multi-step tasks; matching model to task is the skill the 'configure model options' bullet names. (b) inverts the trade-off, (c) is false, and the picker genuinely changes the backing model (d)." },
+      "explanation": { "en": "Model choice trades speed and cost against reasoning depth — VS Code recommends a fast model for quick edits and simple questions and a reasoning model for complex refactoring or multi-step tasks; matching model to task is the skill the 'configure model options' bullet names. ([[b]]) inverts the trade-off, ([[c]]) is false, and the picker genuinely changes the backing model ([[d]])." },
       "example": { "en": "Boilerplate DDL → fast model; cross-procedure refactor with reasoning → premium model." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/language-models"]
     },
@@ -185,7 +185,7 @@
         { "id": "d", "text": { "en": "None — more tools is always better" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "VS Code advises limiting the selection to tools relevant to the request and caps a request at 128 tools; every tool you remove is also one less capability an injected instruction could use. Network (b) and storage (c) are untouched; 'always more' (d) ignores both effects." },
+      "explanation": { "en": "VS Code advises limiting the selection to tools relevant to the request and caps a request at 128 tools; every tool you remove is also one less capability an injected instruction could use. Network ([[b]]) and storage ([[c]]) are untouched; 'always more' ([[d]]) ignores both effects." },
       "example": { "en": "A schema-review session needs list/describe tools — not execute-write or web tools." },
       "sources": ["https://code.visualstudio.com/docs/agents/run/tools", "https://code.visualstudio.com/docs/agents/run/approvals"]
     },
@@ -223,7 +223,7 @@
         { "id": "d", "text": { "en": "None, MCP servers are sandboxed by the protocol" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An MCP server is arbitrary software holding live credentials — a malicious one can exfiltrate or destroy within its permissions; the protocol specifies MESSAGES, not sandboxing (d is the dangerous myth). Disk (b) and version conflicts (c) are trivia by comparison." },
+      "explanation": { "en": "An MCP server is arbitrary software holding live credentials — a malicious one can exfiltrate or destroy within its permissions; the protocol specifies MESSAGES, not sandboxing ([[d]] is the dangerous myth). Disk ([[b]]) and version conflicts ([[c]]) are trivia by comparison." },
       "example": { "en": "Prefer official/vetted servers (e.g. Microsoft's open-source SQL MCP Server) and review the source of anything else." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
     },
@@ -255,7 +255,7 @@
         { "id": "d", "text": { "en": "Agents cannot access lakehouses" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The MCP endpoint is the governed, tool-based bridge — exactly the connection target the guide names alongside SQL Server. Screenshots (b) and CSV pastes (c) are lossy manual hacks; (d) is simply false." },
+      "explanation": { "en": "The MCP endpoint is the governed, tool-based bridge — exactly the connection target the guide names alongside SQL Server. Screenshots ([[b]]) and CSV pastes ([[c]]) are lossy manual hacks; ([[d]]) is simply false." },
       "example": { "en": "Same mental model as the MSSQL server: tools for discovery and query, credentials define limits." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -286,7 +286,7 @@
         { "id": "d", "text": { "en": "MCP replaces instruction files" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Orthogonal controls: conventions/knowledge (instructions) vs capabilities (tools). Neither substitutes for the other (b, d), and instruction files don't carry transport config (c — that's the MCP server configuration in .mcp.json / mcp.json)." },
+      "explanation": { "en": "Orthogonal controls: conventions/knowledge (instructions) vs capabilities (tools). Neither substitutes for the other ([[b,d]]), and instruction files don't carry transport config ([[c]] — that's the MCP server configuration in .mcp.json / mcp.json)." },
       "example": { "en": "Agent session = instructions (style, rules) + tools (schema access) + model choice. Three dials." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -302,7 +302,7 @@
         { "id": "d", "text": { "en": "db_datareader is insufficient permission" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Read-only still reads PII; combined with any outbound tool it forms the exfiltration triad. 'Read-only = safe' (b) misses the confidentiality axis. Speed (c) is irrelevant and MORE permissions (d) would worsen it." },
+      "explanation": { "en": "Read-only still reads PII; combined with any outbound tool it forms the exfiltration triad. 'Read-only = safe' ([[b]]) misses the confidentiality axis. Speed ([[c]]) is irrelevant and MORE permissions ([[d]]) would worsen it." },
       "example": { "en": "Session design rule: sensitive-data tools and outbound tools don't share a session without strict gates." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -318,7 +318,7 @@
         { "id": "d", "text": { "en": "Only tools, nothing else" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The MCP primitives are tools (actions), resources (contextual data the host can attach) and prompts (templated interactions). Drivers and fonts are absurd; 'only tools' (d) undersells the protocol." },
+      "explanation": { "en": "The MCP primitives are tools (actions), resources (contextual data the host can attach) and prompts (templated interactions). Drivers and fonts are absurd; 'only tools' ([[d]]) undersells the protocol." },
       "example": { "en": "A server might expose each table's schema as a resource the user can pin into context." },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },
@@ -347,7 +347,7 @@
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "Least privilege for credentials; human confirmation focused where damage is possible (writes/destructive calls). Maximum power and shared sa are the anti-patterns; confirming only read operations (b2-c2) protects the wrong side." },
+      "explanation": { "en": "Least privilege for credentials; human confirmation focused where damage is possible (writes/destructive calls). Maximum power and shared sa are the anti-patterns; confirming only read operations protects the wrong side." },
       "example": { "en": "This checklist answers nearly any 'what should the team change?' MCP scenario." },
       "sources": ["https://code.visualstudio.com/docs/agents/run/approvals", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
     },
@@ -363,7 +363,7 @@
         { "id": "d", "text": { "en": "There is no difference" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tool-based retrieval is current and targeted; pasted DDL goes stale and bloats context. No licensing rule (b); tool calls still consume tokens (c); the workflow difference is substantial (d)." },
+      "explanation": { "en": "Tool-based retrieval is current and targeted; pasted DDL goes stale and bloats context. No licensing rule ([[b]]); tool calls still consume tokens ([[c]]); the workflow difference is substantial ([[d]])." },
       "example": { "en": "Schema changed this morning? The tool-connected agent sees it; the pasted-DDL chat doesn't." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/agent-mode", "https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
     },
@@ -379,7 +379,7 @@
         { "id": "d", "text": { "en": "Disable auditing for speed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Read-only enforces 'no modification' technically; auditing provides the review trail — connecting Domain 1's AI tooling to Domain 2's auditing. Promises (b), production exposure (c) and audit removal (d) each violate a stated requirement." },
+      "explanation": { "en": "Read-only enforces 'no modification' technically; auditing provides the review trail — connecting Domain 1's AI tooling to Domain 2's auditing. Promises ([[b]]), production exposure ([[c]]) and audit removal ([[d]]) each violate a stated requirement." },
       "example": { "en": "Dedicated 'agent_reader' login = clean audit filtering by principal." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"]
     },
@@ -395,7 +395,7 @@
         { "id": "d", "text": { "en": "Means 'yes to sysadmin'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "npx -y skips the 'install this package?' prompt — needed because the host launches the process non-interactively. It's npm tooling, unrelated to YAML (b), permissions (c) or SQL roles (d)." },
+      "explanation": { "en": "npx -y skips the 'install this package?' prompt — needed because the host launches the process non-interactively. It's npm tooling, unrelated to YAML ([[b]]), permissions ([[c]]) or SQL roles ([[d]])." },
       "example": { "en": "Understanding the launch command helps debug 'server failed to start' issues." },
       "sources": ["https://docs.npmjs.com/cli/commands/npx", "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"]
     },
@@ -426,7 +426,7 @@
         { "id": "d", "text": { "en": "MCP only works with SQL databases" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Interoperability is MCP's reason to exist — compliant hosts (VS Code/Copilot among them) consume any compliant server. Not proprietary (b), no per-product dialects (c — that's the pre-MCP world), and servers exist for files, web, tickets, anything (d)." },
+      "explanation": { "en": "Interoperability is MCP's reason to exist — compliant hosts (VS Code/Copilot among them) consume any compliant server. Not proprietary ([[b]]), no per-product dialects ([[c]] — that's the pre-MCP world), and servers exist for files, web, tickets, anything ([[d]])." },
       "example": { "en": "The 'USB for AI tools' analogy captures the write-once-connect-anywhere value." },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },
@@ -442,7 +442,7 @@
         { "id": "d", "text": { "en": "Nothing is adjustable" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The session dials — tool set, prompt clarity, model choice — are exactly the 'configure model and MCP tool options' competency. Retraining (b) and protocol changes (c) aren't user operations; helplessness (d) is wrong." },
+      "explanation": { "en": "The session dials — tool set, prompt clarity, model choice — are exactly the 'configure model and MCP tool options' competency. Retraining ([[b]]) and protocol changes ([[c]]) aren't user operations; helplessness ([[d]]) is wrong." },
       "example": { "en": "Tool-selection quality degrades with huge tool lists: curation is a real skill." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -458,7 +458,7 @@
         { "id": "d", "text": { "en": "A requires no credentials" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Autonomy and identity are the governance axes: MCP moves execution into the agent loop (review must move to approval gates; audit shows the service principal), while copy-run keeps a human executor and their identity in the trail. (b) misses this, (c) is backwards-ish, (d) is false." },
+      "explanation": { "en": "Autonomy and identity are the governance axes: MCP moves execution into the agent loop (review must move to approval gates; audit shows the service principal), while copy-run keeps a human executor and their identity in the trail. ([[b]]) misses this, ([[c]]) is backwards-ish, ([[d]]) is false." },
       "example": { "en": "Choose per risk: exploration → A with read-only; changes → B through the pipeline." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview", "https://modelcontextprotocol.io/introduction"]
     },
@@ -490,7 +490,7 @@
         { "id": "d", "text": { "en": "In the repository README" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "In the editor format (.vscode/mcp.json), ${input:…} placeholders prompt once and VS Code stores the value securely; the portable .mcp.json format uses ${NAME} environment references, and VS Code warns not to store literal credentials in shared files. Committed plaintext (b, d) leaks credentials (worse when AI tools read those files), and chat (c) sends the secret to the model service. Prefer Entra/integrated auth where possible — no secret at all." },
+      "explanation": { "en": "In the editor format (.vscode/mcp.json), ${input:…} placeholders prompt once and VS Code stores the value securely; the portable .mcp.json format uses ${NAME} environment references, and VS Code warns not to store literal credentials in shared files. Committed plaintext ([[b,d]]) leaks credentials (worse when AI tools read those files), and chat ([[c]]) sends the secret to the model service. Prefer Entra/integrated auth where possible — no secret at all." },
       "example": { "en": "Editor format: \"inputs\": [{ \"id\": \"sqlPassword\", \"type\": \"promptString\", \"password\": true }], referenced as ${input:sqlPassword}" },
       "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration"]
     },
@@ -506,7 +506,7 @@
         { "id": "d", "text": { "en": "Storing backups" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Grounded exploration/comprehension is the sweet spot — the agent walks real metadata and explains. Unreviewed production changes (b) and review bypasses (c) are the standing anti-patterns; backup storage (d) is not what a tool server does." },
+      "explanation": { "en": "Grounded exploration/comprehension is the sweet spot — the agent walks real metadata and explains. Unreviewed production changes ([[b]]) and review bypasses ([[c]]) are the standing anti-patterns; backup storage ([[d]]) is not what a tool server does." },
       "example": { "en": "Onboarding to a legacy database shrinks from days to hours with grounded agent exploration." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/agent-mode"]
     },
@@ -522,7 +522,7 @@
         { "id": "d", "text": { "en": "They set network priorities" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tool metadata IS the model's interface documentation — selection quality tracks description quality. Nothing compiles into databases (b); the PRIMARY reader is the model (c); networking (d) is unrelated." },
+      "explanation": { "en": "Tool metadata IS the model's interface documentation — selection quality tracks description quality. Nothing compiles into databases ([[b]]); the PRIMARY reader is the model ([[c]]); networking ([[d]]) is unrelated." },
       "example": { "en": "Server authors: write tool descriptions like great API docs — the model is your consumer." },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },
@@ -538,7 +538,7 @@
         { "id": "d", "text": { "en": "No governance is possible for MCP" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Remote MCP servers centralize identity, policy, logging and version control of the integration; hosts allow-list it. Personal sa sprawl (b) is the anti-pattern; email (c) isn't tooling; governance mechanisms exist (d is defeatist)." },
+      "explanation": { "en": "Remote MCP servers centralize identity, policy, logging and version control of the integration; hosts allow-list it. Personal sa sprawl ([[b]]) is the anti-pattern; email ([[c]]) isn't tooling; governance mechanisms exist ([[d]] is defeatist)." },
       "example": { "en": "Central gateway + per-user Entra auth = enterprise-grade agent data access." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -569,7 +569,7 @@
         { "id": "d", "text": { "en": "Ask the model if it is sure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Execution proves syntax, not semantics — the fan-out/filter mistakes that plague human SQL plague agent SQL identically. Re-running (c) reproduces the same logic; self-assessment (d) is not verification. The review principle survives the tooling upgrade." },
+      "explanation": { "en": "Execution proves syntax, not semantics — the fan-out/filter mistakes that plague human SQL plague agent SQL identically. Re-running ([[c]]) reproduces the same logic; self-assessment ([[d]]) is not verification. The review principle survives the tooling upgrade." },
       "example": { "en": "Control totals and spot reconciliation before numbers leave the building." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
     },
@@ -601,7 +601,7 @@
         { "id": "d", "text": { "en": "Exactly one tool is optimal" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The model picks tools from their names and descriptions, so a compact, well-documented set works better than dozens of near-duplicates — SQL MCP Server deliberately exposes a small family of tools, and VS Code limits a request to 128 tools and offers virtual tools for large sets. (b) confuses capability with usability; (c) ignores how agents choose tools; (d) over-rotates — one mega-tool loses clarity too." },
+      "explanation": { "en": "The model picks tools from their names and descriptions, so a compact, well-documented set works better than dozens of near-duplicates — SQL MCP Server deliberately exposes a small family of tools, and VS Code limits a request to 128 tools and offers virtual tools for large sets. ([[b]]) confuses capability with usability; ([[c]]) ignores how agents choose tools; ([[d]]) over-rotates — one mega-tool loses clarity too." },
       "example": { "en": "Per-task curation (tools picker / Tools tab) applies the same principle." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview", "https://code.visualstudio.com/docs/agents/run/tools"]
     },
@@ -639,7 +639,7 @@
         { "id": "d", "text": { "en": "Disable firewalls permanently" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Standard process debugging: read the launcher's logs, reproduce the command standalone, validate configuration/network. OS reinstalls (b) are absurd escalation; permissions (c) don't fix startup; permanent firewall removal (d) trades a bug for a breach." },
+      "explanation": { "en": "Standard process debugging: read the launcher's logs, reproduce the command standalone, validate configuration/network. OS reinstalls ([[b]]) are absurd escalation; permissions ([[c]]) don't fix startup; permanent firewall removal ([[d]]) trades a bug for a breach." },
       "example": { "en": "Running the configured command by hand (e.g. dab start --mcp-stdio --config dab-config.json) surfaces the real error message." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/quickstart-visual-studio-code", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -655,7 +655,7 @@
         { "id": "d", "text": { "en": "They are the same feature" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two layers of the AI-enabled stack: tool-side (MCP, Copilot) vs data-side (vectors, external models, RAG). Neither replaces nor requires the other (b, c), and they're distinct features (d) the blueprint separates into Domains 1 and 3." },
+      "explanation": { "en": "Two layers of the AI-enabled stack: tool-side (MCP, Copilot) vs data-side (vectors, external models, RAG). Neither replaces nor requires the other ([[b,c]]), and they're distinct features ([[d]]) the blueprint separates into Domains 1 and 3." },
       "example": { "en": "An MCP tool 'search_docs' could internally run VECTOR_SEARCH — layers composing." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -671,7 +671,7 @@
         { "id": "d", "text": { "en": "Policies apply only to themes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Copilot policy management extends to MCP enablement — admins decide availability for managed users. 'Unrestrictable' (b) is false; approval is organizational, not vendor-gated (c); themes (d) is noise." },
+      "explanation": { "en": "Copilot policy management extends to MCP enablement — admins decide availability for managed users. 'Unrestrictable' ([[b]]) is false; approval is organizational, not vendor-gated ([[c]]); themes ([[d]]) is noise." },
       "example": { "en": "Governance story: org policy (may we?) + mcp.json (what exists?) + approvals (may it act now?)." },
       "sources": ["https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization"]
     },
@@ -687,7 +687,7 @@
         { "id": "d", "text": { "en": "Azure support" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "It's a developer-tooling task in the AI host's configuration. SSMS (b) isn't the MCP host in scope, end-user apps (c) and support (d) aren't the actors." },
+      "explanation": { "en": "It's a developer-tooling task in the AI host's configuration. SSMS ([[b]]) isn't the MCP host in scope, end-user apps ([[c]]) and support ([[d]]) aren't the actors." },
       "example": { "en": "Persona awareness: DP-800 is a DEVELOPER exam; bullets describe developer actions." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -718,7 +718,7 @@
         { "id": "d", "text": { "en": "Mediation means logging only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The control point sits between intention and execution — that's where approvals and policies live. The host doesn't author prompts (b), models never touch databases directly (c), and mediation is active gating, not passive logging (d)." },
+      "explanation": { "en": "The control point sits between intention and execution — that's where approvals and policies live. The host doesn't author prompts ([[b]]), models never touch databases directly ([[c]]), and mediation is active gating, not passive logging ([[d]])." },
       "example": { "en": "This sentence is the architectural answer to 'where do we put the guardrails?'" },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },
@@ -734,7 +734,7 @@
         { "id": "d", "text": { "en": "The lakehouse must be deleted first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MCP provides per-source tools, not a federation engine (b); multiple servers coexist happily (c). For ad-hoc questions the agent stitches results; for production pipelines the right answer is platform-level integration (Fabric shortcuts, mirroring, external tables) — knowing WHEN to escalate from agent-glue to architecture is the senior skill." },
+      "explanation": { "en": "MCP provides per-source tools, not a federation engine ([[b]]); multiple servers coexist happily ([[c]]). For ad-hoc questions the agent stitches results; for production pipelines the right answer is platform-level integration (Fabric shortcuts, mirroring, external tables) — knowing WHEN to escalate from agent-glue to architecture is the senior skill." },
       "example": { "en": "Agent for exploration; engineering for repeatable cross-source workloads." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-fabric-overview"]
     },
@@ -750,7 +750,7 @@
         { "id": "d", "text": { "en": "Auditing answers everything always" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Shared service identities collapse attribution — the classic middle-tier problem reborn with agents; per-user auth or correlated host logs restore it. SQL text and timing ARE captured by auditing (b, c). (d) ignores the attribution gap." },
+      "explanation": { "en": "Shared service identities collapse attribution — the classic middle-tier problem reborn with agents; per-user auth or correlated host logs restore it. SQL text and timing ARE captured by auditing ([[b,c]]). ([[d]]) ignores the attribution gap." },
       "example": { "en": "Same reasoning the exam applies to app service accounts in Domain 2 auditing scenarios." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"]
     },
@@ -766,7 +766,7 @@
         { "id": "d", "text": { "en": "MCP servers store conventions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Knowledge vs capability — the one-line summary. Instructions never execute anything (c), servers don't hold style rules (d), and neither is cosmetic (b)." },
+      "explanation": { "en": "Knowledge vs capability — the one-line summary. Instructions never execute anything ([[c]]), servers don't hold style rules ([[d]]), and neither is cosmetic ([[b]])." },
       "example": { "en": "If a question asks 'where to put X': rule/convention → instructions; access/action → MCP." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -782,7 +782,7 @@
         { "id": "d", "text": { "en": "Uninstall VS Code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Curating the tool set to the task is the immediate lever — the 'MCP tool options' competency in action (VS Code also caps a request at 128 tools). Adding more (b) moves the wrong way, and (c)/(d) are cargo-cult non-fixes." },
+      "explanation": { "en": "Curating the tool set to the task is the immediate lever — the 'MCP tool options' competency in action (VS Code also caps a request at 128 tools). Adding more ([[b]]) moves the wrong way, and ([[c]])/([[d]]) are cargo-cult non-fixes." },
       "example": { "en": "Curate per task like you'd curate context: only what the job needs." },
       "sources": ["https://code.visualstudio.com/docs/agents/run/tools"]
     },
@@ -798,7 +798,7 @@
         { "id": "d", "text": { "en": "It cannot be inventoried" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Capability = configured servers × their tools × their credentials — all enumerable from configuration. Marketing (b) describes the model, not your deployment; history (c) shows what WAS done, not what COULD be; inventories are precisely possible (d)." },
+      "explanation": { "en": "Capability = configured servers × their tools × their credentials — all enumerable from configuration. Marketing ([[b]]) describes the model, not your deployment; history ([[c]]) shows what WAS done, not what COULD be; inventories are precisely possible ([[d]])." },
       "example": { "en": "Auditable capability inventories are what make agent adoption defensible." },
       "sources": ["https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
     },
@@ -814,7 +814,7 @@
         { "id": "d", "text": { "en": "There is no difference" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Purpose-built tools are the API-design answer to agent safety: bounded capability, validated parameters, reviewed logic — versus handing the model a SQL console. Speed (b) and licensing (c) aren't the axis; the difference is the whole point (d)." },
+      "explanation": { "en": "Purpose-built tools are the API-design answer to agent safety: bounded capability, validated parameters, reviewed logic — versus handing the model a SQL console. Speed ([[b]]) and licensing ([[c]]) aren't the axis; the difference is the whole point ([[d]])." },
       "example": { "en": "Mirrors the stored-procedure-over-ad-hoc-SQL security pattern from Domain 1 programmability." },
       "sources": ["https://modelcontextprotocol.io/introduction"]
     },

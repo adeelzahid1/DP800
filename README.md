@@ -9,13 +9,23 @@ Developer Associate).
 - **Progress:** stored in `localStorage` (export/import as JSON from the Dashboard).
 - **Modes:** Study (lessons + filtered practice with instant feedback) and Mock
   exam (120-minute timed exam mirroring the official structure, scored on the
-  100–1000 scale with 700 to pass — an estimate of the official scaled score).
-- **Spaced review:** every practice answer is scheduled with a Leitner system
+  1–1000 scale with 700 to pass — an estimate of the official scaled score).
+  Multi-part questions earn a point per correct part, as on the real exam; an
+  ordering question is one point for the whole sequence.
+- **Shuffled options:** options, dropdown choices, match targets and ordering
+  items are shown in a random order (`src/app/core/utils/present.ts`). In a mock
+  exam the order comes from the attempt id, so it survives a refresh and is the
+  same on the results page. Mock attempts from before this are labelled *Old
+  scoring*: they showed the right answer first, so their scores are too high.
+- **Answers hidden:** in Study, answers and examples stay hidden until you check
+  your answer; *Show answers & explanations* on the page turns them on for good.
+- **Spaced review:** every practice and mock exam answer is scheduled with a Leitner system
   (boxes 1–5, reviewed after 1, 3, 7, 14 and 30 days). Mark an answer *Sure* or
   *Guessing* before checking it: a wrong answer goes back to box 1, a confident
   correct answer moves up a box, and a correct guess stays where it is. The
   **Review** page works through what is due today (`src/app/core/utils/srs.ts`).
-- **Mistake notebook:** the **Notebook** page collects wrong answers, lucky
+- **Mistake notebook:** the **Notebook** page collects wrong answers (mock exams
+  included; partly correct counts as wrong, skipped questions don't), lucky
   guesses (correct but marked *Guessing*) and questions you wrote a note on,
   grouped by subtopic, with filters and a "Practice these" session. Notes are
   added from the ✎ button on any question (or `T`) and survive a progress reset.
@@ -109,6 +119,11 @@ lessons-only "Foundations" section that the mock exam never samples.
   "sources": ["https://learn.microsoft.com/…"]
 }
 ```
+
+List options in any order: the app shuffles them. In `explanation`, name an
+option by its id as `[[b]]` (or `[[b,d]]`), never by a typed letter like "(b)" —
+the app shows the letter that option has on screen, and the validator rejects
+fixed letters. Put code that contains `*` in backticks.
 
 Answer shapes per type:
 

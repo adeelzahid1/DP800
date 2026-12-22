@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "SELECT * FROM Follows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SHORTEST_PATH with the + quantifier traverses arbitrary depth (bounded version: {1,n}). OR between MATCH patterns isn't supported (b), CROSS JOIN produces combinations not paths (c), and raw edges are single hops (d)." },
+      "explanation": { "en": "SHORTEST_PATH with the + quantifier traverses arbitrary depth (bounded version: {1,n}). OR between MATCH patterns isn't supported ([[b]]), CROSS JOIN produces combinations not paths ([[c]]), and raw edges are single hops ([[d]])." },
       "example": { "en": "FROM Person p1, Follows FOR PATH f, Person FOR PATH p2 WHERE MATCH(SHORTEST_PATH(p1(-(f)->p2)+))" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "JSON_ARRAYAGG(p2.Name)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph path projection uses the special WITHIN GROUP (GRAPH PATH) form of STRING_AGG / LAST_VALUE / COUNT / SUM / AVG / MIN / MAX. The OVER clause (b) is window syntax, CONCAT_PATH (c) doesn't exist, and JSON_ARRAYAGG (d) is a JSON aggregate without graph-path semantics." },
+      "explanation": { "en": "Graph path projection uses the special WITHIN GROUP (GRAPH PATH) form of STRING_AGG / LAST_VALUE / COUNT / SUM / AVG / MIN / MAX. The OVER clause ([[b]]) is window syntax, CONCAT_PATH ([[c]]) doesn't exist, and JSON_ARRAYAGG ([[d]]) is a JSON aggregate without graph-path semantics." },
       "example": { "en": "LAST_VALUE(p2.Name) WITHIN GROUP (GRAPH PATH) gives the path's terminal node." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -93,7 +93,7 @@
         { "id": "d", "text": { "en": "They behave identically" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The classic pre-2005 pattern required capturing @@ERROR into a variable immediately; ERROR_NUMBER() remains stable anywhere in the CATCH block. No permission issue (b); @@ERROR is numeric (c); the behaviors differ fundamentally (d)." },
+      "explanation": { "en": "The classic pre-2005 pattern required capturing @@ERROR into a variable immediately; ERROR_NUMBER() remains stable anywhere in the CATCH block. No permission issue ([[b]]); @@ERROR is numeric ([[c]]); the behaviors differ fundamentally ([[d]])." },
       "example": { "en": "IF @@ERROR <> 0 PRINT @@ERROR; -- the second reference already prints 0!" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-transact-sql"]
     },
@@ -154,7 +154,7 @@
         { "id": "d", "text": { "en": "Nothing is wrong" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "User-defined error numbers start at 50000; 100 is reserved system range — the statement fails. THROW's three-argument form is valid (b). Severity isn't an argument at all — THROW always raises severity 16 (c misreads the signature)." },
+      "explanation": { "en": "User-defined error numbers start at 50000; 100 is reserved system range — the statement fails. THROW's three-argument form is valid ([[b]]). Severity isn't an argument at all — THROW always raises severity 16 ([[c]] misreads the signature)." },
       "example": { "en": ";THROW 50001, 'Custom problem', 1; -- note the preceding semicolon convention too" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -170,7 +170,7 @@
         { "id": "d", "text": { "en": "It's a parser bug fixed in 2025" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "THROW isn't a reserved keyword, so 'SELECT x THROW ...' parses ambiguously — hence the documented guidance to terminate the preceding statement. Transactions are irrelevant (b). Semicolons are still optional for most statements (c — though recommended). It's by-design parsing, not a bug (d)." },
+      "explanation": { "en": "THROW isn't a reserved keyword, so 'SELECT x THROW ...' parses ambiguously — hence the documented guidance to terminate the preceding statement. Transactions are irrelevant ([[b]]). Semicolons are still optional for most statements ([[c]] — though recommended). It's by-design parsing, not a bug ([[d]])." },
       "example": { "en": "The defensive habit: always write ;THROW inside CATCH blocks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -202,7 +202,7 @@
         { "id": "d", "text": { "en": "Stopping batch execution" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RAISERROR formats messages (%s/%d, WITH NOWAIT/LOG, severity choice); THROW takes a plain message only — use FORMATMESSAGE() to pre-format if needed. THROW does raise custom errors (b), works in CATCH (c — where it's king), and terminates the batch MORE decisively than RAISERROR (d)." },
+      "explanation": { "en": "RAISERROR formats messages (%s/%d, WITH NOWAIT/LOG, severity choice); THROW takes a plain message only — use FORMATMESSAGE() to pre-format if needed. THROW does raise custom errors ([[b]]), works in CATCH ([[c]] — where it's king), and terminates the batch MORE decisively than RAISERROR ([[d]])." },
       "example": { "en": "DECLARE @m NVARCHAR(200) = FORMATMESSAGE('Step %s failed for id %d', 'load', @id); THROW 50002, @m, 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"]
     },
@@ -218,7 +218,7 @@
         { "id": "d", "text": { "en": "Makes the edge bidirectional" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints are the graph world's referential integrity: only specified from/to node-type pairs are allowed, and node rows that still have edges can't be deleted. No index is implied (b), no cardinality limit exists (c), and direction semantics stay as-is (d)." },
+      "explanation": { "en": "Edge constraints are the graph world's referential integrity: only specified from/to node-type pairs are allowed, and node rows that still have edges can't be deleted. No index is implied ([[b]]), no cardinality limit exists ([[c]]), and direction semantics stay as-is ([[d]])." },
       "example": { "en": "ALTER TABLE WorksAt ADD CONSTRAINT EC_WorksAt CONNECTION (Person TO Company) ON DELETE NO ACTION;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },
@@ -250,7 +250,7 @@
         { "id": "d", "text": { "en": "WITH RETRY on the transaction" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Error 1205 (deadlock victim) IS catchable; manual retry logic (with a short delay) is the standard pattern. No SET/WITH retry options exist in T-SQL (b, d). (c) is false — that's timeouts/severity≥20 that escape CATCH." },
+      "explanation": { "en": "Error 1205 (deadlock victim) IS catchable; manual retry logic (with a short delay) is the standard pattern. No SET/WITH retry options exist in T-SQL ([[b,d]]). ([[c]]) is false — that's timeouts/severity≥20 that escape CATCH." },
       "example": { "en": "IF ERROR_NUMBER() = 1205 AND @retry > 0 BEGIN SET @retry -= 1; WAITFOR DELAY '00:00:00.2'; CONTINUE; END; THROW;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -281,7 +281,7 @@
         { "id": "d", "text": { "en": "A nested MATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MATCH predicates combine with AND only; expressing OR-semantics requires separate queries UNIONed at the statement level. (c) and (d) aren't valid syntax." },
+      "explanation": { "en": "MATCH predicates combine with AND only; expressing OR-semantics requires separate queries UNIONed at the statement level. ([[c]]) and ([[d]]) aren't valid syntax." },
       "example": { "en": "WHERE MATCH(a-(e1)->b) AND MATCH(b-(e2)->c) -- valid; replace AND with OR → error" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -297,7 +297,7 @@
         { "id": "d", "text": { "en": "CATCH blocks are read-only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A doomed transaction (common with XACT_ABORT ON) permits no further writes; attempts raise 3930. Correct order: IF XACT_STATE() = -1 ROLLBACK; then log (the rollback also preserves the log row, which would otherwise be undone with the doomed transaction!). Logging is fine once handled (b, d), and corruption (c) is fiction." },
+      "explanation": { "en": "A doomed transaction (common with XACT_ABORT ON) permits no further writes; attempts raise 3930. Correct order: IF XACT_STATE() = -1 ROLLBACK; then log (the rollback also preserves the log row, which would otherwise be undone with the doomed transaction!). Logging is fine once handled ([[b,d]]), and corruption ([[c]]) is fiction." },
       "example": { "en": "Pattern: capture ERROR_* into variables → rollback → insert log from variables → THROW." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/xact-state-transact-sql"]
     },
@@ -313,7 +313,7 @@
         { "id": "d", "text": { "en": "SELECT * FROM MATCH(...)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge tables are regular tables: alias them in FROM, reference their columns anywhere. Implicit joins (b) don't exist — MATCH provides the connection. Edge attributes are selectable (c). MATCH is a predicate, not a rowsource (d)." },
+      "explanation": { "en": "Edge tables are regular tables: alias them in FROM, reference their columns anywhere. Implicit joins ([[b]]) don't exist — MATCH provides the connection. Edge attributes are selectable ([[c]]). MATCH is a predicate, not a rowsource ([[d]])." },
       "example": { "en": "Edges-with-attributes (Since, Weight, Role) are why edges are tables, not just FK pairs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -358,7 +358,7 @@
         { "id": "d", "text": { "en": "The procedure name is encrypted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ERROR_PROCEDURE names the module where the error happened; NULL means the failing statement ran outside any module (ad-hoc batch/dynamic SQL). Messages always exist for real errors (b); CATCH only runs on errors (c); encryption doesn't null it (d)." },
+      "explanation": { "en": "ERROR_PROCEDURE names the module where the error happened; NULL means the failing statement ran outside any module (ad-hoc batch/dynamic SQL). Messages always exist for real errors ([[b]]); CATCH only runs on errors ([[c]]); encryption doesn't null it ([[d]])." },
       "example": { "en": "Log COALESCE(ERROR_PROCEDURE(), '<ad-hoc>') for readable logs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-procedure-transact-sql"]
     },
@@ -374,7 +374,7 @@
         { "id": "d", "text": { "en": "MATCH(alice<-(b1)-product<-(b2)-other)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two Bought edges converging on the same product node: alice →bought→ product ←bought← other. (b) connects people directly with a Bought edge — type-invalid. (c) has the product buying Alice. (d) points both edges away from the people's purchases (product bought alice?)." },
+      "explanation": { "en": "Two Bought edges converging on the same product node: alice →bought→ product ←bought← other. ([[b]]) connects people directly with a Bought edge — type-invalid. ([[c]]) has the product buying Alice. ([[d]]) points both edges away from the people's purchases (product bought alice?)." },
       "example": { "en": "Converging/diverging arrows on shared nodes is how co-occurrence patterns are written." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -390,7 +390,7 @@
         { "id": "d", "text": { "en": "Configurable via SET" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Re-raise means re-raise: number, message, severity and state come from the original. It's the PARAMETERIZED THROW (50000+) that fixes severity at 16 — the nuance between the two forms. (c)/(d) are wrong for both forms." },
+      "explanation": { "en": "Re-raise means re-raise: number, message, severity and state come from the original. It's the PARAMETERIZED THROW (50000+) that fixes severity at 16 — the nuance between the two forms. ([[c]])/([[d]]) are wrong for both forms." },
       "example": { "en": "Two THROWs: 'THROW;' = faithful re-raise; 'THROW 50001, msg, 1;' = new error at severity 16." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -406,7 +406,7 @@
         { "id": "d", "text": { "en": "Inside a derived table named GRAPH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented MATCH form uses comma-joined sources; MATCH replaces explicit ON conditions. Manually joining pseudo-columns (b) works WITHOUT match but isn't the MATCH syntax asked for and loses pattern readability. (c)/(d) are invented requirements." },
+      "explanation": { "en": "The documented MATCH form uses comma-joined sources; MATCH replaces explicit ON conditions. Manually joining pseudo-columns ([[b]]) works WITHOUT match but isn't the MATCH syntax asked for and loses pattern readability. ([[c]])/([[d]]) are invented requirements." },
       "example": { "en": "FROM Person p1, Follows f, Person p2 WHERE MATCH(...) — commas are correct style here, exceptionally." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -437,7 +437,7 @@
         { "id": "d", "text": { "en": "A random node on the path" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph-path aggregates run along the traversal: LAST_VALUE = the path's terminal node (useful to know WHERE you arrived when hops vary). Not alphabetical (b), not insert-time (c), not random (d)." },
+      "explanation": { "en": "Graph-path aggregates run along the traversal: LAST_VALUE = the path's terminal node (useful to know WHERE you arrived when hops vary). Not alphabetical ([[b]]), not insert-time ([[c]]), not random ([[d]])." },
       "example": { "en": "Pair with COUNT(...) WITHIN GROUP (GRAPH PATH) to report destination + distance." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -453,7 +453,7 @@
         { "id": "d", "text": { "en": "Only when the table exceeds 1M rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph pays off with heterogeneous relationships and pattern/path queries (SHORTEST_PATH, multi-edge MATCH). A simple hierarchy is idiomatic recursive-CTE territory. 'Always' (b) ignores migration cost; graph isn't deprecated (c); size (d) isn't the deciding axis." },
+      "explanation": { "en": "Graph pays off with heterogeneous relationships and pattern/path queries (SHORTEST_PATH, multi-edge MATCH). A simple hierarchy is idiomatic recursive-CTE territory. 'Always' ([[b]]) ignores migration cost; graph isn't deprecated ([[c]]); size ([[d]]) isn't the deciding axis." },
       "example": { "en": "Decision cue in scenarios: count the RELATIONSHIP TYPES and TRAVERSAL styles, not the rows." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
     },
@@ -469,7 +469,7 @@
         { "id": "d", "text": { "en": "It increases severity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FORMATMESSAGE('%s failed at %d', @step, @id) builds the dynamic text; THROW then raises it. THROW takes literal/variable messages, not ids (b — RAISERROR uses sys.messages ids). Event-log writing is RAISERROR WITH LOG (c). Severity stays 16 (d)." },
+      "explanation": { "en": "FORMATMESSAGE('%s failed at %d', @step, @id) builds the dynamic text; THROW then raises it. THROW takes literal/variable messages, not ids ([[b]] — RAISERROR uses sys.messages ids). Event-log writing is RAISERROR WITH LOG ([[c]]). Severity stays 16 ([[d]])." },
       "example": { "en": "DECLARE @m NVARCHAR(2048) = FORMATMESSAGE(...); THROW 50010, @m, 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/formatmessage-transact-sql"]
     },
@@ -507,7 +507,7 @@
         { "id": "d", "text": { "en": "SELECT * FROM WorksAt WHERE $from_id = $to_id" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Converging arrows on the shared company express co-membership. (b) connects people directly via WorksAt — type mismatch. (c) has the company employed by a person. (d) asks for self-loop edges — meaningless here." },
+      "explanation": { "en": "Converging arrows on the shared company express co-membership. ([[b]]) connects people directly via WorksAt — type mismatch. ([[c]]) has the company employed by a person. ([[d]]) asks for self-loop edges — meaningless here." },
       "example": { "en": "Same convergence pattern as 'bought the same product' — learn it once, reuse everywhere." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -523,7 +523,7 @@
         { "id": "d", "text": { "en": "Severity 0 kills the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented bands: ≤10 informational, 11–16 user errors (constraint violations live here), 17–19 serious but catchable, 20–25 fatal to the connection and uncatchable. (b) inverts meaning, (c) ignores the ≥20 rule, (d) is backwards — 0 is informational." },
+      "explanation": { "en": "The documented bands: ≤10 informational, 11–16 user errors (constraint violations live here), 17–19 serious but catchable, 20–25 fatal to the connection and uncatchable. ([[b]]) inverts meaning, ([[c]]) ignores the ≥20 rule, ([[d]]) is backwards — 0 is informational." },
       "example": { "en": "RAISERROR above severity 18 requires sysadmin WITH LOG." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-error-severities"]
     },
@@ -539,7 +539,7 @@
         { "id": "d", "text": { "en": "SELECT 'step done'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RAISERROR severity 0–10 WITH NOWAIT flushes the message buffer instantly — the classic progress-reporting trick (one place RAISERROR still beats THROW). PRINT buffers (b). THROW raises a real error and kills the batch (c). SELECT emits result sets, also buffered (d)." },
+      "explanation": { "en": "RAISERROR severity 0–10 WITH NOWAIT flushes the message buffer instantly — the classic progress-reporting trick (one place RAISERROR still beats THROW). PRINT buffers ([[b]]). THROW raises a real error and kills the batch ([[c]]). SELECT emits result sets, also buffered ([[d]])." },
       "example": { "en": "Low-severity RAISERROR = messages; high-severity = errors. Dual personality worth knowing." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"]
     },
@@ -555,7 +555,7 @@
         { "id": "d", "text": { "en": "HAVING f.Active = 1" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Columns of FOR PATH tables can't be referenced outside graph-path aggregates — so WHERE f.Active = 1 is invalid for the repeated edge (b). MATCH has no ON (c); HAVING needs grouping (d). Workaround: filter edges into a view/table first, build the path over that." },
+      "explanation": { "en": "Columns of FOR PATH tables can't be referenced outside graph-path aggregates — so WHERE f.Active = 1 is invalid for the repeated edge ([[b]]). MATCH has no ON ([[c]]); HAVING needs grouping ([[d]]). Workaround: filter edges into a view/table first, build the path over that." },
       "example": { "en": "CREATE VIEW ActiveFollows AS SELECT * FROM Follows WHERE Active = 1; -- then traverse the view" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -571,7 +571,7 @@
         { "id": "d", "text": { "en": "It re-runs from the beginning" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Control flows TRY → CATCH → statement AFTER the CATCH block; remaining TRY statements never execute. There's no resume (b — some languages differ!), no skip-and-continue (c), no auto-retry (d)." },
+      "explanation": { "en": "Control flows TRY → CATCH → statement AFTER the CATCH block; remaining TRY statements never execute. There's no resume ([[b]] — some languages differ!), no skip-and-continue ([[c]]), no auto-retry ([[d]])." },
       "example": { "en": "Need retries? Implement them explicitly with loops around the TRY/CATCH." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -602,7 +602,7 @@
         { "id": "d", "text": { "en": "Edges cannot be inserted manually" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints whitelist node-type pairs; connecting, say, Company TO Company when only Person TO Company is allowed violates it. Duplicate edges are permitted unless separately constrained (b). Nonexistent node ids produce different errors (c). Manual edge inserts are standard (d)." },
+      "explanation": { "en": "Edge constraints whitelist node-type pairs; connecting, say, Company TO Company when only Person TO Company is allowed violates it. Duplicate edges are permitted unless separately constrained ([[b]]). Nonexistent node ids produce different errors ([[c]]). Manual edge inserts are standard ([[d]])." },
       "example": { "en": "CONSTRAINT EC_WorksAt CONNECTION (Person TO Company)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },
@@ -618,7 +618,7 @@
         { "id": "d", "text": { "en": "Setting all severities to 10" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Log-then-THROW keeps the caller's error contract intact while capturing diagnostics. Swallowing (b) silently changes behavior — callers think operations succeeded. PRINT (c) vanishes with the session. Severity manipulation (d) isn't a thing you can globally set and would break semantics." },
+      "explanation": { "en": "Log-then-THROW keeps the caller's error contract intact while capturing diagnostics. Swallowing ([[b]]) silently changes behavior — callers think operations succeeded. PRINT ([[c]]) vanishes with the session. Severity manipulation ([[d]]) isn't a thing you can globally set and would break semantics." },
       "example": { "en": "Behavior-preserving observability = the production requirement behind the pattern." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -634,7 +634,7 @@
         { "id": "d", "text": { "en": "State is the line number" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Number identifies WHAT failed; state (1–255) disambiguates WHERE/WHY variants of that error — Microsoft support uses states to pinpoint internal origins, and your THROWs can use states the same way. Severity (b) and line (d) have their own functions; (c) is false." },
+      "explanation": { "en": "Number identifies WHAT failed; state (1–255) disambiguates WHERE/WHY variants of that error — Microsoft support uses states to pinpoint internal origins, and your THROWs can use states the same way. Severity ([[b]]) and line ([[d]]) have their own functions; ([[c]]) is false." },
       "example": { "en": ";THROW 50001, 'Validation failed', 2; -- state 2 = the inventory check branch" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-state-transact-sql"]
     },
@@ -666,7 +666,7 @@
         { "id": "d", "text": { "en": "OUTER MATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MATCH has no negation/outer forms (b, d) and no NULL node concept (c); the relational NOT EXISTS wrapper around a correlated MATCH subquery provides anti-join semantics — graph and classic T-SQL compose." },
+      "explanation": { "en": "MATCH has no negation/outer forms ([[b,d]]) and no NULL node concept ([[c]]); the relational NOT EXISTS wrapper around a correlated MATCH subquery provides anti-join semantics — graph and classic T-SQL compose." },
       "example": { "en": "'Followers with no followees', 'products never bought' — same template." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -682,7 +682,7 @@
         { "id": "d", "text": { "en": "SET ROLLBACK ON" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "XACT_ABORT ON makes runtime errors doom-and-rollback the transaction — removing half-committed ambiguity. IMPLICIT_TRANSACTIONS (b) changes when transactions START (a different, often problematic behavior). ARITHABORT OFF (c) loosens arithmetic error handling. SET ROLLBACK (d) doesn't exist." },
+      "explanation": { "en": "XACT_ABORT ON makes runtime errors doom-and-rollback the transaction — removing half-committed ambiguity. IMPLICIT_TRANSACTIONS ([[b]]) changes when transactions START (a different, often problematic behavior). ARITHABORT OFF ([[c]]) loosens arithmetic error handling. SET ROLLBACK ([[d]]) doesn't exist." },
       "example": { "en": "Template header: SET NOCOUNT ON; SET XACT_ABORT ON;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"]
     },
@@ -698,7 +698,7 @@
         { "id": "d", "text": { "en": "Cannot be determined" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each iteration of the quantified pattern adds one edge and one new node; counting the path's p2 occurrences equals the hop count. Off-by-one readings (b, c) come from counting the start node or fenceposts incorrectly." },
+      "explanation": { "en": "Each iteration of the quantified pattern adds one edge and one new node; counting the path's p2 occurrences equals the hop count. Off-by-one readings ([[b,c]]) come from counting the start node or fenceposts incorrectly." },
       "example": { "en": "Start → A → B → C: three p2 values (A, B, C), three edges." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -714,7 +714,7 @@
         { "id": "d", "text": { "en": "No relationship exists between graph and AI features" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph + vector is an emerging retrieval pattern: vectors find semantically similar nodes, graph traversal expands to related entities (citations, ownership chains) for richer LLM context. Graphs complement, not replace, embeddings (b); MATCH traverses, never embeds (c); the synergy is real (d)." },
+      "explanation": { "en": "Graph + vector is an emerging retrieval pattern: vectors find semantically similar nodes, graph traversal expands to related entities (citations, ownership chains) for richer LLM context. Graphs complement, not replace, embeddings ([[b]]); MATCH traverses, never embeds ([[c]]); the synergy is real ([[d]])." },
       "example": { "en": "Retrieve top-k similar documents by vector, then MATCH authors/citations around them for the prompt." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
     },
@@ -730,7 +730,7 @@
         { "id": "d", "text": { "en": "They configure severity colors in SSMS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.messages holds message templates (with language variants); sp_addmessage registers custom ones for RAISERROR(msg_id, …). It's a catalog, not an occurrence log (b). THROW uses ad-hoc strings — no registration (c). (d) is decoration fantasy." },
+      "explanation": { "en": "sys.messages holds message templates (with language variants); sp_addmessage registers custom ones for RAISERROR(msg_id, …). It's a catalog, not an occurrence log ([[b]]). THROW uses ad-hoc strings — no registration ([[c]]). ([[d]]) is decoration fantasy." },
       "example": { "en": "EXEC sp_addmessage 50100, 16, N'Customer %d exceeded credit limit.'; RAISERROR(50100, 16, 1, @custId);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-addmessage-transact-sql"]
     },
@@ -761,7 +761,7 @@
         { "id": "d", "text": { "en": "SQL Server adds an implicit CATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Unhandled errors bubble up the call stack until a TRY/CATCH or the client receives them — standard propagation. Errors never silently vanish (b), nothing auto-retries (c), and no implicit handlers exist (d)." },
+      "explanation": { "en": "Unhandled errors bubble up the call stack until a TRY/CATCH or the client receives them — standard propagation. Errors never silently vanish ([[b]]), nothing auto-retries ([[c]]), and no implicit handlers exist ([[d]])." },
       "example": { "en": "Decide ONE layer that owns transaction/rollback handling; inner layers log-and-rethrow." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -793,7 +793,7 @@
         { "id": "d", "text": { "en": "Use PRINT for logging" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Defensive CATCH design: snapshot the error context immediately (a failing statement inside CATCH replaces the 'current' error!), isolate the fragile logging in its own handler, and re-raise from the snapshot. (b) risks exactly the described loss; (c) sacrifices observability; (d) isn't persistence." },
+      "explanation": { "en": "Defensive CATCH design: snapshot the error context immediately (a failing statement inside CATCH replaces the 'current' error!), isolate the fragile logging in its own handler, and re-raise from the snapshot. ([[b]]) risks exactly the described loss; ([[c]]) sacrifices observability; ([[d]]) isn't persistence." },
       "example": { "en": "DECLARE @n INT = ERROR_NUMBER(), @m NVARCHAR(2048) = ERROR_MESSAGE(); BEGIN TRY INSERT Log... END TRY BEGIN CATCH END CATCH; THROW 50000 + @n, @m, 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -809,7 +809,7 @@
         { "id": "d", "text": { "en": "The node is soft-deleted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints default to ON DELETE NO ACTION — the delete fails while edges reference the node. ON DELETE CASCADE can be declared for edge-cleanup behavior (b describes the opt-in, not the default). Constraints exist precisely to prevent orphans (c); soft deletion (d) is an application pattern." },
+      "explanation": { "en": "Edge constraints default to ON DELETE NO ACTION — the delete fails while edges reference the node. ON DELETE CASCADE can be declared for edge-cleanup behavior ([[b]] describes the opt-in, not the default). Constraints exist precisely to prevent orphans ([[c]]); soft deletion ([[d]]) is an application pattern." },
       "example": { "en": "CONSTRAINT EC CONNECTION (Person TO Person) ON DELETE CASCADE — opt-in edge cleanup." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },

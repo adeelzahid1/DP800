@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "Disable auto update statistics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RCSI makes READ COMMITTED readers use row versions, so they don't take shared locks — no app changes. NOLOCK (b) allows dirty and inconsistent reads; SERIALIZABLE (c) increases blocking; statistics (d) are unrelated." },
+      "explanation": { "en": "RCSI makes READ COMMITTED readers use row versions, so they don't take shared locks — no app changes. NOLOCK ([[b]]) allows dirty and inconsistent reads; SERIALIZABLE ([[c]]) increases blocking; statistics ([[d]]) are unrelated." },
       "example": { "en": "ALTER DATABASE Sales SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -67,7 +67,7 @@
         { "id": "d", "text": { "en": "SERIALIZABLE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SNAPSHOT gives transaction-level consistency via versioning. RCSI (b) is consistent per statement — the second SELECT may see newer commits. READ UNCOMMITTED (c) is inconsistent; SERIALIZABLE (d) is consistent but blocks writers." },
+      "explanation": { "en": "SNAPSHOT gives transaction-level consistency via versioning. RCSI ([[b]]) is consistent per statement — the second SELECT may see newer commits. READ UNCOMMITTED ([[c]]) is inconsistent; SERIALIZABLE ([[d]]) is consistent but blocks writers." },
       "example": { "en": "ALTER DATABASE … SET ALLOW_SNAPSHOT_ISOLATION ON; SET TRANSACTION ISOLATION LEVEL SNAPSHOT;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -115,7 +115,7 @@
         { "id": "d", "text": { "en": "Increase the lock timeout" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Checking the original rowversion detects that the row changed; zero affected rows signals a conflict. NOLOCK (b) worsens consistency; long transactions during user think-time (c) cause blocking; lock timeouts (d) don't detect conflicts." },
+      "explanation": { "en": "Checking the original rowversion detects that the row changed; zero affected rows signals a conflict. NOLOCK ([[b]]) worsens consistency; long transactions during user think-time ([[c]]) cause blocking; lock timeouts ([[d]]) don't detect conflicts." },
       "example": { "en": "UPDATE … WHERE ProductId = @id AND RowVer = @orig; IF @@ROWCOUNT = 0 → conflict." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"]
     },

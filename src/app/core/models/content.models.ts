@@ -186,7 +186,7 @@ export const EXAM_CONFIG = {
   minQuestionCount: 30,
   maxQuestionCount: 60,
   passingScore: 700,
-  scaleMin: 100,
+  scaleMin: 1,
   scaleMax: 1000,
 } as const;
 

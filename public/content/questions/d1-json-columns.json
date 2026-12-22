@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "Only Azure Synapse" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The native json type ships in SQL Server 2025 and the Azure SQL family including Fabric SQL database. SQL Server 2016 (c) introduced JSON *functions* over nvarchar storage, not the type. Options (b) and (d) are too narrow/wrong." },
+      "explanation": { "en": "The native json type ships in SQL Server 2025 and the Azure SQL family including Fabric SQL database. SQL Server 2016 ([[c]]) introduced JSON *functions* over nvarchar storage, not the type. Options ([[b]]) and ([[d]]) are too narrow/wrong." },
       "example": { "en": "CREATE TABLE T (Doc JSON NOT NULL); -- fails on SQL Server 2022, works on 2025" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "There is no difference; json is an alias for nvarchar(max)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The json type parses text once and stores an internal binary representation, so later reads navigate the structure without re-parsing, and storage is typically smaller. It is not GZIP compression (b), stays inside the database (c), and is a genuine distinct type, not an alias (d)." },
+      "explanation": { "en": "The json type parses text once and stores an internal binary representation, so later reads navigate the structure without re-parsing, and storage is typically smaller. It is not GZIP compression ([[b]]), stays inside the database ([[c]]), and is a genuine distinct type, not an alias ([[d]])." },
       "example": { "en": "Extracting $.customer.name from a json column skips the text parsing that an nvarchar column would need on every query." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "XML" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2022 lacks the native json type, so portable designs use nvarchar(max) plus an ISJSON check. JSON NOT NULL (b) fails to parse on 2022. VARBINARY (c) would store opaque bytes with no JSON functions. XML (d) is a different document model entirely." },
+      "explanation": { "en": "SQL Server 2022 lacks the native json type, so portable designs use nvarchar(max) plus an ISJSON check. JSON NOT NULL ([[b]]) fails to parse on 2022. VARBINARY ([[c]]) would store opaque bytes with no JSON functions. XML ([[d]]) is a different document model entirely." },
       "example": { "en": "Doc NVARCHAR(MAX) NOT NULL CONSTRAINT CK_Doc_IsJson CHECK (ISJSON(Doc) = 1)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "A columnstore projection of the JSON" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The JSON index (preview; requires PREVIEW_FEATURES = ON) indexes the internal structure of json documents, accelerating JSON path predicates, optionally restricted to listed paths with FOR ('$.path'). It is not full-text search (b), creates no computed columns (c), and is unrelated to columnstore (d)." },
+      "explanation": { "en": "The JSON index (preview; requires PREVIEW_FEATURES = ON) indexes the internal structure of json documents, accelerating JSON path predicates, optionally restricted to listed paths with FOR ('$.path'). It is not full-text search ([[b]]), creates no computed columns ([[c]]), and is unrelated to columnstore ([[d]])." },
       "example": { "en": "CREATE JSON INDEX JX ON dbo.Orders(Doc) FOR ('$.customer', '$.status');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-json-index-transact-sql"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "Add a clustered columnstore index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An indexed computed column materializes the hot path; the optimizer matches the JSON_VALUE expression in queries to the computed column and seeks. OPENJSON (b) still parses each row. Duplicating documents (c) solves nothing. Columnstore (d) speeds scans but still parses JSON per row for the predicate." },
+      "explanation": { "en": "An indexed computed column materializes the hot path; the optimizer matches the JSON_VALUE expression in queries to the computed column and seeks. OPENJSON ([[b]]) still parses each row. Duplicating documents ([[c]]) solves nothing. Columnstore ([[d]]) speeds scans but still parses JSON per row for the predicate." },
       "example": { "en": "ALTER TABLE T ADD Status AS JSON_VALUE(Doc,'$.status'); CREATE INDEX IX_Status ON T(Status);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/index-json-data"]
     },
@@ -93,7 +93,7 @@
         { "id": "d", "text": { "en": "The order total that every report aggregates" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Sparse, variable, schema-flexible data is JSON's sweet spot (a, b). Keys that join (c) and measures that aggregate constantly (d) belong in typed, constrained, indexed relational columns — referential integrity and SUM() over JSON paths are both awkward and slow." },
+      "explanation": { "en": "Sparse, variable, schema-flexible data is JSON's sweet spot ([[a,b]]). Keys that join ([[c]]) and measures that aggregate constantly ([[d]]) belong in typed, constrained, indexed relational columns — referential integrity and SUM() over JSON paths are both awkward and slow." },
       "example": { "en": "Hybrid modeling: fixed columns for identity/measures + one JSON column for the flexible remainder." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server"]
     },
@@ -170,7 +170,7 @@
         { "id": "d", "text": { "en": "The table must be memory-optimized" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON indexes are a SQL Server 2025 preview feature gated behind ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON. Compatibility level 150 (b) is SQL 2019-era and wrong in direction. The index targets json-type columns (c), and memory-optimized tables (d) are unrelated." },
+      "explanation": { "en": "JSON indexes are a SQL Server 2025 preview feature gated behind ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON. Compatibility level 150 ([[b]]) is SQL 2019-era and wrong in direction. The index targets json-type columns ([[c]]), and memory-optimized tables ([[d]]) are unrelated." },
       "example": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON; CREATE JSON INDEX JX ON dbo.Orders(Doc);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-json-index-transact-sql"]
     },
@@ -186,7 +186,7 @@
         { "id": "d", "text": { "en": "Everything, including price, in a single JSON document" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The hybrid pattern keeps queried/constrained fields relational while absorbing per-category variance into JSON. A mega-wide nullable table (b) decays with every new attribute. Table-per-category (c) multiplies maintenance and complicates cross-category queries. All-JSON (d) sacrifices typing, constraints and fast filtering on core fields like price." },
+      "explanation": { "en": "The hybrid pattern keeps queried/constrained fields relational while absorbing per-category variance into JSON. A mega-wide nullable table ([[b]]) decays with every new attribute. Table-per-category ([[c]]) multiplies maintenance and complicates cross-category queries. All-JSON ([[d]]) sacrifices typing, constraints and fast filtering on core fields like price." },
       "example": { "en": "WHERE Category = 'electronics' AND JSON_VALUE(Specs,'$.ram') = '16GB'" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server"]
     },
@@ -218,7 +218,7 @@
         { "id": "d", "text": { "en": "It is impossible to store arrays with JSON_MODIFY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "String values are escaped and quoted by default; JSON_QUERY (with no path) marks the value as JSON so it is inserted verbatim as an array/object. Strict mode (b) affects path resolution, not value typing. Casting to nvarchar (c) is exactly what causes the quoting. Arrays are fully supported with the JSON_QUERY trick (d)." },
+      "explanation": { "en": "String values are escaped and quoted by default; JSON_QUERY (with no path) marks the value as JSON so it is inserted verbatim as an array/object. Strict mode ([[b]]) affects path resolution, not value typing. Casting to nvarchar ([[c]]) is exactly what causes the quoting. Arrays are fully supported with the JSON_QUERY trick ([[d]])." },
       "example": { "en": "Same trick embeds objects: JSON_MODIFY(Doc, '$.address', JSON_QUERY(@addressJson))." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-modify-transact-sql"]
     },
@@ -256,7 +256,7 @@
         { "id": "d", "text": { "en": "'1,2,3'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The ARRAY kind requires the top-level value itself to be an array. An object containing an array (b) is kind OBJECT. A quoted string (c) is SCALAR. '1,2,3' without brackets (d) is not valid JSON at all." },
+      "explanation": { "en": "The ARRAY kind requires the top-level value itself to be an array. An object containing an array ([[b]]) is kind OBJECT. A quoted string ([[c]]) is SCALAR. '1,2,3' without brackets ([[d]]) is not valid JSON at all." },
       "example": { "en": "ISJSON(x, OBJECT), ISJSON(x, ARRAY), ISJSON(x, SCALAR), ISJSON(x, VALUE) — VALUE accepts any valid JSON." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/isjson-transact-sql"]
     },
@@ -272,7 +272,7 @@
         { "id": "d", "text": { "en": "The > operator is not allowed on JSON paths" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_VALUE's return type is nvarchar(4000); comparing to a number forces implicit conversion, which can error on mixed data or bypass indexes. Best practice: CAST(JSON_VALUE(...) AS INT) — or define a typed computed column. (b) misstates storage, (c) and (d) are simply false." },
+      "explanation": { "en": "JSON_VALUE's return type is nvarchar(4000); comparing to a number forces implicit conversion, which can error on mixed data or bypass indexes. Best practice: CAST(JSON_VALUE(...) AS INT) — or define a typed computed column. ([[b]]) misstates storage, ([[c]]) and ([[d]]) are simply false." },
       "example": { "en": "WHERE CAST(JSON_VALUE(Doc,'$.qty') AS INT) > 10 — or use OPENJSON WITH (qty INT '$.qty')." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
     },
@@ -303,7 +303,7 @@
         { "id": "d", "text": { "en": "DELETE Doc.obsolete" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "In lax mode (the default), setting a property to NULL removes it. In strict mode (b), NULL is stored as an explicit JSON null instead of deleting. JSON_REMOVE (c) is MySQL. (d) is not T-SQL." },
+      "explanation": { "en": "In lax mode (the default), setting a property to NULL removes it. In strict mode ([[b]]), NULL is stored as an explicit JSON null instead of deleting. JSON_REMOVE ([[c]]) is MySQL. ([[d]]) is not T-SQL." },
       "example": { "en": "Lax deletes, strict preserves: a subtle pair the exam likes to contrast." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-modify-transact-sql"]
     },
@@ -319,7 +319,7 @@
         { "id": "d", "text": { "en": "JSON_QUERY with GROUP BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OPENJSON shreds each array into rows that standard GROUP BY aggregates — the set-based pattern. JSON_VALUE takes no wildcard paths (b). Row-by-row loops (c) are the anti-pattern. JSON_QUERY (d) returns the array as one JSON fragment, nothing groupable." },
+      "explanation": { "en": "OPENJSON shreds each array into rows that standard GROUP BY aggregates — the set-based pattern. JSON_VALUE takes no wildcard paths ([[b]]). Row-by-row loops ([[c]]) are the anti-pattern. JSON_QUERY ([[d]]) returns the array as one JSON fragment, nothing groupable." },
       "example": { "en": "SELECT i.sku, SUM(i.qty) FROM Orders o CROSS APPLY OPENJSON(o.Doc,'$.items') WITH (sku VARCHAR(20), qty INT) i GROUP BY i.sku;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -364,7 +364,7 @@
         { "id": "d", "text": { "en": "json to json" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Like xml and the MAX types, json cannot be stored in or converted to sql_variant. Conversions with the string family are implicit in both directions (b, c), and same-type assignment is trivially fine (d)." },
+      "explanation": { "en": "Like xml and the MAX types, json cannot be stored in or converted to sql_variant. Conversions with the string family are implicit in both directions ([[b,c]]), and same-type assignment is trivially fine ([[d]])." },
       "example": { "en": "DECLARE @v SQL_VARIANT = CAST('{}' AS JSON); -- fails" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -380,7 +380,7 @@
         { "id": "d", "text": { "en": "Store the payload as varbinary for speed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keep the full document for flexibility, materialize the few analytic fields as typed computed columns, and let columnstore drive the aggregations — each tool where it is strongest. Query-time parsing of billions of documents (b) burns CPU per dashboard view. Property-per-table (c) is an EAV anti-pattern. varbinary (d) loses all JSON querying." },
+      "explanation": { "en": "Keep the full document for flexibility, materialize the few analytic fields as typed computed columns, and let columnstore drive the aggregations — each tool where it is strongest. Query-time parsing of billions of documents ([[b]]) burns CPU per dashboard view. Property-per-table ([[c]]) is an EAV anti-pattern. varbinary ([[d]]) loses all JSON querying." },
       "example": { "en": "ADD DeviceId AS CAST(JSON_VALUE(Payload,'$.deviceId') AS INT) PERSISTED, then include DeviceId in the columnstore." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/store-json-documents-in-sql-tables"]
     },
@@ -412,7 +412,7 @@
         { "id": "d", "text": { "en": "A JSON index (on any version)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text indexes support (n)varchar(max) and can speed word-level searches inside documents. MAX columns cannot be B-tree key columns (b) nor clustered keys (c). JSON indexes exist only in SQL Server 2025 preview and target json-typed columns (d)." },
+      "explanation": { "en": "Full-text indexes support (n)varchar(max) and can speed word-level searches inside documents. MAX columns cannot be B-tree key columns ([[b]]) nor clustered keys ([[c]]). JSON indexes exist only in SQL Server 2025 preview and target json-typed columns ([[d]])." },
       "example": { "en": "CREATE FULLTEXT INDEX ON dbo.Events(Payload) KEY INDEX PK_Events;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/index-json-data"]
     },
@@ -445,7 +445,7 @@
         { "id": "d", "text": { "en": "Validate a document against a schema" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FOR JSON PATH (appended to a SELECT) serializes rows to JSON, with dot-named columns becoming nested objects. Filtering uses JSON_VALUE/OPENJSON in WHERE (b); indexing is CREATE JSON INDEX (c); SQL Server has no built-in JSON Schema validation (d)." },
+      "explanation": { "en": "FOR JSON PATH (appended to a SELECT) serializes rows to JSON, with dot-named columns becoming nested objects. Filtering uses JSON_VALUE/OPENJSON in WHERE ([[b]]); indexing is CREATE JSON INDEX ([[c]]); SQL Server has no built-in JSON Schema validation ([[d]])." },
       "example": { "en": "SELECT Id, Name AS [customer.name] FROM C FOR JSON PATH; → [{\"Id\":1,\"customer\":{\"name\":\"…\"}}]" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
     },
@@ -461,7 +461,7 @@
         { "id": "d", "text": { "en": "It can't — performance is identical" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Parsing happens once at write; afterwards path navigation works on the binary tree directly. There is no special permanent cache (b) and no automatic indexing (c — JSON indexes are explicit and preview). The performance difference is a core selling point, so (d) is false." },
+      "explanation": { "en": "Parsing happens once at write; afterwards path navigation works on the binary tree directly. There is no special permanent cache ([[b]]) and no automatic indexing ([[c]] — JSON indexes are explicit and preview). The performance difference is a core selling point, so ([[d]]) is false." },
       "example": { "en": "Write-once-parse, read-many-navigate — the same reason binary XML and BSON formats exist." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -477,7 +477,7 @@
         { "id": "d", "text": { "en": "OPENJSON works against both nvarchar JSON and the json type" } }
       ],
       "answer": ["b", "d"],
-      "explanation": { "en": "Nothing stops mixed storage during migrations (b), and the JSON function family operates over both representations (d). DEFAULT constraints with valid documents are allowed on json columns, so (a) is false. Documents can reach LOB sizes (up to 2 GB for nvarchar(max)), not 8 KB (c)." },
+      "explanation": { "en": "Nothing stops mixed storage during migrations ([[b]]), and the JSON function family operates over both representations ([[d]]). DEFAULT constraints with valid documents are allowed on json columns, so ([[a]]) is false. Documents can reach LOB sizes (up to 2 GB for nvarchar(max)), not 8 KB ([[c]])." },
       "example": { "en": "Doc JSON NOT NULL DEFAULT '{}' is perfectly valid." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -493,7 +493,7 @@
         { "id": "d", "text": { "en": "WHERE CONTAINS(Doc, 'express')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_CONTAINS tests whether a value occurs within a document (optionally under a path) — part of the 2025 JSON function family named in the study guide. LIKE without wildcards (b) matches only the exact full string. JSON_VALUE requires a path and extracts rather than searches (c). CONTAINS needs a full-text index and does word search, not JSON-aware containment (d)." },
+      "explanation": { "en": "JSON_CONTAINS tests whether a value occurs within a document (optionally under a path) — part of the 2025 JSON function family named in the study guide. LIKE without wildcards ([[b]]) matches only the exact full string. JSON_VALUE requires a path and extracts rather than searches ([[c]]). CONTAINS needs a full-text index and does word search, not JSON-aware containment ([[d]])." },
       "example": { "en": "JSON_CONTAINS pairs naturally with JSON indexes for fast containment checks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-contains-transact-sql"]
     },
@@ -540,7 +540,7 @@
         { "id": "d", "text": { "en": "Strict — returns an empty string" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Lax is the default: missing properties yield NULL, which is forgiving but can hide data issues. Prefixing the path with 'strict' switches to error-raising behavior. Options (b)-(d) scramble the mode/behavior pairs." },
+      "explanation": { "en": "Lax is the default: missing properties yield NULL, which is forgiving but can hide data issues. Prefixing the path with 'strict' switches to error-raising behavior. Options ([[b,c,d]]) scramble the mode/behavior pairs." },
       "example": { "en": "JSON_VALUE(Doc, 'strict $.required.field') -- fails fast when data is malformed" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-path-expressions-sql-server"]
     },
@@ -556,7 +556,7 @@
         { "id": "d", "text": { "en": "Increasing the LOB page size" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The covering index stores just the 200-byte summaries — the 300 KB LOBs are never read. The json type (b) doesn't exist on 2022 and would still store large documents. ISJSON (c) is validation, not performance. LOB page size (d) is not configurable." },
+      "explanation": { "en": "The covering index stores just the 200-byte summaries — the 300 KB LOBs are never read. The json type ([[b]]) doesn't exist on 2022 and would still store large documents. ISJSON ([[c]]) is validation, not performance. LOB page size ([[d]]) is not configurable." },
       "example": { "en": "ADD Summary AS JSON_VALUE(Doc,'$.summary') PERSISTED; CREATE INDEX IX ON T(CustomerId) INCLUDE(Summary);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/index-json-data"]
     },
@@ -572,7 +572,7 @@
         { "id": "d", "text": { "en": "JSON queries are always faster on columnstore" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Columnstore's wins come from typed scalar columns; large LOB payloads don't segment-compress or batch-scan the way numerics do. Tables can hold both (b). No automatic path shredding exists (c) — you materialize paths yourself. Point JSON extraction is often slower on columnstore (d)." },
+      "explanation": { "en": "Columnstore's wins come from typed scalar columns; large LOB payloads don't segment-compress or batch-scan the way numerics do. Tables can hold both ([[b]]). No automatic path shredding exists ([[c]]) — you materialize paths yourself. Point JSON extraction is often slower on columnstore ([[d]])." },
       "example": { "en": "Analytics design: computed scalars in the columnstore; the json payload fetched only for drill-down." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-design-guidance"]
     },
@@ -617,7 +617,7 @@
         { "id": "d", "text": { "en": "The $ prefix is missing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON path matching is case-sensitive regardless of database collation — '$.OrderId' simply doesn't exist in a document with 'orderId', and lax mode silently yields NULL. Collation (b) governs string comparison, not JSON key lookup. (c) is invented, and the path shown does include $ (d)." },
+      "explanation": { "en": "JSON path matching is case-sensitive regardless of database collation — '$.OrderId' simply doesn't exist in a document with 'orderId', and lax mode silently yields NULL. Collation ([[b]]) governs string comparison, not JSON key lookup. ([[c]]) is invented, and the path shown does include $ ([[d]])." },
       "example": { "en": "Use 'strict $.OrderId' during development to get an error instead of silent NULLs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-path-expressions-sql-server"]
     },
@@ -633,7 +633,7 @@
         { "id": "d", "text": { "en": "Nested objects cannot be queried" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Document-per-aggregate designs with unbounded growth create hot-row contention and ever-larger rewrites — orders belong in rows (or docs per order). JSON handles arrays of objects fine (b), has no 100-property limit (c), and nested paths are queryable (d)." },
+      "explanation": { "en": "Document-per-aggregate designs with unbounded growth create hot-row contention and ever-larger rewrites — orders belong in rows (or docs per order). JSON handles arrays of objects fine ([[b]]), has no 100-property limit ([[c]]), and nested paths are queryable ([[d]])." },
       "example": { "en": "Rule: bounded, cohesive documents yes; unbounded append-forever documents no." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/store-json-documents-in-sql-tables"]
     },
@@ -649,7 +649,7 @@
         { "id": "d", "text": { "en": "A property you want to delete" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_QUERY extracts fragments (objects/arrays). Scalars — numbers and strings — are JSON_VALUE's job (b, c return NULL from JSON_QUERY in lax mode). Deletion is JSON_MODIFY with NULL (d)." },
+      "explanation": { "en": "JSON_QUERY extracts fragments (objects/arrays). Scalars — numbers and strings — are JSON_VALUE's job ([[b,c]] return NULL from JSON_QUERY in lax mode). Deletion is JSON_MODIFY with NULL ([[d]])." },
       "example": { "en": "SELECT JSON_QUERY(Doc, '$.address') AS AddressJson, JSON_VALUE(Doc, '$.address.city') AS City FROM T;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-query-transact-sql"]
     },
@@ -687,7 +687,7 @@
         { "id": "d", "text": { "en": "The column is omitted from results" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Although stored in binary, json values are exposed as text for compatibility — older clients just see the JSON string. There is no manual decoding (b), error (c), or omission (d). (Similarly, vector columns surface as varchar JSON arrays for older drivers.)" },
+      "explanation": { "en": "Although stored in binary, json values are exposed as text for compatibility — older clients just see the JSON string. There is no manual decoding ([[b]]), error ([[c]]), or omission ([[d]]). (Similarly, vector columns surface as varchar JSON arrays for older drivers.)" },
       "example": { "en": "Backward compatibility is deliberate: adopting the json type doesn't break existing data access code." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -703,7 +703,7 @@
         { "id": "d", "text": { "en": "JSON_VALUE never uses indexes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A path-scoped JSON index only indexes the paths in FOR — queries on other paths fall back to scanning. Either add '$.region' to the index or create it without FOR (whole document). (b), (c) and (d) misdescribe how JSON indexes integrate with the optimizer." },
+      "explanation": { "en": "A path-scoped JSON index only indexes the paths in FOR — queries on other paths fall back to scanning. Either add '$.region' to the index or create it without FOR (whole document). ([[b]]), ([[c]]) and ([[d]]) misdescribe how JSON indexes integrate with the optimizer." },
       "example": { "en": "CREATE JSON INDEX JX2 ON dbo.Events(Payload) FOR ('$.deviceId', '$.region');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-json-index-transact-sql"]
     },
@@ -719,7 +719,7 @@
         { "id": "d", "text": { "en": "JSON_QUERY(i.Sku)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_ARRAYAGG folds grouped values into a proper JSON array ([\"A1\",\"B7\"]). STRING_AGG produces a bare comma string, not JSON (b). ARRAY_AGG is PostgreSQL (c). JSON_QUERY is not an aggregate (d)." },
+      "explanation": { "en": "JSON_ARRAYAGG folds grouped values into a proper JSON array ([\"A1\",\"B7\"]). STRING_AGG produces a bare comma string, not JSON ([[b]]). ARRAY_AGG is PostgreSQL ([[c]]). JSON_QUERY is not an aggregate ([[d]])." },
       "example": { "en": "SELECT o.OrderId, JSON_ARRAYAGG(i.Sku) AS Skus FROM Orders o JOIN Items i ON ... GROUP BY o.OrderId;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-arrayagg-transact-sql"]
     },
@@ -751,7 +751,7 @@
         { "id": "d", "text": { "en": "sp_send_json" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Nested FOR JSON subqueries produce hierarchical documents server-side in one statement. Client-side merging (b) works but isn't the single-statement approach asked for. CROSS JOIN + JSON_VALUE (c) extracts rather than constructs. sp_send_json (d) doesn't exist." },
+      "explanation": { "en": "Nested FOR JSON subqueries produce hierarchical documents server-side in one statement. Client-side merging ([[b]]) works but isn't the single-statement approach asked for. CROSS JOIN + JSON_VALUE ([[c]]) extracts rather than constructs. sp_send_json ([[d]]) doesn't exist." },
       "example": { "en": "SELECT c.Id, c.Name, (SELECT o.Id, o.Total FROM Orders o WHERE o.CustId = c.Id FOR JSON PATH) AS orders FROM Customers c FOR JSON PATH;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-nested-json-output-with-path-mode-sql-server"]
     },
@@ -767,7 +767,7 @@
         { "id": "d", "text": { "en": "Escapes special characters" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FOR JSON PATH, ROOT('orders') nests the result array under a root property — handy when the consumer expects an envelope object. It doesn't inject keys (b), sort (c), or control escaping (d — escaping is automatic)." },
+      "explanation": { "en": "FOR JSON PATH, ROOT('orders') nests the result array under a root property — handy when the consumer expects an envelope object. It doesn't inject keys ([[b]]), sort ([[c]]), or control escaping ([[d]] — escaping is automatic)." },
       "example": { "en": "SELECT Id, Total FROM Orders FOR JSON PATH, ROOT('orders');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/add-a-root-node-to-json-output-with-the-root-option-sql-server"]
     },
@@ -783,7 +783,7 @@
         { "id": "d", "text": { "en": "The column needs an index first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "PERSISTED computes and stores the value on every write; a CAST over dirty data ('N/A', '1,000') throws then. Use TRY_CAST to tolerate bad values. (b) is confusedly worded but computed columns were never writable; JSON_VALUE is explicitly supported in computed columns (c); indexes are irrelevant to the failure (d)." },
+      "explanation": { "en": "PERSISTED computes and stores the value on every write; a CAST over dirty data ('N/A', '1,000') throws then. Use TRY_CAST to tolerate bad values. ([[b]]) is confusedly worded but computed columns were never writable; JSON_VALUE is explicitly supported in computed columns ([[c]]); indexes are irrelevant to the failure ([[d]])." },
       "example": { "en": "Total AS TRY_CAST(JSON_VALUE(Doc,'$.total') AS DECIMAL(12,2)) PERSISTED -- NULL for bad data instead of an error" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/index-json-data"]
     },
@@ -799,7 +799,7 @@
         { "id": "d", "text": { "en": "CREATE TABLE T (Id INT PRIMARY KEY, Doc TEXT);" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The json data type enforces validity inherently. Bare nvarchar(max) (b) accepts any text unless you add an ISJSON CHECK. varbinary (c) accepts any bytes, and TEXT (d) is deprecated and unvalidated." },
+      "explanation": { "en": "The json data type enforces validity inherently. Bare nvarchar(max) ([[b]]) accepts any text unless you add an ISJSON CHECK. varbinary ([[c]]) accepts any bytes, and TEXT ([[d]]) is deprecated and unvalidated." },
       "example": { "en": "Type-level guarantees beat constraint-level ones: less to forget, clearer intent." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type"]
     },
@@ -844,7 +844,7 @@
         { "id": "d", "text": { "en": "nvarchar storage with a full-text index over everything" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "One hot lookup key → one cheap targeted index; compression handles the bulk-storage cost. Whole-document JSON indexing (b) pays indexing costs for searches that rarely happen. Full shredding (c) explodes a write-heavy log schema. Full-text everything (d) is the most expensive index for the least-used capability." },
+      "explanation": { "en": "One hot lookup key → one cheap targeted index; compression handles the bulk-storage cost. Whole-document JSON indexing ([[b]]) pays indexing costs for searches that rarely happen. Full shredding ([[c]]) explodes a write-heavy log schema. Full-text everything ([[d]]) is the most expensive index for the least-used capability." },
       "example": { "en": "Match index investment to query frequency — a recurring exam trade-off." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/store-json-documents-in-sql-tables"]
     },
@@ -860,7 +860,7 @@
         { "id": "d", "text": { "en": "The result type is nvarchar; json follows the same lower-than-strings precedence pattern as some other special types" } }
       ],
       "answer": ["d"],
-      "explanation": { "en": "Where a special document type combines with strings in UNION/CASE/COALESCE, conversion follows type precedence; for json-family behavior the string type wins the combined expression (the same documented pattern as vector with strings). The union does not fail (b), and a result set has exactly one type per column (c)." },
+      "explanation": { "en": "Where a special document type combines with strings in UNION/CASE/COALESCE, conversion follows type precedence; for json-family behavior the string type wins the combined expression (the same documented pattern as vector with strings). The union does not fail ([[b]]), and a result set has exactly one type per column ([[c]])." },
       "example": { "en": "SELECT Doc FROM A UNION ALL SELECT TextDoc FROM B — plan on receiving nvarchar out of the union." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type", "https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql"]
     }

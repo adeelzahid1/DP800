@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "The compression level per partition" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scheme = storage mapping (partitions → filegroups). Boundaries live in the partition *function* (b). The column is chosen when the table/index is created ON the scheme (c). Compression is set per partition via ALTER TABLE/INDEX options, not the scheme (d)." },
+      "explanation": { "en": "Scheme = storage mapping (partitions → filegroups). Boundaries live in the partition *function* ([[b]]). The column is chosen when the table/index is created ON the scheme ([[c]]). Compression is set per partition via ALTER TABLE/INDEX options, not the scheme ([[d]])." },
       "example": { "en": "CREATE PARTITION SCHEME ps AS PARTITION pf ALL TO ([PRIMARY]);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-partition-scheme-transact-sql"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "The PK must be nonclustered on partitioned tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each partition is a separate physical structure; enforcing uniqueness across them requires the partition column in the key (or an unaligned index that loses SWITCH capability). PKs are fine (b), the identity column need not drive partitioning (c), and clustered PKs work (d)." },
+      "explanation": { "en": "Each partition is a separate physical structure; enforcing uniqueness across them requires the partition column in the key (or an unaligned index that loses SWITCH capability). PKs are fine ([[b]]), the identity column need not drive partitioning ([[c]]), and clustered PKs work ([[d]])." },
       "example": { "en": "CONSTRAINT PK_Events PRIMARY KEY (EventDate, EventId) — the standard composite pattern." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "It is minimally logged but still moves data" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH re-points allocation metadata: a billion-row partition 'moves' instantly. No copying occurs — parallel copy (b), compression (c) and 'moves data' (d) all contradict its nature. That's why staging-table loads and archiving pivot on SWITCH." },
+      "explanation": { "en": "SWITCH re-points allocation metadata: a billion-row partition 'moves' instantly. No copying occurs — parallel copy ([[b]]), compression ([[c]]) and 'moves data' ([[d]]) all contradict its nature. That's why staging-table loads and archiving pivot on SWITCH." },
       "example": { "en": "ALTER TABLE dbo.FactSales SWITCH PARTITION 1 TO dbo.FactSales_Archive PARTITION 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -94,7 +94,7 @@
         { "id": "e", "text": { "en": "Both tables use different filegroups" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "SWITCH demands structural identity (schema, indexes, constraints alignment), an empty destination partition, residence on the same filegroup, and a trusted CHECK proving the staged rows fit the range. No minimum row count exists (d), and the filegroup must be the SAME, not different (e)." },
+      "explanation": { "en": "SWITCH demands structural identity (schema, indexes, constraints alignment), an empty destination partition, residence on the same filegroup, and a trusted CHECK proving the staged rows fit the range. No minimum row count exists ([[d]]), and the filegroup must be the SAME, not different ([[e]])." },
       "example": { "en": "ALTER TABLE Staging WITH CHECK ADD CONSTRAINT CK_Range CHECK (EventDate >= '2026-03-01' AND EventDate < '2026-04-01');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -110,7 +110,7 @@
         { "id": "d", "text": { "en": "Empty ranges produce more partitions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SPLIT on populated data redistributes rows across the new boundary — a size-of-data operation with massive logging. The engine allows it (b), nothing becomes read-only (c), and the partition count increase is the same either way (d). Hence the sliding-window habit: split next month's boundary while it's still empty." },
+      "explanation": { "en": "SPLIT on populated data redistributes rows across the new boundary — a size-of-data operation with massive logging. The engine allows it ([[b]]), nothing becomes read-only ([[c]]), and the partition count increase is the same either way ([[d]]). Hence the sliding-window habit: split next month's boundary while it's still empty." },
       "example": { "en": "Prepare April's boundary in March: ALTER PARTITION FUNCTION pf() SPLIT RANGE ('2026-04-01');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-partition-function-transact-sql"]
     },
@@ -142,7 +142,7 @@
         { "id": "d", "text": { "en": "ALTER TABLE dbo.Events REMOVE PARTITION (1,2);" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Partition-scoped TRUNCATE is the instant, minimally logged purge. The DELETE (b) produces the same end state but row-by-row with full logging — not 'instant'. (c) and (d) are not T-SQL statements." },
+      "explanation": { "en": "Partition-scoped TRUNCATE is the instant, minimally logged purge. The DELETE ([[b]]) produces the same end state but row-by-row with full logging — not 'instant'. ([[c]]) and ([[d]]) are not T-SQL statements." },
       "example": { "en": "Retention jobs: truncate expired partitions, then MERGE their boundaries." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/truncate-table-transact-sql"]
     },
@@ -158,7 +158,7 @@
         { "id": "d", "text": { "en": "WHERE DATEDIFF(day, OrderDate, GETDATE()) < 30" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Elimination needs a sargable range on the raw partition column. Wrapping OrderDate in YEAR/MONTH (b), CONVERT (c) or DATEDIFF (d) hides it behind a function, forcing all partitions to be scanned — the same non-SARGable rule that breaks index seeks." },
+      "explanation": { "en": "Elimination needs a sargable range on the raw partition column. Wrapping OrderDate in YEAR/MONTH ([[b]]), CONVERT ([[c]]) or DATEDIFF ([[d]]) hides it behind a function, forcing all partitions to be scanned — the same non-SARGable rule that breaks index seeks." },
       "example": { "en": "Verify in the actual plan: 'Actual Partition Count = 1' instead of the total." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -235,7 +235,7 @@
         { "id": "d", "text": { "en": "Drop the fact table's indexes, load, recreate them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The staging+SWITCH pattern does all heavy work off to the side; the production table is touched only by a millisecond metadata switch. Direct INSERT (b) and MERGE (c) hold locks and bloat the log on the live table for the entire load. Dropping indexes (d) takes the whole table effectively offline." },
+      "explanation": { "en": "The staging+SWITCH pattern does all heavy work off to the side; the production table is touched only by a millisecond metadata switch. Direct INSERT ([[b]]) and MERGE ([[c]]) hold locks and bloat the log on the live table for the entire load. Dropping indexes ([[d]]) takes the whole table effectively offline." },
       "example": { "en": "This 'load staging, switch in' pattern is THE canonical partitioning exam scenario." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -251,7 +251,7 @@
         { "id": "d", "text": { "en": "Merges FG2 into PRIMARY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NEXT USED queues one filegroup for the next partition created by SPLIT RANGE. It moves nothing existing (b), sets no read-only flag (c), and doesn't touch filegroup composition (d)." },
+      "explanation": { "en": "NEXT USED queues one filegroup for the next partition created by SPLIT RANGE. It moves nothing existing ([[b]]), sets no read-only flag ([[c]]), and doesn't touch filegroup composition ([[d]])." },
       "example": { "en": "Required before each SPLIT unless the scheme was created with a spare NEXT USED filegroup." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-partition-scheme-transact-sql"]
     },
@@ -267,7 +267,7 @@
         { "id": "d", "text": { "en": "An index rebuilt at the same time as the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Alignment means the index is partitioned identically to its base table, keeping each partition self-contained — the prerequisite for SWITCH. Key order (b), page placement (c) and maintenance timing (d) have nothing to do with alignment." },
+      "explanation": { "en": "Alignment means the index is partitioned identically to its base table, keeping each partition self-contained — the prerequisite for SWITCH. Key order ([[b]]), page placement ([[c]]) and maintenance timing ([[d]]) have nothing to do with alignment." },
       "example": { "en": "Indexes created on a partitioned table default to aligned (they inherit the scheme) unless you specify otherwise." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -283,7 +283,7 @@
         { "id": "d", "text": { "en": "Nothing — nonaligned indexes have no drawbacks" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH requires every index to be aligned; a global (nonaligned) index spans all partitions and blocks switching (disable or drop it during window maintenance). Elimination for other queries still works (b). Backups are unaffected (c). The drawback is real (d) — it's the standard trade for enforcing global uniqueness without the partition column." },
+      "explanation": { "en": "SWITCH requires every index to be aligned; a global (nonaligned) index spans all partitions and blocks switching (disable or drop it during window maintenance). Elimination for other queries still works ([[b]]). Backups are unaffected ([[c]]). The drawback is real ([[d]]) — it's the standard trade for enforcing global uniqueness without the partition column." },
       "example": { "en": "Trade-off: global uniqueness on Email vs. sliding-window SWITCH — scenario questions make you pick." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -321,7 +321,7 @@
         { "id": "d", "text": { "en": "A bit flag" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Dates give natural ranges, align with retention and loading rhythms, and make sliding windows possible. GUIDs (b) have no meaningful ranges, text (c) doesn't bucket, and a bit (d) yields only two partitions with no lifecycle meaning." },
+      "explanation": { "en": "Dates give natural ranges, align with retention and loading rhythms, and make sliding windows possible. GUIDs ([[b]]) have no meaningful ranges, text ([[c]]) doesn't bucket, and a bit ([[d]]) yields only two partitions with no lifecycle meaning." },
       "example": { "en": "Keyword mapping: 'archive by month', 'retain 13 months', 'load daily' → date partitioning." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -369,7 +369,7 @@
         { "id": "d", "text": { "en": "Shrink the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Partition-level rebuild touches only the fragmented slice — minutes instead of hours. Whole-index rebuilds (b) waste the window on static cold partitions. Recreating the table (c) is drastic, and shrinking (d) causes fragmentation rather than fixing it." },
+      "explanation": { "en": "Partition-level rebuild touches only the fragmented slice — minutes instead of hours. Whole-index rebuilds ([[b]]) waste the window on static cold partitions. Recreating the table ([[c]]) is drastic, and shrinking ([[d]]) causes fragmentation rather than fixing it." },
       "example": { "en": "ALTER INDEX IX_Fact ON dbo.Fact REBUILD PARTITION = 36 WITH (ONLINE = ON);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes"]
     },
@@ -385,7 +385,7 @@
         { "id": "d", "text": { "en": "A new partition is created" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Like SPLIT, MERGE is only metadata-fast when the affected range is empty; merging populated ranges relocates every row. It doesn't fail (b), delete (c), or add partitions (d — MERGE reduces the count). Best practice: SWITCH or TRUNCATE the partition first." },
+      "explanation": { "en": "Like SPLIT, MERGE is only metadata-fast when the affected range is empty; merging populated ranges relocates every row. It doesn't fail ([[b]]), delete ([[c]]), or add partitions ([[d]] — MERGE reduces the count). Best practice: SWITCH or TRUNCATE the partition first." },
       "example": { "en": "Correct order: SWITCH P1 out (or TRUNCATE it) → MERGE its boundary." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-partition-function-transact-sql"]
     },
@@ -401,7 +401,7 @@
         { "id": "d", "text": { "en": "Partitioning must use the columnstore key" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The canonical big-data design: date partitions give SWITCH/retention/segment-targeting, columnstore gives compression and batch-mode scans; partition elimination and rowgroup elimination stack. They combine freely (b is false); columnstore doesn't manage lifecycle (c); there is no 'columnstore key' to partition by (d)." },
+      "explanation": { "en": "The canonical big-data design: date partitions give SWITCH/retention/segment-targeting, columnstore gives compression and batch-mode scans; partition elimination and rowgroup elimination stack. They combine freely ([[b]] is false); columnstore doesn't manage lifecycle ([[c]]); there is no 'columnstore key' to partition by ([[d]])." },
       "example": { "en": "CREATE CLUSTERED COLUMNSTORE INDEX CCI ON dbo.Fact ON ps_Monthly(LoadDate);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-design-guidance"]
     },
@@ -417,7 +417,7 @@
         { "id": "d", "text": { "en": "Blob containers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL Database manages physical storage; partitioning there is about manageability (SWITCH/TRUNCATE/elimination), with everything on PRIMARY. Storage accounts, databases and blobs (b–d) are not partition targets." },
+      "explanation": { "en": "Azure SQL Database manages physical storage; partitioning there is about manageability (SWITCH/TRUNCATE/elimination), with everything on PRIMARY. Storage accounts, databases and blobs ([[b,c,d]]) are not partition targets." },
       "example": { "en": "The value of partitioning survives the cloud: lifecycle operations, not filegroup placement." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -462,7 +462,7 @@
         { "id": "d", "text": { "en": "Data loss during SWITCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Chronological inserts naturally concentrate in the latest range — true with or without partitioning (same as last-page contention on ascending keys). SPLIT never duplicates (b), elimination is a read-side concept (c), and SWITCH is transactional, never lossy (d)." },
+      "explanation": { "en": "Chronological inserts naturally concentrate in the latest range — true with or without partitioning (same as last-page contention on ascending keys). SPLIT never duplicates ([[b]]), elimination is a read-side concept ([[c]]), and SWITCH is transactional, never lossy ([[d]])." },
       "example": { "en": "Mitigations when needed: OPTIMIZE_FOR_SEQUENTIAL_KEY, more granular partitions, or In-Memory OLTP for the hot tail." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -478,7 +478,7 @@
         { "id": "d", "text": { "en": "Histogram steps beyond 200" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Incremental stats maintain per-partition information and merge it — so refreshing after loading one partition costs one partition's scan. Column stats without indexes exist anyway (b). No export feature (c). The 200-step histogram limit is unchanged (d)." },
+      "explanation": { "en": "Incremental stats maintain per-partition information and merge it — so refreshing after loading one partition costs one partition's scan. Column stats without indexes exist anyway ([[b]]). No export feature ([[c]]). The 200-step histogram limit is unchanged ([[d]])." },
       "example": { "en": "UPDATE STATISTICS dbo.Fact (S1) WITH RESAMPLE ON PARTITIONS (36);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql"]
     },
@@ -494,7 +494,7 @@
         { "id": "d", "text": { "en": "'Full-text search over descriptions'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fast, non-blocking retention/archiving is partitioning's signature capability (SWITCH/TRUNCATE partitions). Millisecond lookups (b) are index territory; 10K rows (c) is far too small; full-text (d) is a different feature." },
+      "explanation": { "en": "Fast, non-blocking retention/archiving is partitioning's signature capability (SWITCH/TRUNCATE partitions). Millisecond lookups ([[b]]) are index territory; 10K rows ([[c]]) is far too small; full-text ([[d]]) is a different feature." },
       "example": { "en": "'Delete 100M expired rows nightly' with DELETE = hours; with partition TRUNCATE = instant." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -510,7 +510,7 @@
         { "id": "d", "text": { "en": "Caching the result permanently" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Equal partitioning lets the optimizer process the join partition-by-partition (collocated join), improving parallelism and memory locality. The join still executes (b), is not rewritten to UNION (c), and SQL Server has no permanent result cache (d)." },
+      "explanation": { "en": "Equal partitioning lets the optimizer process the join partition-by-partition (collocated join), improving parallelism and memory locality. The join still executes ([[b]]), is not rewritten to UNION ([[c]]), and SQL Server has no permanent result cache ([[d]])." },
       "example": { "en": "Design hint: partition fact tables that are frequently joined on the same key/function." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -526,7 +526,7 @@
         { "id": "d", "text": { "en": "The constraint must be a DEFAULT instead" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH's instant guarantee depends on a *trusted* CHECK proving range membership without scanning. Untrusted constraints can't provide that proof. Re-validate with WITH CHECK CHECK CONSTRAINT. (b) overgeneralizes, (c) is backwards — SWITCH relies on constraints — and DEFAULT (d) is irrelevant." },
+      "explanation": { "en": "SWITCH's instant guarantee depends on a *trusted* CHECK proving range membership without scanning. Untrusted constraints can't provide that proof. Re-validate with WITH CHECK CHECK CONSTRAINT. ([[b]]) overgeneralizes, ([[c]]) is backwards — SWITCH relies on constraints — and DEFAULT ([[d]]) is irrelevant." },
       "example": { "en": "ALTER TABLE Staging WITH CHECK CHECK CONSTRAINT CK_Range; then SWITCH succeeds." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -557,7 +557,7 @@
         { "id": "d", "text": { "en": "The plan shows a Partition Function operator" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The seek/scan operator's Actual Partitioned/Partition Count properties reveal how many partitions were touched. The operator still exists (b), row estimates measure rows not partitions (c), and there is no 'Partition Function operator' (d)." },
+      "explanation": { "en": "The seek/scan operator's Actual Partitioned/Partition Count properties reveal how many partitions were touched. The operator still exists ([[b]]), row estimates measure rows not partitions ([[c]]), and there is no 'Partition Function operator' ([[d]])." },
       "example": { "en": "60 → 1 partition touched = 98% of the I/O avoided." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -589,7 +589,7 @@
         { "id": "d", "text": { "en": "Mark the partition read-only with ALTER PARTITION" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH preserves the data instantly in a separate table, letting the normal sliding window continue. Halting purges (b) breaks policy for all data. INSERT...SELECT (c) works but copies hundreds of millions of rows for no reason. There is no ALTER PARTITION read-only statement (d) — read-only filegroups exist but aren't the clean fit here." },
+      "explanation": { "en": "SWITCH preserves the data instantly in a separate table, letting the normal sliding window continue. Halting purges ([[b]]) breaks policy for all data. INSERT...SELECT ([[c]]) works but copies hundreds of millions of rows for no reason. There is no ALTER PARTITION read-only statement ([[d]]) — read-only filegroups exist but aren't the clean fit here." },
       "example": { "en": "Legal holds are the classic SWITCH-to-archive justification." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -605,7 +605,7 @@
         { "id": "d", "text": { "en": "No problem — LEFT and RIGHT are interchangeable" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With RANGE LEFT, the partition includes values ≤ '2026-01-31 00:00:00'; '2026-01-31 18:00' is greater and spills into the next partition. This end-of-month + LEFT pitfall is why the guidance is first-of-month boundaries + RANGE RIGHT. LEFT works with dates (b), boundaries aren't rewritten (c), and the choice matters greatly (d)." },
+      "explanation": { "en": "With RANGE LEFT, the partition includes values ≤ '2026-01-31 00:00:00'; '2026-01-31 18:00' is greater and spills into the next partition. This end-of-month + LEFT pitfall is why the guidance is first-of-month boundaries + RANGE RIGHT. LEFT works with dates ([[b]]), boundaries aren't rewritten ([[c]]), and the choice matters greatly ([[d]])." },
       "example": { "en": "Safe pattern: RANGE RIGHT FOR VALUES ('2026-01-01','2026-02-01', …)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-partition-function-transact-sql"]
     },
@@ -621,7 +621,7 @@
         { "id": "d", "text": { "en": "Lock escalation is removed in SQL Server 2025" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ALTER TABLE ... SET (LOCK_ESCALATION = AUTO) permits partition-scoped escalation on partitioned tables, so a bulk update of one month doesn't lock the other months. Escalation still exists (b, d), and partitioning certainly doesn't force table locks (c)." },
+      "explanation": { "en": "ALTER TABLE ... SET (LOCK_ESCALATION = AUTO) permits partition-scoped escalation on partitioned tables, so a bulk update of one month doesn't lock the other months. Escalation still exists ([[b,d]]), and partitioning certainly doesn't force table locks ([[c]])." },
       "example": { "en": "Default is TABLE; AUTO is opt-in because partition escalation can deadlock differently." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -653,7 +653,7 @@
         { "id": "d", "text": { "en": "Partitioning on numbers is slower than on dates" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server only offers range partitioning; arbitrary id ranges don't give elimination (queries rarely filter id ranges), don't enable sliding windows, and complicate unique keys. Ids are legal keys (b), filegroup mapping is flexible (c), and the data type isn't the issue (d)." },
+      "explanation": { "en": "SQL Server only offers range partitioning; arbitrary id ranges don't give elimination (queries rarely filter id ranges), don't enable sliding windows, and complicate unique keys. Ids are legal keys ([[b]]), filegroup mapping is flexible ([[c]]), and the data type isn't the issue ([[d]])." },
       "example": { "en": "Load-spreading belongs to storage/compute design (or sharding), not partition functions." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -669,7 +669,7 @@
         { "id": "d", "text": { "en": "$PARTITION requires sysadmin" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "$PARTITION works in predicates, letting you target one partition explicitly (handy for maintenance/verification queries). It's not SELECT-only (b), is purely computational (c), and needs no special permission (d)." },
+      "explanation": { "en": "$PARTITION works in predicates, letting you target one partition explicitly (handy for maintenance/verification queries). It's not SELECT-only ([[b]]), is purely computational ([[c]]), and needs no special permission ([[d]])." },
       "example": { "en": "SELECT COUNT(*) FROM dbo.Events WHERE $PARTITION.pf_Monthly(EventDate) = 5;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/partition-transact-sql"]
     },
@@ -685,7 +685,7 @@
         { "id": "d", "text": { "en": "Elimination of transaction logging" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Lifecycle operations and partition-scoped maintenance are the designed wins. Query speed improves only where elimination applies — never automatically (c). Logging always continues (d)." },
+      "explanation": { "en": "Lifecycle operations and partition-scoped maintenance are the designed wins. Query speed improves only where elimination applies — never automatically ([[c]]). Logging always continues ([[d]])." },
       "example": { "en": "Manageability first; performance when predicates align — the two-sentence partitioning summary." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -701,7 +701,7 @@
         { "id": "d", "text": { "en": "Nothing — functions are copied per table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A partition function is shared metadata: ALTERing it restructures every dependent scheme/table simultaneously. If one table already has data in the split range, that split becomes a data-moving operation for it. (b)–(d) misunderstand the sharing model." },
+      "explanation": { "en": "A partition function is shared metadata: ALTERing it restructures every dependent scheme/table simultaneously. If one table already has data in the split range, that split becomes a data-moving operation for it. ([[b,c,d]]) misunderstand the sharing model." },
       "example": { "en": "Design choice: shared function for lockstep tables; separate functions for independent lifecycles." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-partition-function-transact-sql"]
     },
@@ -717,7 +717,7 @@
         { "id": "d", "text": { "en": "Temporal history tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Compression is settable per partition: hot partitions stay fast (ROW/COLUMNSTORE), cold ones shrink (PAGE/COLUMNSTORE_ARCHIVE). Masking (b) and RLS (c) are security features; temporal (d) is history tracking." },
+      "explanation": { "en": "Compression is settable per partition: hot partitions stay fast (ROW/COLUMNSTORE), cold ones shrink (PAGE/COLUMNSTORE_ARCHIVE). Masking ([[b]]) and RLS ([[c]]) are security features; temporal ([[d]]) is history tracking." },
       "example": { "en": "ALTER TABLE Fact REBUILD PARTITION = 3 WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/data-compression/data-compression"]
     },
@@ -733,7 +733,7 @@
         { "id": "d", "text": { "en": "Only rows that violated the CHECK constraint" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH transfers the allocation units — the source ends empty, the destination owns the data. Nothing is copied (b) or filtered (c, d); rows violating the CHECK would have made the SWITCH fail entirely beforehand." },
+      "explanation": { "en": "SWITCH transfers the allocation units — the source ends empty, the destination owns the data. Nothing is copied ([[b]]) or filtered ([[c,d]]); rows violating the CHECK would have made the SWITCH fail entirely beforehand." },
       "example": { "en": "The empty staging table is immediately reusable for the next load cycle." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -764,7 +764,7 @@
         { "id": "d", "text": { "en": "They are dropped permanently with no recreate option" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Index alignment is your responsibility when repartitioning: existing nonclustered indexes stay as built (unaligned) until recreated ON the scheme. Nothing re-aligns silently (b), format conversion doesn't happen (c), and recreation is always possible (d)." },
+      "explanation": { "en": "Index alignment is your responsibility when repartitioning: existing nonclustered indexes stay as built (unaligned) until recreated ON the scheme. Nothing re-aligns silently ([[b]]), format conversion doesn't happen ([[c]]), and recreation is always possible ([[d]])." },
       "example": { "en": "CREATE INDEX IX ON dbo.Fact(Col) WITH (DROP_EXISTING = ON) ON ps_Monthly(LoadDate);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -780,7 +780,7 @@
         { "id": "d", "text": { "en": "No partitioning — 3 years never needs it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Granularity should match the finest lifecycle operation: daily SWITCH loads require daily partitions (you can only switch whole partitions). Monthly (b) would block the daily staging pattern; yearly (c) blocks both loads and 13-month retention; (d) ignores stated operational needs. 1,095 partitions is well within the 15,000 limit." },
+      "explanation": { "en": "Granularity should match the finest lifecycle operation: daily SWITCH loads require daily partitions (you can only switch whole partitions). Monthly ([[b]]) would block the daily staging pattern; yearly ([[c]]) blocks both loads and 13-month retention; ([[d]]) ignores stated operational needs. 1,095 partitions is well within the 15,000 limit." },
       "example": { "en": "Rule: partition at the grain of your SWITCH/purge operations, not your reports." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
     },
@@ -841,7 +841,7 @@
         { "id": "d", "text": { "en": "The error indicates data corruption" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SWITCH's instant nature depends on cleanly handing over per-partition structures. Index types whose internal graphs/structures span the whole table (like DiskANN vector indexes) can't be sliced per partition, so operations like SWITCH/TRUNCATE get blocked while they exist. SWITCH never rebuilds (b), vector columns can live in partitioned tables (c), and no corruption is implied (d)." },
+      "explanation": { "en": "SWITCH's instant nature depends on cleanly handing over per-partition structures. Index types whose internal graphs/structures span the whole table (like DiskANN vector indexes) can't be sliced per partition, so operations like SWITCH/TRUNCATE get blocked while they exist. SWITCH never rebuilds ([[b]]), vector columns can live in partitioned tables ([[c]]), and no corruption is implied ([[d]])." },
       "example": { "en": "Pattern: drop the special index, perform the partition operation, recreate it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes", "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
     }

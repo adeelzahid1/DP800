@@ -158,7 +158,7 @@
         { "id": "d", "text": { "en": "WHERE OrderDate LIKE '2026%'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A range on the raw column allows an index seek. Functions/casts on the column (b, c) and LIKE on a date (d) prevent seeks." },
+      "explanation": { "en": "A range on the raw column allows an index seek. Functions/casts on the column ([[b,c]]) and LIKE on a date ([[d]]) prevent seeks." },
       "example": { "en": "Half-open ranges (>= start AND < next start) also handle times correctly." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },

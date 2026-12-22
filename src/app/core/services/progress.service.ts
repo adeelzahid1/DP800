@@ -2,11 +2,11 @@ import { Injectable, computed, effect, signal } from '@angular/core';
 import {
   ActivityMap,
   CardMap,
-  DEFAULT_SETTINGS,
   MockAttempt,
   PortalSettings,
   ProgressMap,
   QuestionProgress,
+  upgradeSettings,
 } from '../models/progress.models';
 import { dayNumber, effectiveDueDay, scheduleNext } from '../utils/srs';
 
@@ -32,15 +32,6 @@ function seedActivity(progress: ProgressMap, cards: CardMap): ActivityMap {
     out[day] = { n: (out[day]?.n ?? 0) + 1 };
   }
   return out;
-}
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? { ...fallback, ...(JSON.parse(raw) as object) } as T : fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 function readJsonRaw<T>(key: string, fallback: T): T {
@@ -81,7 +72,9 @@ export interface AggStats {
 @Injectable({ providedIn: 'root' })
 export class ProgressService {
   readonly progress = signal<ProgressMap>(readJsonRaw<ProgressMap>(KEY_PROGRESS, {}));
-  readonly settings = signal<PortalSettings>(readJson(KEY_SETTINGS, DEFAULT_SETTINGS));
+  readonly settings = signal<PortalSettings>(
+    upgradeSettings(readJsonRaw<Partial<PortalSettings>>(KEY_SETTINGS, {})),
+  );
   readonly mockHistory = signal<MockAttempt[]>(readJsonRaw<MockAttempt[]>(KEY_MOCKS, []));
   /** Flashcard review state, kept apart so cards don't affect question stats. */
   readonly cards = signal<CardMap>(readJsonRaw<CardMap>(KEY_CARDS, {}));
@@ -349,7 +342,7 @@ export class ProgressService {
         return 'This file was exported by a newer version of the portal. Update the portal and try again.';
       }
       if (data.progress) this.progress.set(data.progress);
-      if (data.settings) this.settings.set({ ...DEFAULT_SETTINGS, ...data.settings });
+      if (data.settings) this.settings.set(upgradeSettings(data.settings));
       if (data.mockHistory) this.mockHistory.set(data.mockHistory);
       if (data.cards) this.cards.set(data.cards);
       if (data.activity) this.activity.set(data.activity);

@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "The WHERE clause is ignored" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Masking is applied only to output; filters, joins and functions run against real data. That's why DDM is not a security boundary against users who can write ad-hoc queries. No error occurs (c) and predicates are honored (b, d are wrong)." },
+      "explanation": { "en": "Masking is applied only to output; filters, joins and functions run against real data. That's why DDM is not a security boundary against users who can write ad-hoc queries. No error occurs ([[c]]) and predicates are honored ([[b,d]] are wrong)." },
       "example": { "en": "Repeated range queries let a determined user binary-search the true value." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "GRANT SELECT ON dbo.Customers TO SupportRole;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Granular UNMASK (column level, supported in modern SQL Server and Azure SQL) reveals exactly Email. Database-wide UNMASK (b) would also reveal Phone. Removing the phone mask (c) does the opposite of the requirement. SELECT alone (d) still returns masked values." },
+      "explanation": { "en": "Granular UNMASK (column level, supported in modern SQL Server and Azure SQL) reveals exactly Email. Database-wide UNMASK ([[b]]) would also reveal Phone. Removing the phone mask ([[c]]) does the opposite of the requirement. SELECT alone ([[d]]) still returns masked values." },
       "example": { "en": "UNMASK scopes: database, schema, table, column." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -107,7 +107,7 @@
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "partial(prefix, padding, suffix): keep 0 leading characters, insert 'XXX-XX-', keep the last 4. default() and email() take no such arguments. A suffix of 0 would show no digits; 11 would reveal everything." },
-      "example": { "en": "partial(2,\"****\",2) on 'ABCDEFGH' → AB****GH." },
+      "example": { "en": "`partial(2,\"****\",2)` on 'ABCDEFGH' → `AB****GH`." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
     {
@@ -138,7 +138,7 @@
         { "id": "d", "text": { "en": "A certificate and a symmetric key" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The predicate function (inline TVF, schema-bound) holds the logic; the security policy binds it to tables as filter/block predicates. Triggers/views (b) were the pre-RLS workarounds, CHECK constraints (c) validate values, and keys (d) belong to encryption." },
+      "explanation": { "en": "The predicate function (inline TVF, schema-bound) holds the logic; the security policy binds it to tables as filter/block predicates. Triggers/views ([[b]]) were the pre-RLS workarounds, CHECK constraints ([[c]]) validate values, and keys ([[d]]) belong to encryption." },
       "example": { "en": "CREATE SECURITY POLICY p ADD FILTER PREDICATE Security.fn(TenantId) ON dbo.Orders WITH (STATE = ON);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -154,7 +154,7 @@
         { "id": "d", "text": { "en": "The insert fails with a syntax error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Filter predicates affect reads (and which rows UPDATE/DELETE can touch); they don't validate new rows. AFTER INSERT block predicates stop users writing rows that violate the predicate. RLS never rewrites values (c)." },
+      "explanation": { "en": "Filter predicates affect reads (and which rows UPDATE/DELETE can touch); they don't validate new rows. AFTER INSERT block predicates stop users writing rows that violate the predicate. RLS never rewrites values ([[c]])." },
       "example": { "en": "ADD BLOCK PREDICATE Security.fn_Tenant(TenantId) ON dbo.Orders AFTER INSERT" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -170,7 +170,7 @@
         { "id": "d", "text": { "en": "Create one database per tenant" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With a shared login, USER_NAME() (b) is identical for everyone. SESSION_CONTEXT carries per-request identity, and @read_only = 1 prevents later code changing it. App-side WHERE clauses (c) are exactly the fragile pattern RLS replaces. Database-per-tenant (d) is a different architecture, not an RLS mechanism." },
+      "explanation": { "en": "With a shared login, USER_NAME() ([[b]]) is identical for everyone. SESSION_CONTEXT carries per-request identity, and @read_only = 1 prevents later code changing it. App-side WHERE clauses ([[c]]) are exactly the fragile pattern RLS replaces. Database-per-tenant ([[d]]) is a different architecture, not an RLS mechanism." },
       "example": { "en": "EXEC sp_set_session_context @key = N'TenantId', @value = 42, @read_only = 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-set-session-context-transact-sql"]
     },
@@ -237,7 +237,7 @@
         { "id": "d", "text": { "en": "It is required for any SESSION_CONTEXT use" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Once set read-only, the key can't be overwritten until the connection resets — attackers who gain SQL execution later in the session can't hop tenants. It isn't persisted (b), doesn't change performance (c), and is optional in general (d)." },
+      "explanation": { "en": "Once set read-only, the key can't be overwritten until the connection resets — attackers who gain SQL execution later in the session can't hop tenants. It isn't persisted ([[b]]), doesn't change performance ([[c]]), and is optional in general ([[d]])." },
       "example": { "en": "Connection pooling resets session context when a pooled connection is reused (sp_reset_connection)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-set-session-context-transact-sql"]
     },
@@ -269,7 +269,7 @@
         { "id": "d", "text": { "en": "Add NOLOCK hints" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The predicate is inlined into every query; complex lookups multiply cost. A cheap comparison plus supporting indexes keeps plans seekable. Disabling security (b) is unacceptable, mTVFs (c) aren't allowed as predicates and would be slower, and NOLOCK (d) addresses locking, not predicate cost." },
+      "explanation": { "en": "The predicate is inlined into every query; complex lookups multiply cost. A cheap comparison plus supporting indexes keeps plans seekable. Disabling security ([[b]]) is unacceptable, mTVFs ([[c]]) aren't allowed as predicates and would be slower, and NOLOCK ([[d]]) addresses locking, not predicate cost." },
       "example": { "en": "Index pattern: (TenantId, OrderDate) so the predicate becomes a seek prefix." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -339,7 +339,7 @@
         { "id": "d", "text": { "en": "It encrypts the column on disk" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "DDM's value is transparent exposure reduction. It does NOT prevent inference via predicates (c) and does not encrypt anything (d)." },
+      "explanation": { "en": "DDM's value is transparent exposure reduction. It does NOT prevent inference via predicates ([[c]]) and does not encrypt anything ([[d]])." },
       "example": { "en": "Pair DDM with restricted ad-hoc query access to make inference harder." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -432,7 +432,7 @@
         { "id": "d", "text": { "en": "It doesn't — any function type works" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Inline TVFs expand into the query like views, letting the optimizer apply the predicate as part of the plan (seeks, pushdown). Scalar functions aren't deprecated (b), predicates must be side-effect free (c), and only inline TVFs are accepted (d)." },
+      "explanation": { "en": "Inline TVFs expand into the query like views, letting the optimizer apply the predicate as part of the plan (seeks, pushdown). Scalar functions aren't deprecated ([[b]]), predicates must be side-effect free ([[c]]), and only inline TVFs are accepted ([[d]])." },
       "example": { "en": "Same reason inline TVFs beat multi-statement TVFs in general." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -463,7 +463,7 @@
         { "id": "d", "text": { "en": "Disable the policy for managers' sessions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Predicate logic can include role checks so privileged roles pass for every row. Duplicating tables (b) is unmaintainable, UNMASK (c) affects masking not rows, and toggling the policy per session (d) isn't possible and would be insecure." },
+      "explanation": { "en": "Predicate logic can include role checks so privileged roles pass for every row. Duplicating tables ([[b]]) is unmaintainable, UNMASK ([[c]]) affects masking not rows, and toggling the policy per session ([[d]]) isn't possible and would be insecure." },
       "example": { "en": "WHERE @SalesRep = USER_NAME() OR IS_ROLEMEMBER('Managers') = 1" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -495,7 +495,7 @@
         { "id": "d", "text": { "en": "Only on Enterprise edition" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Storage-protection requirements need real cryptography. Masking changes display only; it's never equivalent to encryption regardless of function (c) or edition (d)." },
+      "explanation": { "en": "Storage-protection requirements need real cryptography. Masking changes display only; it's never equivalent to encryption regardless of function ([[c]]) or edition ([[d]])." },
       "example": { "en": "Layering: encrypt at storage, mask at display, RLS for row scope." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -511,7 +511,7 @@
         { "id": "d", "text": { "en": "INFORMATION_SCHEMA.MASKS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.masked_columns exposes is_masked and masking_function. sys.security_policies (b) lists RLS policies; the other two don't exist." },
+      "explanation": { "en": "sys.masked_columns exposes is_masked and masking_function. sys.security_policies ([[b]]) lists RLS policies; the other two don't exist." },
       "example": { "en": "SELECT OBJECT_NAME(object_id), name, masking_function FROM sys.masked_columns;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-masked-columns-transact-sql"]
     },
@@ -558,7 +558,7 @@
         { "id": "d", "text": { "en": "Nothing — this is impossible with RLS enabled" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Constraints are enforced across ALL rows, regardless of RLS visibility, so an error tells tenant A that the value exists elsewhere — an information side channel. Scoping uniqueness per tenant (TenantId, InvoiceNo) fixes both the leak and the business logic. RLS isn't broken (b); dropping integrity (c) is wrong; and it is very possible (d)." },
+      "explanation": { "en": "Constraints are enforced across ALL rows, regardless of RLS visibility, so an error tells tenant A that the value exists elsewhere — an information side channel. Scoping uniqueness per tenant (TenantId, InvoiceNo) fixes both the leak and the business logic. RLS isn't broken ([[b]]); dropping integrity ([[c]]) is wrong; and it is very possible ([[d]])." },
       "example": { "en": "CONSTRAINT UQ_Invoice UNIQUE (TenantId, InvoiceNo)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -590,7 +590,7 @@
         { "id": "d", "text": { "en": "Rows of tenant 0" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An unset key returns NULL; NULL = TenantId is never true, so the filter removes everything — fail-closed behavior. No error is raised (c), and nothing defaults to tenant 0 (d)." },
+      "explanation": { "en": "An unset key returns NULL; NULL = TenantId is never true, so the filter removes everything — fail-closed behavior. No error is raised ([[c]]), and nothing defaults to tenant 0 ([[d]])." },
       "example": { "en": "Empty result sets after deployment usually mean the app isn't setting the context." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/session-context-transact-sql"]
     },
@@ -606,7 +606,7 @@
         { "id": "d", "text": { "en": "RLS only applies to stored procedures" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Centralized enforcement means one forgotten WHERE clause can't leak data. RLS applies to all queries on the table, not only procedures (d)." },
+      "explanation": { "en": "Centralized enforcement means one forgotten WHERE clause can't leak data. RLS applies to all queries on the table, not only procedures ([[d]])." },
       "example": { "en": "Reports, ad-hoc tools and new endpoints inherit RLS automatically." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -622,7 +622,7 @@
         { "id": "d", "text": { "en": "Use a multi-statement TVF for richer predicate logic" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Block predicates stop cross-tenant writes, and read-only context prevents tenant switching mid-session. db_owner (c) can alter policies — the opposite of least privilege — and multi-statement TVFs (d) aren't allowed as predicates." },
+      "explanation": { "en": "Block predicates stop cross-tenant writes, and read-only context prevents tenant switching mid-session. db_owner ([[c]]) can alter policies — the opposite of least privilege — and multi-statement TVFs ([[d]]) aren't allowed as predicates." },
       "example": { "en": "Least-privileged app login + read-only context + filter/block predicates." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -683,7 +683,7 @@
         { "id": "d", "text": { "en": "It works only on Azure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The inference weakness is the key caveat. DDM has little overhead (b), needs no app rewrites (c), and exists in SQL Server too (d)." },
+      "explanation": { "en": "The inference weakness is the key caveat. DDM has little overhead ([[b]]), needs no app rewrites ([[c]]), and exists in SQL Server too ([[d]])." },
       "example": { "en": "Position DDM as exposure reduction for trusted-but-not-privileged users." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -746,7 +746,7 @@
         { "id": "d", "text": { "en": "Drop RLS permanently" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A predicate exception keeps protection active for everyone else. Toggling the policy (b) opens a window for all users; sysadmin (c) is far beyond what ETL needs; dropping RLS (d) removes the control." },
+      "explanation": { "en": "A predicate exception keeps protection active for everyone else. Toggling the policy ([[b]]) opens a window for all users; sysadmin ([[c]]) is far beyond what ETL needs; dropping RLS ([[d]]) removes the control." },
       "example": { "en": "WHERE @TenantId = CAST(SESSION_CONTEXT(N'TenantId') AS INT) OR IS_ROLEMEMBER('EtlRole') = 1" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -778,7 +778,7 @@
         { "id": "d", "text": { "en": "It's impossible" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Impersonation runs the query in the user's context so predicates evaluate as they would for that user. There's no SET RLS_USER (b), and disabling the policy (c) tests nothing." },
+      "explanation": { "en": "Impersonation runs the query in the user's context so predicates evaluate as they would for that user. There's no SET RLS_USER ([[b]]), and disabling the policy ([[c]]) tests nothing." },
       "example": { "en": "Also set SESSION_CONTEXT in the test session when predicates depend on it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-transact-sql"]
     },
@@ -794,7 +794,7 @@
         { "id": "d", "text": { "en": "Grant UNMASK" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Aggregations run on real values, so with DDM analysts could also filter down to one person (WHERE EmployeeId = …) and infer the salary; masking alone isn't enough (b). RLS hides rows, which breaks the averages (c). UNMASK (d) reveals everything. Permission design — only aggregates exposed — enforces the requirement." },
+      "explanation": { "en": "Aggregations run on real values, so with DDM analysts could also filter down to one person (WHERE EmployeeId = …) and infer the salary; masking alone isn't enough ([[b]]). RLS hides rows, which breaks the averages ([[c]]). UNMASK ([[d]]) reveals everything. Permission design — only aggregates exposed — enforces the requirement." },
       "example": { "en": "CREATE VIEW dbo.vDeptSalaryAvg AS SELECT DeptId, AVG(Salary) AS AvgSalary FROM dbo.Employees GROUP BY DeptId;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
     },
@@ -826,7 +826,7 @@
         { "id": "d", "text": { "en": "Use DDM" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB supports sending authenticated user claims to SQL via session context, which RLS predicates can consume. That keeps enforcement in the database even with one connection. Per-user DB users (c) don't scale for API traffic, and DDM (d) doesn't restrict rows." },
+      "explanation": { "en": "DAB supports sending authenticated user claims to SQL via session context, which RLS predicates can consume. That keeps enforcement in the database even with one connection. Per-user DB users ([[c]]) don't scale for API traffic, and DDM ([[d]]) doesn't restrict rows." },
       "example": { "en": "Enable set-session-context in the DAB data-source options; predicates read SESSION_CONTEXT(N'oid') or a role claim." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/azure-sql-session-context-rls"]
     },

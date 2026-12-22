@@ -618,7 +618,7 @@
         { "id": "d", "text": { "en": "How many users repeated the search" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Recall = relevant returned ÷ all relevant. Option B is precision; option C describes Mean Reciprocal Rank." },
+      "explanation": { "en": "Recall = relevant returned ÷ all relevant. Option [[b]] is precision; option [[c]] describes Mean Reciprocal Rank." },
       "example": { "en": "Found 6 of 10 relevant documents → recall 0.6." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -686,7 +686,7 @@
         { "id": "d", "text": { "en": "SELECT ProductID FROM dbo.Products WHERE Description LIKE @q" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FREETEXTTABLE returns RANK; converting it to a position with ROW_NUMBER (or RANK()) prepares the list for RRF, and the price filter applies. Option B has no relevance order, C is the vector branch, and D isn't linguistic or ranked." },
+      "explanation": { "en": "FREETEXTTABLE returns RANK; converting it to a position with ROW_NUMBER (or RANK()) prepares the list for RRF, and the price filter applies. Option [[b]] has no relevance order, [[c]] is the vector branch, and [[d]] isn't linguistic or ranked." },
       "example": { "en": "The vector branch produces vec_rank the same way, ordered by distance." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },

@@ -13,7 +13,7 @@
         { "id": "d", "text": { "en": "1, 3, 3" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RANK gives ties the same rank and then skips: two firsts consume positions 1 and 2, so the next row is 3. DENSE_RANK would give 1,1,2 (b) and ROW_NUMBER 1,2,3 (c). (d) is no function's behavior." },
+      "explanation": { "en": "RANK gives ties the same rank and then skips: two firsts consume positions 1 and 2, so the next row is 3. DENSE_RANK would give 1,1,2 ([[b]]) and ROW_NUMBER 1,2,3 ([[c]]). ([[d]]) is no function's behavior." },
       "example": { "en": "SELECT Score, RANK() OVER (ORDER BY Score DESC), DENSE_RANK() OVER (ORDER BY Score DESC) FROM T;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/rank-transact-sql"]
     },
@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "They are identical in output" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OVER computes across a window but doesn't collapse rows — detail plus aggregate side by side. GROUP BY reduces to one row per group (c false). Performance depends on the query (b), and outputs differ structurally (d)." },
+      "explanation": { "en": "OVER computes across a window but doesn't collapse rows — detail plus aggregate side by side. GROUP BY reduces to one row per group ([[c]] false). Performance depends on the query ([[b]]), and outputs differ structurally ([[d]])." },
       "example": { "en": "SELECT OrderId, Total, SUM(Total) OVER (PARTITION BY CustomerId) AS CustomerTotal FROM Orders;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "ORDER BY is not allowed in OVER" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Logical processing: WHERE runs before SELECT, where window functions are computed. PARTITION BY is optional (b), rn isn't reserved (c), and ORDER BY inside OVER is standard (d). Wrap in a CTE and filter outside." },
+      "explanation": { "en": "Logical processing: WHERE runs before SELECT, where window functions are computed. PARTITION BY is optional ([[b]]), rn isn't reserved ([[c]]), and ORDER BY inside OVER is standard ([[d]]). Wrap in a CTE and filter outside." },
       "example": { "en": "WITH R AS (SELECT *, ROW_NUMBER() OVER (ORDER BY Total DESC) rn FROM Orders) SELECT * FROM R WHERE rn <= 10;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "Two anchors combined with INTERSECT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The anchor seeds the result; the recursive member references the CTE and runs until it returns no rows; UNION ALL joins the generations. BEGIN/END (b) and cursors (c) are procedural constructs, and INTERSECT (d) is not valid between the members." },
+      "explanation": { "en": "The anchor seeds the result; the recursive member references the CTE and runs until it returns no rows; UNION ALL joins the generations. BEGIN/END ([[b]]) and cursors ([[c]]) are procedural constructs, and INTERSECT ([[d]]) is not valid between the members." },
       "example": { "en": "WITH H AS (anchor UNION ALL recursive-ref) SELECT * FROM H;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "Increase the server's max worker threads" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MAXRECURSION is a per-statement query hint (default 100; 0 removes the cap — use carefully against cycles). Views don't change recursion limits (b), UNION only adds dedup cost (c), and worker threads are unrelated (d)." },
+      "explanation": { "en": "MAXRECURSION is a per-statement query hint (default 100; 0 removes the cap — use carefully against cycles). Views don't change recursion limits ([[b]]), UNION only adds dedup cost ([[c]]), and worker threads are unrelated ([[d]])." },
       "example": { "en": "SELECT * FROM OrgChart OPTION (MAXRECURSION 0); -- after verifying the hierarchy is acyclic" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -122,7 +122,7 @@
         { "id": "d", "text": { "en": "ORDER BY must be descending" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With ORDER BY and no frame, the window ends at the current row — so the 'last value so far' IS the current row. Declaring the full-partition frame fixes it. The function is fine (b); partitioning (c) and sort direction (d) aren't the cause (DESC ordering is a workaround that changes semantics elsewhere)." },
+      "explanation": { "en": "With ORDER BY and no frame, the window ends at the current row — so the 'last value so far' IS the current row. Declaring the full-partition frame fixes it. The function is fine ([[b]]); partitioning ([[c]]) and sort direction ([[d]]) aren't the cause (DESC ordering is a workaround that changes semantics elsewhere)." },
       "example": { "en": "LAST_VALUE(Total) OVER (PARTITION BY CustomerId ORDER BY OrderDate ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/last-value-transact-sql"]
     },
@@ -154,7 +154,7 @@
         { "id": "d", "text": { "en": "A WHILE loop deleting one duplicate per pass" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deleting through a CTE whose ROW_NUMBER marks survivors (rn=1) vs duplicates (rn>1) is THE canonical dedup pattern — one set-based statement. GROUP BY can't be a DELETE target like that (b). DISTINCT rebuilds (c) works but is heavy-handed and loses non-grouped columns' control. Loops (d) are RBAR." },
+      "explanation": { "en": "Deleting through a CTE whose ROW_NUMBER marks survivors (rn=1) vs duplicates (rn>1) is THE canonical dedup pattern — one set-based statement. GROUP BY can't be a DELETE target like that ([[b]]). DISTINCT rebuilds ([[c]]) works but is heavy-handed and loses non-grouped columns' control. Loops ([[d]]) are RBAR." },
       "example": { "en": "WITH D AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY Email ORDER BY CreatedAt) rn FROM C) DELETE FROM D WHERE rn > 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/row-number-transact-sql"]
     },
@@ -186,7 +186,7 @@
         { "id": "d", "text": { "en": "It fails unless rows divide evenly" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NTILE distributes remainders to the leading buckets: 10/4 = 2 remainder 2 → first two buckets get 3. It never fails on uneven counts (d), and the extra rows always go to the front, not the back (b)." },
+      "explanation": { "en": "NTILE distributes remainders to the leading buckets: 10/4 = 2 remainder 2 → first two buckets get 3. It never fails on uneven counts ([[d]]), and the extra rows always go to the front, not the back ([[b]])." },
       "example": { "en": "Quartile analysis of customers by revenue: NTILE(4) tags each row 1–4." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ntile-transact-sql"]
     },
@@ -219,7 +219,7 @@
         { "id": "d", "text": { "en": "Total / COUNT(*) * 100" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SUM(Total) OVER () — empty OVER — aggregates the whole result set while keeping rows, enabling the per-row ratio. Bare SUM (b) demands GROUP BY and collapses rows. PERCENT (c) isn't a function. (d) divides by row count, a different number entirely." },
+      "explanation": { "en": "SUM(Total) OVER () — empty OVER — aggregates the whole result set while keeping rows, enabling the per-row ratio. Bare SUM ([[b]]) demands GROUP BY and collapses rows. PERCENT ([[c]]) isn't a function. ([[d]]) divides by row count, a different number entirely." },
       "example": { "en": "SELECT Region, Total, 100.0*Total/SUM(Total) OVER () AS Pct FROM RegionTotals;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -235,7 +235,7 @@
         { "id": "d", "text": { "en": "Error 530 fires at level 100 regardless" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MAXRECURSION 0 removes the safety net and T-SQL has no built-in cycle detection (unlike some engines' CYCLE clause) — the query spins. UNION ALL keeps duplicates by definition (c). Error 530 is exactly what 0 disables (d). Guard cycles yourself (track a path string or level cap)." },
+      "explanation": { "en": "MAXRECURSION 0 removes the safety net and T-SQL has no built-in cycle detection (unlike some engines' CYCLE clause) — the query spins. UNION ALL keeps duplicates by definition ([[c]]). Error 530 is exactly what 0 disables ([[d]]). Guard cycles yourself (track a path string or level cap)." },
       "example": { "en": "Defensive: WHERE oc.Lvl < 100 in the recursive member, or detect with a visited-path column." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -251,7 +251,7 @@
         { "id": "d", "text": { "en": "They always return identical results" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "x NOT IN (…, NULL) evaluates to UNKNOWN for every x (x <> NULL is never true), silently emptying results — the classic NULL bomb. NOT EXISTS tests row existence and is NULL-immune. Age (b) and indexing (c) aren't the point; results differ exactly when NULLs appear (d)." },
+      "explanation": { "en": "x NOT IN (…, NULL) evaluates to UNKNOWN for every x (x <> NULL is never true), silently emptying results — the classic NULL bomb. NOT EXISTS tests row existence and is NULL-immune. Age ([[b]]) and indexing ([[c]]) aren't the point; results differ exactly when NULLs appear ([[d]])." },
       "example": { "en": "SELECT c.* FROM Customers c WHERE NOT EXISTS (SELECT 1 FROM Orders o WHERE o.CustomerId = c.CustomerId);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/exists-transact-sql"]
     },
@@ -267,7 +267,7 @@
         { "id": "d", "text": { "en": "DISTINCT on CustomerId" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "APPLY executes the correlated TOP-1 subquery per customer — the idiomatic 'latest row per group' (ROW_NUMBER is the equal alternative). TOP can't go in ON (b). GROUP BY can't return non-aggregated detail columns (c). DISTINCT dedups rows, it doesn't pick the latest (d)." },
+      "explanation": { "en": "APPLY executes the correlated TOP-1 subquery per customer — the idiomatic 'latest row per group' (ROW_NUMBER is the equal alternative). TOP can't go in ON ([[b]]). GROUP BY can't return non-aggregated detail columns ([[c]]). DISTINCT dedups rows, it doesn't pick the latest ([[d]])." },
       "example": { "en": "With an index on (CustomerId, OrderDate DESC) INCLUDE(...), APPLY turns into cheap per-customer seeks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"]
     },
@@ -328,7 +328,7 @@
         { "id": "d", "text": { "en": "Rounds to the nearest month boundary" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DATETRUNC(part, date) floors a date to the given part — the modern replacement for FORMAT/CONVERT string-grouping hacks, keeping the result a true date type (sortable, SARGable in joins). It doesn't involve time zones (b), returns date types not strings (c), and truncates (floors), never rounds (d)." },
+      "explanation": { "en": "DATETRUNC(part, date) floors a date to the given part — the modern replacement for FORMAT/CONVERT string-grouping hacks, keeping the result a true date type (sortable, SARGable in joins). It doesn't involve time zones ([[b]]), returns date types not strings ([[c]]), and truncates (floors), never rounds ([[d]])." },
       "example": { "en": "GROUP BY DATETRUNC(month, OrderDate) — tidy monthly buckets." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/datetrunc-transact-sql"]
     },
@@ -344,7 +344,7 @@
         { "id": "d", "text": { "en": "NTILE(90)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL's RANGE supports only UNBOUNDED/CURRENT ROW — no numeric or interval offsets (b is invalid syntax). ROWS counts rows, not days — wrong when days are missing (c). NTILE buckets rows (d). The standard workarounds: correlated APPLY on the date window, or a calendar table to densify then ROWS." },
+      "explanation": { "en": "T-SQL's RANGE supports only UNBOUNDED/CURRENT ROW — no numeric or interval offsets ([[b]] is invalid syntax). ROWS counts rows, not days — wrong when days are missing ([[c]]). NTILE buckets rows ([[d]]). The standard workarounds: correlated APPLY on the date window, or a calendar table to densify then ROWS." },
       "example": { "en": "CROSS APPLY (SELECT AVG(x.Total) FROM T x WHERE x.D > t.D - 90 AND x.D <= t.D) w" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -360,7 +360,7 @@
         { "id": "d", "text": { "en": "DECLARE CTE A AS (...);" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "One WITH, comma-separated definitions, later ones may reference earlier ones, single trailing statement. You can't chain two WITH statements (b), share one body across names (c), or DECLARE a CTE (d)." },
+      "explanation": { "en": "One WITH, comma-separated definitions, later ones may reference earlier ones, single trailing statement. You can't chain two WITH statements ([[b]]), share one body across names ([[c]]), or DECLARE a CTE ([[d]])." },
       "example": { "en": "Chained CTEs replace nested derived tables with readable top-down steps." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -376,7 +376,7 @@
         { "id": "d", "text": { "en": "Revenue - FIRST_VALUE(Revenue) OVER (PARTITION BY Region)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Current minus previous month within the region = LAG partitioned by region ordered by month. LEAD (b) compares against the NEXT month (future). Ordering by Region (c) is meaningless for time series. FIRST_VALUE (d) compares to the first month ever, not the previous one." },
+      "explanation": { "en": "Current minus previous month within the region = LAG partitioned by region ordered by month. LEAD ([[b]]) compares against the NEXT month (future). Ordering by Region ([[c]]) is meaningless for time series. FIRST_VALUE ([[d]]) compares to the first month ever, not the previous one." },
       "example": { "en": "Add the default: LAG(Revenue, 1, 0) to show the first month's full value as growth." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/lag-transact-sql"]
     },
@@ -392,7 +392,7 @@
         { "id": "d", "text": { "en": "It requires a cursor" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Window functions can't sit directly in an UPDATE's SET (b), but updating THROUGH a CTE that computes them is the supported idiom. @@ROWCOUNT is a single scalar (c). No cursor needed (d)." },
+      "explanation": { "en": "Window functions can't sit directly in an UPDATE's SET ([[b]]), but updating THROUGH a CTE that computes them is the supported idiom. @@ROWCOUNT is a single scalar ([[c]]). No cursor needed ([[d]])." },
       "example": { "en": "Updatable CTEs also power the dedup-delete pattern — same trick, different verb." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -430,7 +430,7 @@
         { "id": "d", "text": { "en": "SELECT ... WHERE ROWNUM BETWEEN 51 AND 60" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OFFSET...FETCH (attached to ORDER BY) is T-SQL's paging syntax. SKIP isn't T-SQL (b), LIMIT/OFFSET is MySQL/PostgreSQL (c), ROWNUM is Oracle (d)." },
+      "explanation": { "en": "OFFSET...FETCH (attached to ORDER BY) is T-SQL's paging syntax. SKIP isn't T-SQL ([[b]]), LIMIT/OFFSET is MySQL/PostgreSQL ([[c]]), ROWNUM is Oracle ([[d]])." },
       "example": { "en": "Page n of size s: OFFSET (@n-1)*@s ROWS FETCH NEXT @s ROWS ONLY." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-order-by-clause-transact-sql"]
     },
@@ -446,7 +446,7 @@
         { "id": "d", "text": { "en": "Column aliases" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The recursive member has documented restrictions: no GROUP BY/aggregates, no TOP, no DISTINCT, the self-reference must not be in an outer join or subquery, and only one self-reference. Plain INNER JOIN to the CTE is exactly how recursion works (b), WHERE is fine (c), aliases are fine (d)." },
+      "explanation": { "en": "The recursive member has documented restrictions: no GROUP BY/aggregates, no TOP, no DISTINCT, the self-reference must not be in an outer join or subquery, and only one self-reference. Plain INNER JOIN to the CTE is exactly how recursion works ([[b]]), WHERE is fine ([[c]]), aliases are fine ([[d]])." },
       "example": { "en": "Level capping is done with WHERE Lvl < n — not TOP — inside the recursive member." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -462,7 +462,7 @@
         { "id": "d", "text": { "en": "WHERE ALL(Orders.Total) > 100" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Universal quantification in SQL is expressed as double negation: no order exists that violates the condition. (b) ignores the customer correlation entirely; (c) finds customers with AT LEAST ONE big order — the classic some/all confusion; (d) is not valid syntax (ALL exists only as a comparison modifier)." },
+      "explanation": { "en": "Universal quantification in SQL is expressed as double negation: no order exists that violates the condition. ([[b]]) ignores the customer correlation entirely; ([[c]]) finds customers with AT LEAST ONE big order — the classic some/all confusion; ([[d]]) is not valid syntax (ALL exists only as a comparison modifier)." },
       "example": { "en": "Also add EXISTS (…any order…) if customers with zero orders shouldn't qualify." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/exists-transact-sql"]
     },
@@ -478,7 +478,7 @@
         { "id": "d", "text": { "en": "An error without ORDER BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without ORDER BY, the frame is the whole partition: every row of the customer shows the same total; rows are never collapsed (b). Running totals require ORDER BY (+ ROWS frame) (c). ORDER BY is optional for aggregate windows (d)." },
+      "explanation": { "en": "Without ORDER BY, the frame is the whole partition: every row of the customer shows the same total; rows are never collapsed ([[b]]). Running totals require ORDER BY (+ ROWS frame) ([[c]]). ORDER BY is optional for aggregate windows ([[d]])." },
       "example": { "en": "Perfect for 'show each order plus the customer's total' side-by-side reports." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -509,7 +509,7 @@
         { "id": "d", "text": { "en": "Replaces GROUP BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "GENERATE_SERIES returns a set of numbers (with optional step) — ideal for calendar/densification joins that window functions often need. It's deterministic, not random (b), unrelated to identity (c) and to grouping (d)." },
+      "explanation": { "en": "GENERATE_SERIES returns a set of numbers (with optional step) — ideal for calendar/densification joins that window functions often need. It's deterministic, not random ([[b]]), unrelated to identity ([[c]]) and to grouping ([[d]])." },
       "example": { "en": "Dates of 2026: SELECT DATEADD(day, value-1, '2026-01-01') FROM GENERATE_SERIES(1, 365);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/generate-series-transact-sql"]
     },
@@ -525,7 +525,7 @@
         { "id": "d", "text": { "en": "The newest price" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FIRST_VALUE reads the first row of the ordered frame — here the earliest date (default frame starts at UNBOUNDED PRECEDING, so FIRST_VALUE is reliable, unlike LAST_VALUE). Lowest price would need ORDER BY Price (c); newest would be LAST_VALUE with a full frame or FIRST_VALUE with DESC (d)." },
+      "explanation": { "en": "FIRST_VALUE reads the first row of the ordered frame — here the earliest date (default frame starts at UNBOUNDED PRECEDING, so FIRST_VALUE is reliable, unlike LAST_VALUE). Lowest price would need ORDER BY Price ([[c]]); newest would be LAST_VALUE with a full frame or FIRST_VALUE with DESC ([[d]])." },
       "example": { "en": "Price - FIRST_VALUE(Price) OVER (...) = change since launch." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/first-value-transact-sql"]
     },
@@ -570,7 +570,7 @@
         { "id": "d", "text": { "en": "A cursor" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL lacks the standard's EXCLUDE CURRENT ROW (c is invalid), so subtract the current row from the window sum and divide by count-1 (NULLIF guards single-order customers). Plain AVG (b) includes the current row. Cursors (d) — never the elegant answer." },
+      "explanation": { "en": "T-SQL lacks the standard's EXCLUDE CURRENT ROW ([[c]] is invalid), so subtract the current row from the window sum and divide by count-1 (NULLIF guards single-order customers). Plain AVG ([[b]]) includes the current row. Cursors ([[d]]) — never the elegant answer." },
       "example": { "en": "The subtract-self technique generalizes to 'compare me against my peers' analytics." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -586,7 +586,7 @@
         { "id": "d", "text": { "en": "CHECKSUM over the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LAG exposes the previous number; WHERE InvoiceNo - prev > 1 finds each gap's edges. HAVING COUNT(*) = 0 can never match (groups come from existing rows) (b). DISTINCT (c) and CHECKSUM (d) reveal nothing about missing values." },
+      "explanation": { "en": "LAG exposes the previous number; WHERE InvoiceNo - prev > 1 finds each gap's edges. HAVING COUNT(*) = 0 can never match (groups come from existing rows) ([[b]]). DISTINCT ([[c]]) and CHECKSUM ([[d]]) reveal nothing about missing values." },
       "example": { "en": "WITH G AS (SELECT InvoiceNo, LAG(InvoiceNo) OVER (ORDER BY InvoiceNo) prev FROM Inv) SELECT prev+1 AS GapStart, InvoiceNo-1 AS GapEnd FROM G WHERE InvoiceNo - prev > 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/lag-transact-sql"]
     },
@@ -618,7 +618,7 @@
         { "id": "d", "text": { "en": "Reference it a fourth time to trigger caching" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CTEs may be re-executed per reference; a temp table guarantees single evaluation plus real statistics and indexing. T-SQL has no materialization hint (b — unlike PostgreSQL's MATERIALIZED). Views inline identically to CTEs (c). (d) is absurd." },
+      "explanation": { "en": "CTEs may be re-executed per reference; a temp table guarantees single evaluation plus real statistics and indexing. T-SQL has no materialization hint ([[b]] — unlike PostgreSQL's MATERIALIZED). Views inline identically to CTEs ([[c]]). ([[d]]) is absurd." },
       "example": { "en": "SELECT ... INTO #base FROM (expensive query); CREATE INDEX ix ON #base(key); then join #base three times." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -649,7 +649,7 @@
         { "id": "d", "text": { "en": "NTILE(3) OVER (ORDER BY OrderDate)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An explicit ROWS frame from 3 PRECEDING to 1 PRECEDING counts up to the three prior orders, excluding the current. (b) counts all orders per customer; (c) collapses rows; (d) buckets rows into thirds." },
+      "explanation": { "en": "An explicit ROWS frame from 3 PRECEDING to 1 PRECEDING counts up to the three prior orders, excluding the current. ([[b]]) counts all orders per customer; ([[c]]) collapses rows; ([[d]]) buckets rows into thirds." },
       "example": { "en": "Frames can end before the current row — useful for 'history-only' features in ML datasets too." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -665,7 +665,7 @@
         { "id": "d", "text": { "en": "PIVOT by weekday" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The gaps-and-islands trick: for consecutive dates, date - ROW_NUMBER() stays constant; each island gets its own constant to GROUP BY. Grouping by raw date (b) yields one group per day. Recursion (c) works but isn't needed. PIVOT (d) reshapes, doesn't group runs." },
+      "explanation": { "en": "The gaps-and-islands trick: for consecutive dates, date - ROW_NUMBER() stays constant; each island gets its own constant to GROUP BY. Grouping by raw date ([[b]]) yields one group per day. Recursion ([[c]]) works but isn't needed. PIVOT ([[d]]) reshapes, doesn't group runs." },
       "example": { "en": "SELECT MIN(D) StreakStart, MAX(D) StreakEnd, COUNT(*) Days FROM (SELECT D, DATEADD(day, -ROW_NUMBER() OVER (ORDER BY D), D) g FROM Logins) x GROUP BY g;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/row-number-transact-sql"]
     },
@@ -697,7 +697,7 @@
         { "id": "d", "text": { "en": "Use GOTO" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Most correlated scalar subqueries rewrite as joins + window/grouped aggregates — usually faster and clearer (though the optimizer often decorrelates automatically). 'Impossible' (b) is false, and (c)/(d) are the anti-patterns the rewrite removes." },
+      "explanation": { "en": "Most correlated scalar subqueries rewrite as joins + window/grouped aggregates — usually faster and clearer (though the optimizer often decorrelates automatically). 'Impossible' ([[b]]) is false, and ([[c]])/([[d]]) are the anti-patterns the rewrite removes." },
       "example": { "en": "LEFT JOIN (SELECT CustomerId, COUNT(*) N FROM Orders GROUP BY CustomerId) o ON o.CustomerId = c.Id" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql"]
     },
@@ -729,7 +729,7 @@
         { "id": "d", "text": { "en": "Aggregates into a JSON array" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "STRING_AGG is the list-building aggregate; WITHIN GROUP controls element order. Splitting is STRING_SPLIT (b); ranking is a window concern (c); JSON arrays come from JSON_ARRAYAGG (d)." },
+      "explanation": { "en": "STRING_AGG is the list-building aggregate; WITHIN GROUP controls element order. Splitting is STRING_SPLIT ([[b]]); ranking is a window concern ([[c]]); JSON arrays come from JSON_ARRAYAGG ([[d]])." },
       "example": { "en": "SELECT CustomerId, STRING_AGG(Sku, ',') WITHIN GROUP (ORDER BY Sku) FROM OrderLines GROUP BY CustomerId;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/string-agg-transact-sql"]
     },
@@ -761,7 +761,7 @@
         { "id": "d", "text": { "en": "Add NOLOCK to avoid spills" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Sort (and Window Spool) operators request memory; bad estimates → tempdb spills (warning icons in plans). An index matching PARTITION BY + ORDER BY feeds rows pre-sorted, eliminating the sort entirely. (b) is false, cursors are unrelated (c), and NOLOCK affects locking, not memory (d)." },
+      "explanation": { "en": "The Sort (and Window Spool) operators request memory; bad estimates → tempdb spills (warning icons in plans). An index matching PARTITION BY + ORDER BY feeds rows pre-sorted, eliminating the sort entirely. ([[b]]) is false, cursors are unrelated ([[c]]), and NOLOCK affects locking, not memory ([[d]])." },
       "example": { "en": "POC index pattern: (PartitionCols, OrderCols) INCLUDE (covered columns)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -777,7 +777,7 @@
         { "id": "d", "text": { "en": "DDL statements" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CTEs follow updatable-view rules: single underlying table reachable → UPDATE/DELETE through them works (the dedup-delete pattern relies on it). They're not SELECT-only (b), MERGE-only (c), and DDL has nothing to do with CTEs (d)." },
+      "explanation": { "en": "CTEs follow updatable-view rules: single underlying table reachable → UPDATE/DELETE through them works (the dedup-delete pattern relies on it). They're not SELECT-only ([[b]]), MERGE-only ([[c]]), and DDL has nothing to do with CTEs ([[d]])." },
       "example": { "en": "WITH D AS (...rn...) DELETE FROM D WHERE rn > 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
     },
@@ -793,7 +793,7 @@
         { "id": "d", "text": { "en": "ROW_NUMBER() = 2 guarantees the second-highest distinct value" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DENSE_RANK treats equal salaries as one level, so dr = 2 is the second DISTINCT value regardless of ties. (b) mixes TOP with OFFSET — invalid together, and OFFSET by rows mishandles ties anyway. (c) does arithmetic, not ranking. ROW_NUMBER (d) counts rows, so duplicates of the top salary occupy positions 1 AND 2." },
+      "explanation": { "en": "DENSE_RANK treats equal salaries as one level, so dr = 2 is the second DISTINCT value regardless of ties. ([[b]]) mixes TOP with OFFSET — invalid together, and OFFSET by rows mishandles ties anyway. ([[c]]) does arithmetic, not ranking. ROW_NUMBER ([[d]]) counts rows, so duplicates of the top salary occupy positions 1 AND 2." },
       "example": { "en": "Nth distinct value → DENSE_RANK = N. Nth row → ROW_NUMBER = N. Know which the question asks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/dense-rank-transact-sql"]
     },
@@ -809,7 +809,7 @@
         { "id": "d", "text": { "en": "They bypass indexes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Decorrelation is a standard optimizer transformation — EXISTS frequently becomes a semi-join. 'Always per-row' (b) and 'always slower' (c) are myths; well-indexed correlated patterns (APPLY TOP 1) can beat window alternatives. Indexes are used normally (d)." },
+      "explanation": { "en": "Decorrelation is a standard optimizer transformation — EXISTS frequently becomes a semi-join. 'Always per-row' ([[b]]) and 'always slower' ([[c]]) are myths; well-indexed correlated patterns (APPLY TOP 1) can beat window alternatives. Indexes are used normally ([[d]])." },
       "example": { "en": "Judge by the actual plan, not by query shape superstition." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/execution-plans"]
     },

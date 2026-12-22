@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "Drop the index and rely on a clustered index scan" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "INCLUDE columns are stored only in the leaf level, making the index covering so the Key Lookup disappears, without widening the key. Adding them to the key (b) also covers the query but bloats every index level and is unnecessary unless you seek or sort on them. A separate index (c) doesn't help — the engine still needs all three columns together. A full scan (d) trades a seek for reading the whole table." },
+      "explanation": { "en": "INCLUDE columns are stored only in the leaf level, making the index covering so the Key Lookup disappears, without widening the key. Adding them to the key ([[b]]) also covers the query but bloats every index level and is unnecessary unless you seek or sort on them. A separate index ([[c]]) doesn't help — the engine still needs all three columns together. A full scan ([[d]]) trades a seek for reading the whole table." },
       "example": { "en": "CREATE INDEX IX_Orders_Customer ON dbo.Orders(CustomerId) INCLUDE (OrderDate, Total);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "A filtered index per dashboard" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Massive scans + aggregations + few columns is the textbook columnstore pattern: column segments mean only the 4 needed columns are read, with high compression and batch-mode execution. A B-tree clustered index (b) still stores complete rows, so scans read all 30 columns. Four separate B-trees (c) don't combine for aggregation scans. Filtered indexes (d) target small slices, not whole-table analytics." },
+      "explanation": { "en": "Massive scans + aggregations + few columns is the textbook columnstore pattern: column segments mean only the 4 needed columns are read, with high compression and batch-mode execution. A B-tree clustered index ([[b]]) still stores complete rows, so scans read all 30 columns. Four separate B-trees ([[c]]) don't combine for aggregation scans. Filtered indexes ([[d]]) target small slices, not whole-table analytics." },
       "example": { "en": "CREATE CLUSTERED COLUMNSTORE INDEX CCI_Telemetry ON dbo.Telemetry;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-overview"]
     },
@@ -93,7 +93,7 @@
         { "id": "d", "text": { "en": "A filtered nonclustered B-tree index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A nonclustered columnstore index (NCCI) layers a columnstore copy over the rowstore table — this is Microsoft's real-time operational analytics (HTAP) pattern. A clustered columnstore (b) would replace the rowstore and hurt OLTP point lookups and updates. An indexed view (c) adds maintenance cost and only covers its own definition. A filtered B-tree (d) doesn't accelerate column scans and aggregations." },
+      "explanation": { "en": "A nonclustered columnstore index (NCCI) layers a columnstore copy over the rowstore table — this is Microsoft's real-time operational analytics (HTAP) pattern. A clustered columnstore ([[b]]) would replace the rowstore and hurt OLTP point lookups and updates. An indexed view ([[c]]) adds maintenance cost and only covers its own definition. A filtered B-tree ([[d]]) doesn't accelerate column scans and aggregations." },
       "example": { "en": "CREATE NONCLUSTERED COLUMNSTORE INDEX NCCI_Orders ON dbo.Orders (CustomerId, OrderDate, Total);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/get-started-with-columnstore-for-real-time-operational-analytics"]
     },
@@ -125,7 +125,7 @@
         { "id": "d", "text": { "en": "The clustered key must be an integer" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Random key values land at random positions, forcing page splits, fragmentation and a wide 16-byte key copied into every nonclustered index. GUIDs can absolutely be indexed (b) and are designed to be globally unique (c). Clustered keys can be any eligible type, not just integers (d). NEWSEQUENTIALID() or an integer surrogate avoids the problem." },
+      "explanation": { "en": "Random key values land at random positions, forcing page splits, fragmentation and a wide 16-byte key copied into every nonclustered index. GUIDs can absolutely be indexed ([[b]]) and are designed to be globally unique ([[c]]). Clustered keys can be any eligible type, not just integers ([[d]]). NEWSEQUENTIALID() or an integer surrogate avoids the problem." },
       "example": { "en": "Prefer: OrderId INT IDENTITY PRIMARY KEY, plus Guid UNIQUEIDENTIFIER DEFAULT NEWSEQUENTIALID() with a nonclustered unique index if a GUID is required externally." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -141,7 +141,7 @@
         { "id": "d", "text": { "en": "CREATE INDEX IX ON dbo.Tickets(CreatedAt) INCLUDE (Status)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A filtered index stores only the ~2% open tickets: tiny, cheap to maintain, and perfectly aligned with the predicate. A full composite index (b) works but stores and maintains 100% of rows for a 2% use case. Columnstore (c) targets analytics, not selective OLTP filtering. Option (d) indexes every row by date and still has to filter Status afterwards." },
+      "explanation": { "en": "A filtered index stores only the ~2% open tickets: tiny, cheap to maintain, and perfectly aligned with the predicate. A full composite index ([[b]]) works but stores and maintains 100% of rows for a 2% use case. Columnstore ([[c]]) targets analytics, not selective OLTP filtering. Option ([[d]]) indexes every row by date and still has to filter Status afterwards." },
       "example": { "en": "CREATE NONCLUSTERED INDEX IX_Tickets_Open ON dbo.Tickets(CreatedAt) INCLUDE(Assignee) WHERE Status = 'Open';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes"]
     },
@@ -157,7 +157,7 @@
         { "id": "d", "text": { "en": "No index at all" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "PRIMARY KEY defaults to a unique clustered index (you can override with NONCLUSTERED). A UNIQUE constraint is the one that defaults to nonclustered (b). Filtered indexes (c) are never created by constraints. Constraints are always enforced through an index, so (d) is impossible." },
+      "explanation": { "en": "PRIMARY KEY defaults to a unique clustered index (you can override with NONCLUSTERED). A UNIQUE constraint is the one that defaults to nonclustered ([[b]]). Filtered indexes ([[c]]) are never created by constraints. Constraints are always enforced through an index, so ([[d]]) is impossible." },
       "example": { "en": "CREATE TABLE dbo.T (Id INT PRIMARY KEY NONCLUSTERED, Code CHAR(5) UNIQUE); -- explicit override shown" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -173,7 +173,7 @@
         { "id": "d", "text": { "en": "A memory-optimized staging table for bulk loads" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Inserts land in the deltastore (a B-tree rowstore) until roughly 1,048,576 rows accumulate; the tuple-mover then compresses them into a columnstore rowgroup. Deleted rows are tracked in a delete bitmap, not a restore log (b). Dictionaries exist per segment but aren't the deltastore (c). It is a disk-based B-tree, not memory-optimized (d)." },
+      "explanation": { "en": "Inserts land in the deltastore (a B-tree rowstore) until roughly 1,048,576 rows accumulate; the tuple-mover then compresses them into a columnstore rowgroup. Deleted rows are tracked in a delete bitmap, not a restore log ([[b]]). Dictionaries exist per segment but aren't the deltastore ([[c]]). It is a disk-based B-tree, not memory-optimized ([[d]])." },
       "example": { "en": "SELECT state_desc, total_rows FROM sys.dm_db_column_store_row_group_physical_stats WHERE object_id = OBJECT_ID('dbo.FactSales'); -- shows OPEN (delta) vs COMPRESSED rowgroups" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-architecture"]
     },
@@ -189,7 +189,7 @@
         { "id": "d", "text": { "en": "They must be the same data type as the key columns" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "INCLUDE columns exist only at the leaf (a) and are exempt from the 1,700-byte nonclustered key limit (b) — that's exactly why wide columns go in INCLUDE. Seeks use key columns only, never INCLUDE columns (c). There is no type-matching requirement between key and included columns (d)." },
+      "explanation": { "en": "INCLUDE columns exist only at the leaf ([[a]]) and are exempt from the 1,700-byte nonclustered key limit ([[b]]) — that's exactly why wide columns go in INCLUDE. Seeks use key columns only, never INCLUDE columns ([[c]]). There is no type-matching requirement between key and included columns ([[d]])." },
       "example": { "en": "CREATE INDEX IX ON dbo.Docs(DocType) INCLUDE (Title); -- Title NVARCHAR(400) would not fit in the key, but is fine as INCLUDE" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns"]
     },
@@ -206,7 +206,7 @@
         { "id": "e", "text": { "en": "Constant single-row UPDATEs across the whole table" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Columnstore shines at large scans with aggregation (batch mode), reading only needed columns, and ~10× compression (a, b, c). Point lookups (d) and scattered single-row updates (e) are rowstore B-tree territory — updates in columnstore mean delete-bitmap entries plus deltastore inserts, which degrade it." },
+      "explanation": { "en": "Columnstore shines at large scans with aggregation (batch mode), reading only needed columns, and ~10× compression ([[a,b,c]]). Point lookups ([[d]]) and scattered single-row updates ([[e]]) are rowstore B-tree territory — updates in columnstore mean delete-bitmap entries plus deltastore inserts, which degrade it." },
       "example": { "en": "Fact/telemetry/history tables → columnstore; the Orders table your app updates constantly → rowstore (optionally + NCCI)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-design-guidance"]
     },
@@ -270,7 +270,7 @@
         { "id": "d", "text": { "en": "It must use only numeric data types" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Indexable computed columns must be deterministic and precise (PERSISTED relaxes the precision requirement by storing the value). Computed columns can only reference columns in the same table (b is backwards). Nullability is irrelevant (c), and any indexable data type works, not just numerics (d)." },
+      "explanation": { "en": "Indexable computed columns must be deterministic and precise (PERSISTED relaxes the precision requirement by storing the value). Computed columns can only reference columns in the same table ([[b]] is backwards). Nullability is irrelevant ([[c]]), and any indexable data type works, not just numerics ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.Orders ADD Year AS YEAR(OrderDate) PERSISTED; CREATE INDEX IX_Orders_Year ON dbo.Orders(Year);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/indexes-on-computed-columns"]
     },
@@ -369,7 +369,7 @@
         { "id": "d", "text": { "en": "It requires the filtered column to be NOT NULL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Uniqueness applies only within the filtered subset — the classic trick to allow multiple NULLs while keeping non-NULL values unique (WHERE Email IS NOT NULL). It does not police rows outside the filter (b). Filtered indexes can be unique (c). The filter typically targets NULLs, so NOT NULL is certainly not required (d)." },
+      "explanation": { "en": "Uniqueness applies only within the filtered subset — the classic trick to allow multiple NULLs while keeping non-NULL values unique (WHERE Email IS NOT NULL). It does not police rows outside the filter ([[b]]). Filtered indexes can be unique ([[c]]). The filter typically targets NULLs, so NOT NULL is certainly not required ([[d]])." },
       "example": { "en": "CREATE UNIQUE INDEX UX_Users_Email ON dbo.Users(Email) WHERE Email IS NOT NULL; -- many NULL emails allowed, duplicates of real emails blocked" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes"]
     },
@@ -385,7 +385,7 @@
         { "id": "d", "text": { "en": "WHERE LastName LIKE 'Kh%'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A composite B-tree is ordered by the leading column first; without a predicate on LastName the engine cannot seek and must scan (a). Predicates on the leading column alone (b), both columns (c), or a leading-prefix LIKE on the leading column (d) can all seek. This 'leftmost column' rule is a staple exam concept." },
+      "explanation": { "en": "A composite B-tree is ordered by the leading column first; without a predicate on LastName the engine cannot seek and must scan ([[a]]). Predicates on the leading column alone ([[b]]), both columns ([[c]]), or a leading-prefix LIKE on the leading column ([[d]]) can all seek. This 'leftmost column' rule is a staple exam concept." },
       "example": { "en": "Think of a phone book sorted by last name then first name: finding every 'Sara' requires reading the whole book." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -401,7 +401,7 @@
         { "id": "d", "text": { "en": "Dictionary encoding" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each segment stores min/max values; if WHERE OrderDate >= '2026-01-01' can't match a segment's range, the whole segment is skipped — that's segment (rowgroup) elimination. Batch mode (b) processes rows in ~900-row batches for CPU efficiency but doesn't skip data. The delete bitmap (c) tracks deletions; dictionary encoding (d) is a compression technique." },
+      "explanation": { "en": "Each segment stores min/max values; if WHERE OrderDate >= '2026-01-01' can't match a segment's range, the whole segment is skipped — that's segment (rowgroup) elimination. Batch mode ([[b]]) processes rows in ~900-row batches for CPU efficiency but doesn't skip data. The delete bitmap ([[c]]) tracks deletions; dictionary encoding ([[d]]) is a compression technique." },
       "example": { "en": "Loading data pre-sorted by date maximizes elimination for date-range dashboards." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-query-performance"]
     },
@@ -449,7 +449,7 @@
         { "id": "d", "text": { "en": "The table exceeded the maximum index count" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each index is a separate sorted structure that must be maintained on every write — nine extra B-tree inserts (plus logging) per row. Indexes don't take table locks for ordinary inserts (b), are never auto-rebuilt per statement (c), and the limit is 999, far above nine (d). Index design is always a read-vs-write trade-off." },
+      "explanation": { "en": "Each index is a separate sorted structure that must be maintained on every write — nine extra B-tree inserts (plus logging) per row. Indexes don't take table locks for ordinary inserts ([[b]]), are never auto-rebuilt per statement ([[c]]), and the limit is 999, far above nine ([[d]]). Index design is always a read-vs-write trade-off." },
       "example": { "en": "Review sys.dm_db_index_usage_stats: indexes with many updates and zero seeks/scans are pure write overhead." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -494,7 +494,7 @@
         { "id": "d", "text": { "en": "It bypasses the transaction log for faster inserts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Batch mode passes vectors of ~900 rows between operators, amortizing CPU costs — the engine of columnstore's analytic speed (and available for rowstore in modern compatibility levels). It has nothing to do with multiple sessions (b), memory-optimized tables (c — that's In-Memory OLTP), or skipping the log (d — logging always happens for durable tables)." },
+      "explanation": { "en": "Batch mode passes vectors of ~900 rows between operators, amortizing CPU costs — the engine of columnstore's analytic speed (and available for rowstore in modern compatibility levels). It has nothing to do with multiple sessions ([[b]]), memory-optimized tables ([[c]] — that's In-Memory OLTP), or skipping the log ([[d]] — logging always happens for durable tables)." },
       "example": { "en": "In a plan, check the operator property 'Actual Execution Mode: Batch'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"]
     },
@@ -510,7 +510,7 @@
         { "id": "d", "text": { "en": "Never — VARCHAR is deprecated" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "VARCHAR uses 1 byte per character (non-UTF-8 collations), so for constrained data like ISO country codes or invoice numbers it halves storage versus NVARCHAR. Any-language data needs NVARCHAR or a UTF-8 collation (b). Encryption works with both (c). VARCHAR is fully supported, not deprecated — TEXT/NTEXT are (d)." },
+      "explanation": { "en": "VARCHAR uses 1 byte per character (non-UTF-8 collations), so for constrained data like ISO country codes or invoice numbers it halves storage versus NVARCHAR. Any-language data needs NVARCHAR or a UTF-8 collation ([[b]]). Encryption works with both ([[c]]). VARCHAR is fully supported, not deprecated — TEXT/NTEXT are ([[d]])." },
       "example": { "en": "CountryCode CHAR(2), Sku VARCHAR(20), CustomerName NVARCHAR(100) — pick per column, not per table." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/char-and-varchar-transact-sql"]
     },
@@ -526,7 +526,7 @@
         { "id": "d", "text": { "en": "The maximum number of rows the table can hold" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Logical fragmentation scatters pages out of order (hurting scans/readahead) and page splits leave pages half-empty (wasting buffer pool and disk). Results remain correct (b), the optimizer still uses fragmented indexes (c), and no row-count limit changes (d). Fix with REORGANIZE (light) or REBUILD (full)." },
+      "explanation": { "en": "Logical fragmentation scatters pages out of order (hurting scans/readahead) and page splits leave pages half-empty (wasting buffer pool and disk). Results remain correct ([[b]]), the optimizer still uses fragmented indexes ([[c]]), and no row-count limit changes ([[d]]). Fix with REORGANIZE (light) or REBUILD (full)." },
       "example": { "en": "SELECT avg_fragmentation_in_percent FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID('dbo.Orders'), NULL, NULL, 'LIMITED');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes"]
     },
@@ -542,7 +542,7 @@
         { "id": "d", "text": { "en": "Disable the transaction log first" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Batches of ≥102,400 rows go straight to compressed rowgroups, and sizing near the ~1,048,576-row maximum produces full, optimal rowgroups. Single-row inserts (c) all land in the deltastore — the slowest path. You cannot 'disable' the transaction log (d); minimal logging depends on recovery model and bulk operations, not a switch." },
+      "explanation": { "en": "Batches of ≥102,400 rows go straight to compressed rowgroups, and sizing near the ~1,048,576-row maximum produces full, optimal rowgroups. Single-row inserts ([[c]]) all land in the deltastore — the slowest path. You cannot 'disable' the transaction log ([[d]]); minimal logging depends on recovery model and bulk operations, not a switch." },
       "example": { "en": "Use bulk insert APIs/BULK INSERT with BATCHSIZE = 1048576 for large loads into columnstore." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-data-loading-guidance"]
     },
@@ -558,7 +558,7 @@
         { "id": "d", "text": { "en": "ADD INDEX IX_Users_Email TO dbo.Users(Email);" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CREATE [NONCLUSTERED] INDEX name ON table(column) is the correct T-SQL. ALTER TABLE … ADD INDEX is MySQL syntax (b); (c) reverses index and table names; (d) is not a T-SQL statement at all." },
+      "explanation": { "en": "CREATE [NONCLUSTERED] INDEX name ON table(column) is the correct T-SQL. ALTER TABLE … ADD INDEX is MySQL syntax ([[b]]); ([[c]]) reverses index and table names; ([[d]]) is not a T-SQL statement at all." },
       "example": { "en": "Omitting NONCLUSTERED also works — it is the default for CREATE INDEX." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql"]
     },
@@ -574,7 +574,7 @@
         { "id": "d", "text": { "en": "The index needs to be rebuilt first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Applying a function to the indexed column hides it from seek logic (non-SARGable). Rewrite as a range: OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'. Date columns index perfectly well (b); YEAR() is deterministic (c); rebuilding changes nothing about predicate shape (d)." },
+      "explanation": { "en": "Applying a function to the indexed column hides it from seek logic (non-SARGable). Rewrite as a range: OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'. Date columns index perfectly well ([[b]]); YEAR() is deterministic ([[c]]); rebuilding changes nothing about predicate shape ([[d]])." },
       "example": { "en": "Same trap family: LEFT(Name,1)='A' → Name LIKE 'A%'; CAST(Col AS …) in WHERE → cast the parameter instead." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -605,7 +605,7 @@
         { "id": "d", "text": { "en": "Neither — use two single-column indexes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Equality columns lead, range columns follow: (TenantId, CreatedAt) lets the seek pin TenantId and then scan the date range contiguously. Leading with the range (b) scatters each tenant's rows across the whole date span. Order matters greatly (c is false). Two single-column indexes (d) force an index intersection, usually worse than one composite." },
+      "explanation": { "en": "Equality columns lead, range columns follow: (TenantId, CreatedAt) lets the seek pin TenantId and then scan the date range contiguously. Leading with the range ([[b]]) scatters each tenant's rows across the whole date span. Order matters greatly ([[c]] is false). Two single-column indexes ([[d]]) force an index intersection, usually worse than one composite." },
       "example": { "en": "CREATE INDEX IX ON dbo.Events(TenantId, CreatedAt) INCLUDE (Payload);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -621,7 +621,7 @@
         { "id": "d", "text": { "en": "NVARCHAR(5)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "BIT stores 0/1/NULL, and up to eight BIT columns share a single byte. CHAR(5)/'true'-style strings (b, d) waste space and invite inconsistent values ('True', 'YES'); INT (c) spends 4 bytes on a flag." },
+      "explanation": { "en": "BIT stores 0/1/NULL, and up to eight BIT columns share a single byte. CHAR(5)/'true'-style strings ([[b,d]]) waste space and invite inconsistent values ('True', 'YES'); INT ([[c]]) spends 4 bytes on a flag." },
       "example": { "en": "IsActive BIT NOT NULL CONSTRAINT DF_Users_IsActive DEFAULT (1)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/bit-transact-sql"]
     },
@@ -637,7 +637,7 @@
         { "id": "d", "text": { "en": "Add INCLUDE columns so it gets used" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "1.2M updates with zero reads means pure write overhead — a textbook drop candidate (verify across a full business cycle first, since the DMV resets on restart). Rebuilding (b) fixes fragmentation, not uselessness. Converting to clustered (c) is a redesign, not a response to this signal. Adding INCLUDEs (d) makes an unused index even costlier." },
+      "explanation": { "en": "1.2M updates with zero reads means pure write overhead — a textbook drop candidate (verify across a full business cycle first, since the DMV resets on restart). Rebuilding ([[b]]) fixes fragmentation, not uselessness. Converting to clustered ([[c]]) is a redesign, not a response to this signal. Adding INCLUDEs ([[d]]) makes an unused index even costlier." },
       "example": { "en": "Also check sys.dm_db_missing_index_* before dropping: the right index might be a modified version of this one." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-index-usage-stats-transact-sql"]
     },
@@ -682,7 +682,7 @@
         { "id": "d", "text": { "en": "REBUILD only works on columnstore indexes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REBUILD constructs a fresh copy (updating statistics with fullscan as a side effect; ONLINE = ON available in Enterprise/Azure), while REORGANIZE shuffles leaf pages into order in-place with minimal blocking. Option (b) swaps the definitions, they are not synonyms (c), and both apply to rowstore and columnstore alike (d)." },
+      "explanation": { "en": "REBUILD constructs a fresh copy (updating statistics with fullscan as a side effect; ONLINE = ON available in Enterprise/Azure), while REORGANIZE shuffles leaf pages into order in-place with minimal blocking. Option ([[b]]) swaps the definitions, they are not synonyms ([[c]]), and both apply to rowstore and columnstore alike ([[d]])." },
       "example": { "en": "ALTER INDEX IX_Orders_Customer ON dbo.Orders REBUILD WITH (ONLINE = ON); ALTER INDEX ALL ON dbo.Orders REORGANIZE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes"]
     },
@@ -714,7 +714,7 @@
         { "id": "d", "text": { "en": "Very wide, like NVARCHAR(400)" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Narrow keys keep every nonclustered index small (the clustered key is embedded in each) and ever-increasing values append at the end, avoiding page splits. Frequently updated keys (c) force row movement and nonclustered maintenance; wide keys (d) bloat all indexes. The classic ideal: INT/BIGINT IDENTITY." },
+      "explanation": { "en": "Narrow keys keep every nonclustered index small (the clustered key is embedded in each) and ever-increasing values append at the end, avoiding page splits. Frequently updated keys ([[c]]) force row movement and nonclustered maintenance; wide keys ([[d]]) bloat all indexes. The classic ideal: INT/BIGINT IDENTITY." },
       "example": { "en": "Mnemonic: clustered keys should be NUSE — Narrow, Unique, Static, Ever-increasing." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -730,7 +730,7 @@
         { "id": "d", "text": { "en": "Create a second copy of the table for lookups" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Since SQL Server 2016, B-tree nonclustered indexes (including PK/UNIQUE constraints) can coexist on a clustered columnstore table — giving analytic scans *and* enforced uniqueness with fast point lookups. Option (b) is outdated, (c) sacrifices the analytics benefit, and (d) duplicates data with sync headaches." },
+      "explanation": { "en": "Since SQL Server 2016, B-tree nonclustered indexes (including PK/UNIQUE constraints) can coexist on a clustered columnstore table — giving analytic scans *and* enforced uniqueness with fast point lookups. Option ([[b]]) is outdated, ([[c]]) sacrifices the analytics benefit, and ([[d]]) duplicates data with sync headaches." },
       "example": { "en": "CREATE CLUSTERED COLUMNSTORE INDEX CCI ON dbo.FactOrders; ALTER TABLE dbo.FactOrders ADD CONSTRAINT PK_FactOrders PRIMARY KEY NONCLUSTERED (OrderId);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-design-guidance"]
     },
@@ -746,7 +746,7 @@
         { "id": "d", "text": { "en": "Values are random between 5 and 1000" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "IDENTITY(seed, increment): the first argument is the starting value, the second the step — 1000, 1005, 1010… Option (b) reverses the arguments; (c) and (d) misread IDENTITY entirely (it is sequential, not random, with no row limit)." },
+      "explanation": { "en": "IDENTITY(seed, increment): the first argument is the starting value, the second the step — 1000, 1005, 1010… Option ([[b]]) reverses the arguments; ([[c]]) and ([[d]]) misread IDENTITY entirely (it is sequential, not random, with no row limit)." },
       "example": { "en": "Gaps are normal: rollbacks and server restarts consume identity values without inserting rows — never rely on identity values being contiguous." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql-identity-property"]
     },
@@ -777,7 +777,7 @@
         { "id": "d", "text": { "en": "They are required for columnstore tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SPARSE optimizes for mostly-NULL columns: NULLs cost nothing, but non-NULL values take ~4 extra bytes — worthwhile only when the vast majority of values are NULL (Microsoft suggests 20–40%+ NULL density depending on type). It is not general compression (b), it exists specifically FOR nullable data (c), and columnstore has no such requirement (d)." },
+      "explanation": { "en": "SPARSE optimizes for mostly-NULL columns: NULLs cost nothing, but non-NULL values take ~4 extra bytes — worthwhile only when the vast majority of values are NULL (Microsoft suggests 20–40%+ NULL density depending on type). It is not general compression ([[b]]), it exists specifically FOR nullable data ([[c]]), and columnstore has no such requirement ([[d]])." },
       "example": { "en": "LegacyCode INT SPARSE NULL — appropriate when, say, 95% of rows have no legacy code." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/use-sparse-columns"]
     },
@@ -793,7 +793,7 @@
         { "id": "d", "text": { "en": "Index count for page density" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Compression shrinks pages (row: variable-length storage of fixed types; page: adds prefix + dictionary compression), reducing I/O and buffer-pool pressure while spending CPU to compress/decompress. Durability (b) and correctness (c) are never affected, and the index limit (d) is unrelated." },
+      "explanation": { "en": "Compression shrinks pages (row: variable-length storage of fixed types; page: adds prefix + dictionary compression), reducing I/O and buffer-pool pressure while spending CPU to compress/decompress. Durability ([[b]]) and correctness ([[c]]) are never affected, and the index limit ([[d]]) is unrelated." },
       "example": { "en": "ALTER TABLE dbo.AuditLog REBUILD WITH (DATA_COMPRESSION = PAGE); -- estimate first with sp_estimate_data_compression_savings" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/data-compression/data-compression"]
     },
@@ -860,7 +860,7 @@
         { "id": "d", "text": { "en": "65,535" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The default base type is float32, capped at 1,998 dimensions; float16 (half precision) doubles that to 3,996. 1,536 (c) is just a popular embedding model's dimension count (text-embedding-ada-002), not a limit, and 65,535 (d) is far beyond either cap." },
+      "explanation": { "en": "The default base type is float32, capped at 1,998 dimensions; float16 (half precision) doubles that to 3,996. 1,536 ([[c]]) is just a popular embedding model's dimension count (text-embedding-ada-002), not a limit, and 65,535 ([[d]]) is far beyond either cap." },
       "example": { "en": "CREATE TABLE T (v VECTOR(1998)); -- OK. VECTOR(3996, float16) for half-precision (preview in SQL Server 2025, GA in Azure SQL)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     }

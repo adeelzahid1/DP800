@@ -90,7 +90,6 @@ export class StudyPage {
   // ----- practice session -----
   protected readonly customCount = signal(15);
   protected readonly sessionRandom = signal(false);
-  protected readonly sessionShuffleOptions = signal(false);
   /** Frozen question list for the running session; null = browse mode. */
   protected readonly session = signal<Question[] | null>(null);
 
@@ -304,13 +303,6 @@ export class StudyPage {
     const n =
       choice === 'all' ? qs.length : choice === 'custom' ? this.customCount() : Number(choice);
     qs = qs.slice(0, Math.min(n, qs.length));
-    if (this.sessionShuffleOptions()) {
-      qs = qs.map((q) => {
-        if (q.options) return { ...q, options: shuffled(q.options, rng) };
-        if (q.items && q.type === 'dragdrop-order') return { ...q, items: shuffled(q.items, rng) };
-        return q;
-      });
-    }
     this.session.set(qs);
     this.currentIndex.set(0);
   }

@@ -6,9 +6,9 @@ export interface QuestionProgress {
   s?: string;
   /** Marked read (auto on view when enabled, or manually). */
   read?: boolean;
-  /** Number of practice attempts. */
+  /** Number of attempts (practice, review, notebook and mock exams). */
   attempts?: number;
-  /** Number of correct practice attempts. */
+  /** Number of fully correct attempts. */
   correct?: number;
   /** Result of the most recent attempt. */
   lastCorrect?: boolean;
@@ -43,7 +43,7 @@ export type CardMap = Record<string, CardProgress>;
 
 /** What the learner did on one local day. */
 export interface DayActivity {
-  /** Question attempts (practice, review, notebook). */
+  /** Question attempts (practice, review, notebook, mock exams). */
   n: number;
   /** Of those, questions attempted for the first time. */
   q?: number;
@@ -65,15 +65,30 @@ export interface PortalSettings {
   autoMarkRead: boolean;
   /** Planned exam date as YYYY-MM-DD (local), for the daily study plan. */
   examDate?: string;
+  /** Settings revision (see upgradeSettings). */
+  rev?: number;
 }
 
 export const DEFAULT_SETTINGS: PortalSettings = {
   theme: 'system',
   locale: 'en',
-  showAnswers: true,
+  showAnswers: false,
   showExamples: true,
   autoMarkRead: true,
 };
+
+const SETTINGS_REV = 2;
+
+/**
+ * Saved settings with defaults filled in. Before revision 2 answers were shown
+ * by default, and that default was saved for everyone on first load, so it is
+ * switched off once; turning it back on afterwards sticks.
+ */
+export function upgradeSettings(saved: Partial<PortalSettings>): PortalSettings {
+  const settings: PortalSettings = { ...DEFAULT_SETTINGS, ...saved, rev: SETTINGS_REV };
+  if ((saved.rev ?? 1) < SETTINGS_REV) settings.showAnswers = DEFAULT_SETTINGS.showAnswers;
+  return settings;
+}
 
 /** Filters for practice sessions. Empty array / undefined = no filter. */
 export interface PracticeFilters {
@@ -92,8 +107,11 @@ export interface MockAnswer {
   /** Learner response, same shape as Question.answerMap. */
   answerMap?: Record<string, string>;
   flagged?: boolean;
-  /** Graded on submit. */
+  /** Graded on submit: every part right. */
   correct?: boolean;
+  /** Points earned and available, graded on submit (format 2). */
+  points?: number;
+  maxPoints?: number;
 }
 
 export interface MockSectionStat {
@@ -101,12 +119,23 @@ export interface MockSectionStat {
   title: string;
   total: number;
   correct: number;
+  /** Some but not all points (format 2). */
+  partial?: number;
   wrong: number;
   unanswered: number;
+  /** Points earned and available (format 2). */
+  points?: number;
+  maxPoints?: number;
 }
 
 export interface MockAttempt {
   id: string;
+  /**
+   * 2: options were shuffled (seeded by the attempt id), scored by points, and
+   * the answers were also recorded as question progress. Missing on older attempts,
+   * which showed the right answer first.
+   */
+  format?: 2;
   startedAt: number;
   finishedAt?: number;
   /** Seconds the learner actually used. */
@@ -122,10 +151,12 @@ export interface MockAttempt {
   boostedSubtopics?: string[];
   submitted?: boolean;
   autoSubmitted?: boolean;
-  /** Scaled score 100–1000 (estimate). */
+  /** Scaled score 1–1000 (estimate). */
   score?: number;
   passed?: boolean;
   totalCorrect?: number;
+  points?: number;
+  maxPoints?: number;
   byDomain?: MockSectionStat[];
   byTopic?: MockSectionStat[];
   bySubtopic?: MockSectionStat[];

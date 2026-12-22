@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "One JSON column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Schema-less OPENJSON always yields key/value/type (type codes 0–5). Property-named columns (b) require WITH. (c) and (d) are invented shapes." },
+      "explanation": { "en": "Schema-less OPENJSON always yields key/value/type (type codes 0–5). Property-named columns ([[b]]) require WITH. ([[c]]) and ([[d]]) are invented shapes." },
       "example": { "en": "Row 'b' would show value='[2,3]' and type=4 (array)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "Compresses the value" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without AS JSON, a nested object/array yields NULL (lax) because it isn't a scalar; AS JSON passes the fragment through — typically into a second OPENJSON. It isn't validation (b), doesn't retype to json (c), or compress (d)." },
+      "explanation": { "en": "Without AS JSON, a nested object/array yields NULL (lax) because it isn't a scalar; AS JSON passes the fragment through — typically into a second OPENJSON. It isn't validation ([[b]]), doesn't retype to json ([[c]]), or compress ([[d]])." },
       "example": { "en": "WITH (items NVARCHAR(MAX) AS JSON) ... CROSS APPLY OPENJSON(items) ..." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -121,7 +121,7 @@
         { "id": "d", "text": { "en": "Arrays inside the data are flattened" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "By default FOR JSON always emits a JSON array; WITHOUT_ARRAY_WRAPPER strips the brackets — intended for single-row results feeding APIs that expect one object. Nulls are INCLUDE_NULL_VALUES (b); ROOT names a wrapper (c); nothing flattens inner arrays (d)." },
+      "explanation": { "en": "By default FOR JSON always emits a JSON array; WITHOUT_ARRAY_WRAPPER strips the brackets — intended for single-row results feeding APIs that expect one object. Nulls are INCLUDE_NULL_VALUES ([[b]]); ROOT names a wrapper ([[c]]); nothing flattens inner arrays ([[d]])." },
       "example": { "en": "SELECT ... WHERE Id = @id FOR JSON PATH, WITHOUT_ARRAY_WRAPPER; → {\"id\":7,...}" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/remove-square-brackets-from-json-without-array-wrapper-option"]
     },
@@ -137,7 +137,7 @@
         { "id": "d", "text": { "en": "customer.name must be quoted in the path" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two classic silent-NULL causes: value longer than 4,000 chars (use OPENJSON ... nvarchar(max) or varchar(max) return via explicit typing) and case-sensitive path mismatch. Document size itself isn't a limit (b). Strict mode changes NULL to errors, it isn't required (c). Simple names need no quoting (d)." },
+      "explanation": { "en": "Two classic silent-NULL causes: value longer than 4,000 chars (use OPENJSON ... nvarchar(max) or varchar(max) return via explicit typing) and case-sensitive path mismatch. Document size itself isn't a limit ([[b]]). Strict mode changes NULL to errors, it isn't required ([[c]]). Simple names need no quoting ([[d]])." },
       "example": { "en": "Debug tip: switch to 'strict $.customer.name' — an error tells you more than NULL." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
     },
@@ -153,7 +153,7 @@
         { "id": "d", "text": { "en": "AUTO requires a ROOT option" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AUTO = convention (table boundaries become nesting), PATH = configuration (aliases like [customer.name] define structure). Performance is comparable (b). PATH nests precisely via aliases (c is backwards). ROOT is optional for both (d)." },
+      "explanation": { "en": "AUTO = convention (table boundaries become nesting), PATH = configuration (aliases like [customer.name] define structure). Performance is comparable ([[b]]). PATH nests precisely via aliases ([[c]] is backwards). ROOT is optional for both ([[d]])." },
       "example": { "en": "APIs with exact contracts → PATH. Quick exports → AUTO." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
     },
@@ -169,7 +169,7 @@
         { "id": "d", "text": { "en": "'spec': STRING_ESCAPE(SpecJson, 'json')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_QUERY (no path) marks the value as JSON so the constructor embeds it verbatim. Passing the raw string (b) or a cast (c) produces an escaped string value: \"{\\\"a\\\":1}\". STRING_ESCAPE (d) escapes even harder — the exact opposite." },
+      "explanation": { "en": "JSON_QUERY (no path) marks the value as JSON so the constructor embeds it verbatim. Passing the raw string ([[b]]) or a cast ([[c]]) produces an escaped string value: \"{\\\"a\\\":1}\". STRING_ESCAPE ([[d]]) escapes even harder — the exact opposite." },
       "example": { "en": "The same trick applies in JSON_MODIFY and FOR JSON projections." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"]
     },
@@ -207,7 +207,7 @@
         { "id": "d", "text": { "en": "OPENJSON requires the json data type" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OPENJSON is gated on compatibility level 130+ (SQL 2016). Edition (b) and trace flags (c) are irrelevant, and OPENJSON happily reads nvarchar JSON (d)." },
+      "explanation": { "en": "OPENJSON is gated on compatibility level 130+ (SQL 2016). Edition ([[b]]) and trace flags ([[c]]) are irrelevant, and OPENJSON happily reads nvarchar JSON ([[d]])." },
       "example": { "en": "ALTER DATABASE db SET COMPATIBILITY_LEVEL = 160; -- also unlocks newer IQP features" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -223,7 +223,7 @@
         { "id": "d", "text": { "en": "Send one request per order instead" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OPENJSON turns the payload into a joinable rowset — one UPDATE for the whole batch, the pattern Microsoft documents for bulk JSON ingestion. Index-walking loops (b) and per-element dynamic SQL (c) are RBAR with parsing overhead each iteration; (d) pushes the problem to the network." },
+      "explanation": { "en": "OPENJSON turns the payload into a joinable rowset — one UPDATE for the whole batch, the pattern Microsoft documents for bulk JSON ingestion. Index-walking loops ([[b]]) and per-element dynamic SQL ([[c]]) are RBAR with parsing overhead each iteration; ([[d]]) pushes the problem to the network." },
       "example": { "en": "Same shape works for INSERT (SELECT ... FROM OPENJSON ...) and MERGE sources." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/import-json-documents-into-sql-server"]
     },
@@ -255,7 +255,7 @@
         { "id": "d", "text": { "en": "SELECT JSON_VALUE(c.Id, o.OrderId) FROM ..." } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Nest JSON_OBJECT inside JSON_ARRAYAGG inside JSON_OBJECT: per-order objects → aggregated array → wrapped per customer. (b) isn't valid constructor syntax (no star expansion), (c) yields a CSV string, (d) misuses an extractor as a constructor." },
+      "explanation": { "en": "Nest JSON_OBJECT inside JSON_ARRAYAGG inside JSON_OBJECT: per-order objects → aggregated array → wrapped per customer. ([[b]]) isn't valid constructor syntax (no star expansion), ([[c]]) yields a CSV string, ([[d]]) misuses an extractor as a constructor." },
       "example": { "en": "Composability of constructors + aggregates is their main advantage over FOR JSON for nested group shapes." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-arrayagg-transact-sql"]
     },
@@ -286,7 +286,7 @@
         { "id": "d", "text": { "en": "Keys are not sorted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON object keys cannot be null — a NULL key errors. NULL values are representable (b). No row-count cap exists (c), and key order is not required (d)." },
+      "explanation": { "en": "JSON object keys cannot be null — a NULL key errors. NULL values are representable ([[b]]). No row-count cap exists ([[c]]), and key order is not required ([[d]])." },
       "example": { "en": "Guard: JSON_OBJECTAGG(COALESCE(KeyCol, 'unknown') : Val)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-objectagg-transact-sql"]
     },
@@ -331,7 +331,7 @@
         { "id": "d", "text": { "en": "SELECT CONCAT(Name, Price, Description) FROM Products" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FOR JSON PATH emits structured, parseable context — the documented step 'convert structured data to JSON for language model processing' in the RAG skill. Raw tabular dumps (b) waste tokens and lose structure; files (c) aren't in the request path; CONCAT (d) mashes fields ambiguously." },
+      "explanation": { "en": "FOR JSON PATH emits structured, parseable context — the documented step 'convert structured data to JSON for language model processing' in the RAG skill. Raw tabular dumps ([[b]]) waste tokens and lose structure; files ([[c]]) aren't in the request path; CONCAT ([[d]]) mashes fields ambiguously." },
       "example": { "en": "DECLARE @ctx NVARCHAR(MAX) = (SELECT ... FOR JSON PATH); -- then embed @ctx in the prompt payload" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
     },
@@ -347,7 +347,7 @@
         { "id": "d", "text": { "en": "An error — paths can't index arrays" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON paths are zero-based: [1] is the second element; OPENJSON on an object returns its key/value pairs. One-based thinking (b) is the trap — SQL positions are 1-based but JSON paths are not. Whole-array iteration (c) would use '$.items'. Indexing is fully supported (d)." },
+      "explanation": { "en": "JSON paths are zero-based: [1] is the second element; OPENJSON on an object returns its key/value pairs. One-based thinking ([[b]]) is the trap — SQL positions are 1-based but JSON paths are not. Whole-array iteration ([[c]]) would use '$.items'. Indexing is fully supported ([[d]])." },
       "example": { "en": "JSON_VALUE(@doc, '$.items[0].sku') → 'A'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-path-expressions-sql-server"]
     },
@@ -363,7 +363,7 @@
         { "id": "d", "text": { "en": "ISJSON and JSON_MODIFY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FOR JSON serializes result sets; OPENJSON parses documents into rows — the round-trip pair. (b) reverses them; (c) are both extractors; (d) are tester and modifier." },
+      "explanation": { "en": "FOR JSON serializes result sets; OPENJSON parses documents into rows — the round-trip pair. ([[b]]) reverses them; ([[c]]) are both extractors; ([[d]]) are tester and modifier." },
       "example": { "en": "Round trip: INSERT INTO T SELECT * FROM OPENJSON(@x) WITH (...); SELECT * FROM T FOR JSON PATH;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server"]
     },
@@ -379,7 +379,7 @@
         { "id": "d", "text": { "en": "The row is skipped" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Type conversion in OPENJSON WITH is strict — 'two' cannot become INT and errors. Only missing paths yield NULL in lax mode (b applies to absent properties, not bad conversions). No fuzzy parsing (c) or silent skipping (d) exists; use TRY_CAST over schema-less output for tolerance." },
+      "explanation": { "en": "Type conversion in OPENJSON WITH is strict — 'two' cannot become INT and errors. Only missing paths yield NULL in lax mode ([[b]] applies to absent properties, not bad conversions). No fuzzy parsing ([[c]]) or silent skipping ([[d]]) exists; use TRY_CAST over schema-less output for tolerance." },
       "example": { "en": "Tolerant variant: SELECT TRY_CAST(value AS INT) FROM OPENJSON(@doc, '$.items') ..." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -395,7 +395,7 @@
         { "id": "d", "text": { "en": "It replaces NULLs with defaults" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "By default FOR JSON omits properties for NULL values (lean payloads); INCLUDE_NULL_VALUES emits explicit nulls for consumers needing stable schemas. Rows aren't filtered either way (b); strings aren't transformed (c); no defaulting occurs (d)." },
+      "explanation": { "en": "By default FOR JSON omits properties for NULL values (lean payloads); INCLUDE_NULL_VALUES emits explicit nulls for consumers needing stable schemas. Rows aren't filtered either way ([[b]]); strings aren't transformed ([[c]]); no defaulting occurs ([[d]])." },
       "example": { "en": "Fixed-shape API contract → INCLUDE_NULL_VALUES; token-lean LLM context → default omission." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/include-null-values-in-json-include-null-values-option"]
     },
@@ -427,7 +427,7 @@
         { "id": "d", "text": { "en": "JSON_QUERY is table-valued" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scalar-valued extraction of a fragment (JSON_QUERY) vs table-valued shredding (OPENJSON) — use the first to pass JSON along, the second to relate/aggregate elements. They differ fundamentally (b, d), and OPENJSON handles arrays natively (c)." },
+      "explanation": { "en": "Scalar-valued extraction of a fragment (JSON_QUERY) vs table-valued shredding (OPENJSON) — use the first to pass JSON along, the second to relate/aggregate elements. They differ fundamentally ([[b,d]]), and OPENJSON handles arrays natively ([[c]])." },
       "example": { "en": "Keep nested JSON: JSON_QUERY. Count/join/filter elements: OPENJSON." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-query-transact-sql"]
     },
@@ -443,7 +443,7 @@
         { "id": "d", "text": { "en": "DATALENGTH(Doc) / 10" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Counting rows out of OPENJSON is the correct cardinality. LEN of the fragment (b) counts characters, not elements. JavaScript-style .length (c) is not a T-SQL JSON path property. (d) is numerology." },
+      "explanation": { "en": "Counting rows out of OPENJSON is the correct cardinality. LEN of the fragment ([[b]]) counts characters, not elements. JavaScript-style .length ([[c]]) is not a T-SQL JSON path property. ([[d]]) is numerology." },
       "example": { "en": "SELECT Id, t.N FROM T CROSS APPLY (SELECT COUNT(*) N FROM OPENJSON(Doc,'$.tags')) t;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -474,7 +474,7 @@
         { "id": "d", "text": { "en": "JSON_CONTAINS(Doc, 0, '$.discount')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Lax JSON_VALUE yields NULL when absent; TRY_CAST tolerates malformed values; COALESCE supplies the default — a robust trio. Strict mode (b) errors on absence — the opposite of optional. JSON_QUERY (c) returns NULL for scalars. JSON_CONTAINS (d) answers a different question." },
+      "explanation": { "en": "Lax JSON_VALUE yields NULL when absent; TRY_CAST tolerates malformed values; COALESCE supplies the default — a robust trio. Strict mode ([[b]]) errors on absence — the opposite of optional. JSON_QUERY ([[c]]) returns NULL for scalars. JSON_CONTAINS ([[d]]) answers a different question." },
       "example": { "en": "Defensive extraction idiom for semi-trusted documents." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
     },
@@ -490,7 +490,7 @@
         { "id": "d", "text": { "en": "(\"a\",\"b\",\"c\")" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A proper JSON array with quoted, escaped elements. Braces (b) denote objects (and this isn't valid JSON anyway), (c) is a CSV string, (d) is a tuple from another language." },
+      "explanation": { "en": "A proper JSON array with quoted, escaped elements. Braces ([[b]]) denote objects (and this isn't valid JSON anyway), ([[c]]) is a CSV string, ([[d]]) is a tuple from another language." },
       "example": { "en": "Elements are typed: JSON_ARRAY(1, 'x', NULL) → [1,\"x\"] (null absent by default)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-array-transact-sql"]
     },
@@ -506,7 +506,7 @@
         { "id": "d", "text": { "en": "MERGE cannot take function sources" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OPENJSON WITH is a rowset — wrap it as the USING source like any derived table. MERGE has no JSON parser of its own (b), XML adds a pointless conversion (c), and table-valued sources are exactly what USING takes (d)." },
+      "explanation": { "en": "OPENJSON WITH is a rowset — wrap it as the USING source like any derived table. MERGE has no JSON parser of its own ([[b]]), XML adds a pointless conversion ([[c]]), and table-valued sources are exactly what USING takes ([[d]])." },
       "example": { "en": "MERGE dbo.Products tgt USING (SELECT * FROM OPENJSON(@json) WITH (Id INT, Name NVARCHAR(100), Price DECIMAL(10,2))) src ON src.Id = tgt.Id WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/import-json-documents-into-sql-server"]
     },
@@ -522,7 +522,7 @@
         { "id": "d", "text": { "en": "To compress the output" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Escaping is correctness: embedded quotes, control characters and certain Unicode must be escaped for valid JSON. Consumers' parsers transparently unescape. It's not a bug (b), not collation-dependent in that way (c), and escaping enlarges rather than compresses (d)." },
+      "explanation": { "en": "Escaping is correctness: embedded quotes, control characters and certain Unicode must be escaped for valid JSON. Consumers' parsers transparently unescape. It's not a bug ([[b]]), not collation-dependent in that way ([[c]]), and escaping enlarges rather than compresses ([[d]])." },
       "example": { "en": "Never post-process escaped output with string replace — parse it properly on the client." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/how-for-json-escapes-special-characters-and-control-characters-sql-server"]
     },
@@ -567,7 +567,7 @@
         { "id": "d", "text": { "en": "strict is never valid in OPENJSON" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Strict mode converts missing-path NULLs/empties into errors — fail-fast for required structure. Element counts (b) and sibling properties (c) are irrelevant, and strict IS valid in OPENJSON paths (d)." },
+      "explanation": { "en": "Strict mode converts missing-path NULLs/empties into errors — fail-fast for required structure. Element counts ([[b]]) and sibling properties ([[c]]) are irrelevant, and strict IS valid in OPENJSON paths ([[d]])." },
       "example": { "en": "Ingestion jobs: strict catches malformed payloads at the gate instead of importing zero rows silently." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -583,7 +583,7 @@
         { "id": "d", "text": { "en": "WHERE Doc LIKE '%qty%10%'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "EXISTS over the shredded items expresses 'any element matches' precisely. JSON_VALUE takes no wildcards (b). JSON_QUERY returns fragments, not comparable numbers (c). LIKE pattern-matching JSON text (d) is both wrong (qty 100? '10' inside other numbers?) and unmaintainable." },
+      "explanation": { "en": "EXISTS over the shredded items expresses 'any element matches' precisely. JSON_VALUE takes no wildcards ([[b]]). JSON_QUERY returns fragments, not comparable numbers ([[c]]). LIKE pattern-matching JSON text ([[d]]) is both wrong (qty 100? '10' inside other numbers?) and unmaintainable." },
       "example": { "en": "ALL-elements variants flip to NOT EXISTS with the negated predicate." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -599,7 +599,7 @@
         { "id": "d", "text": { "en": "An error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON_OBJECT defaults to NULL ON NULL — the key appears with a null value. {} would require ABSENT ON NULL (b). The function itself doesn't go NULL (c) or error (d) for null VALUES (null KEYS error)." },
+      "explanation": { "en": "JSON_OBJECT defaults to NULL ON NULL — the key appears with a null value. {} would require ABSENT ON NULL ([[b]]). The function itself doesn't go NULL ([[c]]) or error ([[d]]) for null VALUES (null KEYS error)." },
       "example": { "en": "JSON_OBJECT('name': NULL ABSENT ON NULL) → {}" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"]
     },
@@ -615,7 +615,7 @@
         { "id": "d", "text": { "en": "Increase MAXDOP to 64" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Parsing is the repeated cost — materialize the shredded form once (or store extracted columns at write time) and reuse it. NOLOCK (b) changes consistency, not CPU. A JSON_VALUE loop (c) parses MORE (once per property). More parallelism (d) burns the same CPU faster, treating the symptom." },
+      "explanation": { "en": "Parsing is the repeated cost — materialize the shredded form once (or store extracted columns at write time) and reuse it. NOLOCK ([[b]]) changes consistency, not CPU. A JSON_VALUE loop ([[c]]) parses MORE (once per property). More parallelism ([[d]]) burns the same CPU faster, treating the symptom." },
       "example": { "en": "Write-time extraction (computed columns / ETL) beats read-time parsing for recurring analytics." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/store-json-documents-in-sql-tables"]
     },
@@ -646,7 +646,7 @@
         { "id": "d", "text": { "en": "JSON is immune to injection" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON payloads are user input: extracted values go into parameters, not string concatenation (b) — a JSON field containing '; DROP TABLE--' is still injection if concatenated. Executing documents (c) is nonsense, and immunity claims (d) are how incidents happen." },
+      "explanation": { "en": "JSON payloads are user input: extracted values go into parameters, not string concatenation ([[b]]) — a JSON field containing '; DROP TABLE--' is still injection if concatenated. Executing documents ([[c]]) is nonsense, and immunity claims ([[d]]) are how incidents happen." },
       "example": { "en": "DECLARE @status NVARCHAR(20) = JSON_VALUE(@payload,'$.status'); EXEC sp_executesql @sql, N'@s NVARCHAR(20)', @s = @status;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql"]
     },
@@ -662,7 +662,7 @@
         { "id": "d", "text": { "en": "OPENJSON in reverse mode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Per-row documents need per-row serialization — correlated FOR JSON (or simply JSON_OBJECT('c1': Col1, 'c2': Col2), the cleaner 2025 option). Whole-table FOR JSON (b) is one big array, wrong granularity. JSON_OBJECT happily references columns (c). OPENJSON has no reverse mode (d)." },
+      "explanation": { "en": "Per-row documents need per-row serialization — correlated FOR JSON (or simply JSON_OBJECT('c1': Col1, 'c2': Col2), the cleaner 2025 option). Whole-table FOR JSON ([[b]]) is one big array, wrong granularity. JSON_OBJECT happily references columns ([[c]]). OPENJSON has no reverse mode ([[d]])." },
       "example": { "en": "Simplest modern form: UPDATE T SET Doc = JSON_OBJECT('col1': Col1, 'col2': Col2);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"]
     },
@@ -678,7 +678,7 @@
         { "id": "d", "text": { "en": "The whole row is skipped" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON key matching is case-sensitive even though T-SQL identifiers usually aren't — the mismatch silently yields NULL (lax). Fix with sku VARCHAR(10) '$.SKU'. No error (c) or row skipping (d) occurs, and (b) is the precise misconception being tested." },
+      "explanation": { "en": "JSON key matching is case-sensitive even though T-SQL identifiers usually aren't — the mismatch silently yields NULL (lax). Fix with sku VARCHAR(10) '$.SKU'. No error ([[c]]) or row skipping ([[d]]) occurs, and ([[b]]) is the precise misconception being tested." },
       "example": { "en": "API casing conventions (camelCase) vs SQL conventions (PascalCase) make explicit paths the safe habit." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -716,7 +716,7 @@
         { "id": "d", "text": { "en": "ORDER BY is ignored after OPENJSON" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "For arrays, key holds the element index as a STRING — '0','1','10','11','2'… textual sort scrambles it. CAST([key] AS INT) restores numeric order. No randomization (b), truncation (c), or ORDER BY suppression (d) exists." },
+      "explanation": { "en": "For arrays, key holds the element index as a STRING — '0','1','10','11','2'… textual sort scrambles it. CAST([key] AS INT) restores numeric order. No randomization ([[b]]), truncation ([[c]]), or ORDER BY suppression ([[d]]) exists." },
       "example": { "en": "SELECT value FROM OPENJSON(@arr) ORDER BY CAST([key] AS INT);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -748,7 +748,7 @@
         { "id": "d", "text": { "en": "BULK INSERT T FROM @j;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OPENJSON WITH makes the array a typed SELECT source — the standard JSON-ingestion insert. OPENJSON can't appear in VALUES (b); inserting the raw string (c) targets one column with the whole document; BULK INSERT reads files, not variables (d)." },
+      "explanation": { "en": "OPENJSON WITH makes the array a typed SELECT source — the standard JSON-ingestion insert. OPENJSON can't appear in VALUES ([[b]]); inserting the raw string ([[c]]) targets one column with the whole document; BULK INSERT reads files, not variables ([[d]])." },
       "example": { "en": "Pair with EXISTS checks or MERGE for idempotent imports." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/import-json-documents-into-sql-server"]
     },
@@ -764,7 +764,7 @@
         { "id": "d", "text": { "en": "A file on the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Large FOR JSON results stream in ~2KB chunks of a single nvarchar column; naive consumers that read only the first row/chunk truncate the document — concatenate all chunks (ADO.NET/EF handle it). Not per-property rows (b), not binary (c), no files (d)." },
+      "explanation": { "en": "Large FOR JSON results stream in ~2KB chunks of a single nvarchar column; naive consumers that read only the first row/chunk truncate the document — concatenate all chunks (ADO.NET/EF handle it). Not per-property rows ([[b]]), not binary ([[c]]), no files ([[d]])." },
       "example": { "en": "In C#: use ExecuteScalar-style readers carefully; loop reader rows appending chunks, or use provider JSON support." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
     },
@@ -780,7 +780,7 @@
         { "id": "d", "text": { "en": "WHERE @d LIKE '%total%items%'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Numeric-ness via TRY_CAST of the extracted scalar; non-emptiness via EXISTS over the shredded array. ISJSON (b) only proves well-formedness. JSON_QUERY on a scalar returns NULL always (c). LIKE (d) matches substrings, not structure." },
+      "explanation": { "en": "Numeric-ness via TRY_CAST of the extracted scalar; non-emptiness via EXISTS over the shredded array. ISJSON ([[b]]) only proves well-formedness. JSON_QUERY on a scalar returns NULL always ([[c]]). LIKE ([[d]]) matches substrings, not structure." },
       "example": { "en": "Layer checks: ISJSON → structural strict paths → semantic TRY_CAST/EXISTS." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql"]
     },
@@ -811,7 +811,7 @@
         { "id": "d", "text": { "en": "FOR JSON AUTO" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Nested constructors + JSON_QUERY-embedding produce guaranteed-valid output. Dotted keys in JSON_OBJECT (b) create a literal \"meta.v\" key, not nesting (that's a FOR JSON PATH convention). String CONCAT (c) works until Doc is NULL or you forget an edge case — fragile by design. AUTO (d) doesn't build arbitrary envelopes." },
+      "explanation": { "en": "Nested constructors + JSON_QUERY-embedding produce guaranteed-valid output. Dotted keys in JSON_OBJECT ([[b]]) create a literal \"meta.v\" key, not nesting (that's a FOR JSON PATH convention). String CONCAT ([[c]]) works until Doc is NULL or you forget an edge case — fragile by design. AUTO ([[d]]) doesn't build arbitrary envelopes." },
       "example": { "en": "Envelope patterns like this feed message queues and model endpoints." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"]
     },
@@ -827,7 +827,7 @@
         { "id": "d", "text": { "en": "It is required before every JSON_VALUE call" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "STRING_ESCAPE escapes quotes/control characters for hand-built JSON (constructors and FOR JSON escape automatically, making manual assembly mostly obsolete). It doesn't unescape (b), validate (c), and extractors need no pre-escaping (d)." },
+      "explanation": { "en": "STRING_ESCAPE escapes quotes/control characters for hand-built JSON (constructors and FOR JSON escape automatically, making manual assembly mostly obsolete). It doesn't unescape ([[b]]), validate ([[c]]), and extractors need no pre-escaping ([[d]])." },
       "example": { "en": "Prefer JSON_OBJECT over CONCAT + STRING_ESCAPE — correctness by construction." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/string-escape-transact-sql"]
     },

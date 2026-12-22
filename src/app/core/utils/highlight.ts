@@ -130,13 +130,29 @@ export function renderRichText(text: string): string {
   return out.join('');
 }
 
+/** Stands in for a code span while the other markers are replaced. */
+const CODE_MARK = '\uE000';
+const CODE_MARKS = new RegExp(`${CODE_MARK}(\\d+)${CODE_MARK}`, 'g');
+
+/**
+ * *italic*, but not a SQL or arithmetic asterisk (SELECT *, COUNT(*) * 100,
+ * '.*admin.*'): the markers must hug the text and stand on a word boundary.
+ */
+const ITALIC = new RegExp(`(^|[\\s(])\\*(?=[\\w&` + CODE_MARK + `])([^*]*[^*\\s(,.])\\*(?![\\w*])`, 'g');
+
 function inline(s: string): string {
+  // Code spans are set aside first: asterisks inside them are never markers.
+  const spans: string[] = [];
   return s
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/`([^`]+)`/g, (_, code: string) => {
+      spans.push(`<code>${code}</code>`);
+      return `${CODE_MARK}${spans.length - 1}${CODE_MARK}`;
+    })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(ITALIC, '$1<em>$2</em>')
     .replace(
       /\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
       '<a href="$2" target="_blank" rel="noopener">$1</a>',
-    );
+    )
+    .replace(CODE_MARKS, (_, i: string) => spans[Number(i)]);
 }

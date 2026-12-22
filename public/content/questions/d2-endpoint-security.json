@@ -45,7 +45,7 @@
         { "id": "d", "text": { "en": "A larger service tier" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The token proves identity, but the target resource must authorize it through RBAC. Azure OpenAI doesn't use SQL logins (b); TDE (c) and service tier (d) don't affect outbound authorization." },
+      "explanation": { "en": "The token proves identity, but the target resource must authorize it through RBAC. Azure OpenAI doesn't use SQL logins ([[b]]); TDE ([[c]]) and service tier ([[d]]) don't affect outbound authorization." },
       "example": { "en": "az role assignment create --assignee <server-principal-id> --role \"Cognitive Services OpenAI User\" --scope <aoai-resource-id>" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -124,7 +124,7 @@
         { "id": "d", "text": { "en": "Create a Windows local administrator for Azure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server gets a managed identity through Azure Arc; the server option lets database credentials use it. The identity also needs an RBAC role on the Azure OpenAI resource. Client tooling (b) and Windows accounts (d) aren't involved." },
+      "explanation": { "en": "SQL Server gets a managed identity through Azure Arc; the server option lets database credentials use it. The identity also needs an RBAC role on the Azure OpenAI resource. Client tooling ([[b]]) and Windows accounts ([[d]]) aren't involved." },
       "example": { "en": "EXEC sp_configure 'allow server scoped db credentials', 1; RECONFIGURE WITH OVERRIDE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -140,7 +140,7 @@
         { "id": "d", "text": { "en": "Use HTTP instead of HTTPS" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL Database and Managed Instance only allow calls to listed domains (Azure Functions, Azure OpenAI, API Management, Storage…). API Management can securely front other services. Older TLS (b), longer timeouts (c) or plain HTTP (d — not supported at all) don't help." },
+      "explanation": { "en": "Azure SQL Database and Managed Instance only allow calls to listed domains (Azure Functions, Azure OpenAI, API Management, Storage…). API Management can securely front other services. Older TLS ([[b]]), longer timeouts ([[c]]) or plain HTTP ([[d]] — not supported at all) don't help." },
       "example": { "en": "Outbound firewall rules can further restrict which allowed domains are reachable." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -233,7 +233,7 @@
         { "id": "d", "text": { "en": "Set the role to anonymous" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Field-level include/exclude restricts columns per role and action; requests referencing excluded fields are rejected. Renaming (b) is not security, database policies filter rows (and don't support create), and anonymous (d) is unrelated." },
+      "explanation": { "en": "Field-level include/exclude restricts columns per role and action; requests referencing excluded fields are rejected. Renaming ([[b]]) is not security, database policies filter rows (and don't support create), and anonymous ([[d]]) is unrelated." },
       "example": { "en": "{ \"action\": \"read\", \"fields\": { \"include\": [\"*\"], \"exclude\": [\"Salary\"] } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -341,7 +341,7 @@
         { "id": "d", "text": { "en": "Disable TLS for performance" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity removes secrets, and least privilege limits damage if the API is abused. Admin passwords in config (b), db_owner (c) and disabling TLS (d) are all anti-patterns." },
+      "explanation": { "en": "Managed identity removes secrets, and least privilege limits damage if the API is abused. Admin passwords in config ([[b]]), db_owner ([[c]]) and disabling TLS ([[d]]) are all anti-patterns." },
       "example": { "en": "Reference the connection string via @env('SQL_CONNECTION') rather than hard-coding it." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authentication-azure-ad"]
     },
@@ -379,7 +379,7 @@
         { "id": "d", "text": { "en": "DAB requires RLS to start" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "API-layer policies only apply to API calls; RLS in the database applies to reports, scripts and other apps too. DAB policies do work with GraphQL (b), and RLS isn't required (d)." },
+      "explanation": { "en": "API-layer policies only apply to API calls; RLS in the database applies to reports, scripts and other apps too. DAB policies do work with GraphQL ([[b]]), and RLS isn't required ([[d]])." },
       "example": { "en": "Defense in depth: DAB policy + RLS predicate reading SESSION_CONTEXT claims." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/azure-sql-session-context-rls"]
     },
@@ -458,7 +458,7 @@
         { "id": "d", "text": { "en": "Expose every table so tool discovery is easier" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MCP endpoints inherit the same authorization model: authenticated callers, minimal actions, minimal exposed entities, least-privileged database identity. Options b–d maximize blast radius." },
+      "explanation": { "en": "MCP endpoints inherit the same authorization model: authenticated callers, minimal actions, minimal exposed entities, least-privileged database identity. Options [[b,c,d]] maximize blast radius." },
       "example": { "en": "Expose a stored procedure like dbo.SearchProducts(@q) as an execute-only tool instead of whole tables." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -490,7 +490,7 @@
         { "id": "d", "text": { "en": "It only works for GET requests" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keys are bearer secrets requiring rotation and protection. Header credentials work (b), keep TLS (c), and support all methods (d)." },
+      "explanation": { "en": "Keys are bearer secrets requiring rotation and protection. Header credentials work ([[b]]), keep TLS ([[c]]), and support all methods ([[d]])." },
       "example": { "en": "If keys are unavoidable, rotate them regularly and limit who can ALTER the credential." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -537,7 +537,7 @@
         { "id": "d", "text": { "en": "Turn off GraphQL and keep REST open to anonymous" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Shaping the data in SQL (view/procedure) plus a narrowly permitted role exposes only what partners need. Anonymous access (b, d) and broad wildcards (c) overexpose." },
+      "explanation": { "en": "Shaping the data in SQL (view/procedure) plus a narrowly permitted role exposes only what partners need. Anonymous access ([[b,d]]) and broad wildcards ([[c]]) overexpose." },
       "example": { "en": "Entity source type 'view' with key fields defined, role 'partner': actions ['read']." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -655,7 +655,7 @@
         { "id": "d", "text": { "en": "Connect as the server admin" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Restricting anonymous writes and validating real tokens are fundamental. Wildcards for anonymous (c) and admin connections (d) do the opposite." },
+      "explanation": { "en": "Restricting anonymous writes and validating real tokens are fundamental. Wildcards for anonymous ([[c]]) and admin connections ([[d]]) do the opposite." },
       "example": { "en": "Review effective permissions before every release." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -671,7 +671,7 @@
         { "id": "d", "text": { "en": "Grant EXECUTE ANY EXTERNAL ENDPOINT to public" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Data minimization in the payload, least privilege and auditing directly limit exfiltration risk. Sending full rows (b), disabling auditing (c) and broad grants (d) increase it." },
+      "explanation": { "en": "Data minimization in the payload, least privilege and auditing directly limit exfiltration risk. Sending full rows ([[b]]), disabling auditing ([[c]]) and broad grants ([[d]]) increase it." },
       "example": { "en": "SELECT Title, Summary FROM … FOR JSON PATH — not SELECT *." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -718,7 +718,7 @@
         { "id": "d", "text": { "en": "ONNX requires TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documentation warns that third-party models aren't validated by Microsoft; you're responsible for vetting them, securing the runtime and applying least privilege. Being local doesn't make them safe (b)." },
+      "explanation": { "en": "The documentation warns that third-party models aren't validated by Microsoft; you're responsible for vetting them, securing the runtime and applying least privilege. Being local doesn't make them safe ([[b]])." },
       "example": { "en": "Restrict folder permissions on the runtime path and audit AI_GENERATE_EMBEDDINGS use." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -795,7 +795,7 @@
         { "id": "d", "text": { "en": "Headers aren't supported" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "@headers takes flat JSON; forbidden headers are discarded/replaced. Putting keys in @headers literals (c) exposes them in code — credentials should come from a database scoped credential." },
+      "explanation": { "en": "@headers takes flat JSON; forbidden headers are discarded/replaced. Putting keys in @headers literals ([[c]]) exposes them in code — credentials should come from a database scoped credential." },
       "example": { "en": "@headers = N'{\"Accept\":\"application/json\"}', @credential = [https://…]" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },

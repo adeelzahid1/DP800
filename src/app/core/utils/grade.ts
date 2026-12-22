@@ -25,7 +25,44 @@ export function isAnswered(q: Question, r: Response | undefined): boolean {
   }
 }
 
-/** Grade a response. All parts must be right (no partial credit, like most exam items). */
+/** True when the learner gave any response at all, even an incomplete one. */
+export function hasResponse(r: Response | undefined): boolean {
+  return !!r && ((r.answer?.length ?? 0) > 0 || Object.keys(r.answerMap ?? {}).length > 0);
+}
+
+export interface Points {
+  earned: number;
+  possible: number;
+}
+
+/**
+ * Exam-style points: multi-part questions earn one point per correct part, and
+ * wrong parts cost nothing. Selecting more options than asked for cancels a
+ * point per extra pick, so choosing everything earns nothing. An ordering
+ * question is one point for the whole sequence.
+ */
+export function gradePoints(q: Question, r: Response | undefined): Points {
+  switch (q.type) {
+    case 'multiple': {
+      const want = new Set(q.answer ?? []);
+      const got = [...new Set(r?.answer ?? [])];
+      const hits = got.filter((id) => want.has(id)).length;
+      const extra = Math.max(0, got.length - want.size);
+      return { earned: Math.max(0, hits - extra), possible: want.size };
+    }
+    case 'dragdrop-match':
+    case 'yesno':
+    case 'dropdown': {
+      const want = Object.entries(q.answerMap ?? {});
+      const got = r?.answerMap ?? {};
+      return { earned: want.filter(([k, v]) => got[k] === v).length, possible: want.length };
+    }
+    default:
+      return { earned: isCorrect(q, r) ? 1 : 0, possible: 1 };
+  }
+}
+
+/** True when every part of the response is right (what practice and spaced review count). */
 export function isCorrect(q: Question, r: Response | undefined): boolean {
   if (!r) return false;
   switch (q.type) {

@@ -15,7 +15,12 @@
  * Everything degrades to plain fetch when Cache Storage isn't available.
  */
 
-export const CONTENT_CACHE_NAME = 'dp800-content-v1';
+/**
+ * Bump when new code can't read the content files already on learners' devices.
+ * v2: explanations name options as [[b]] instead of by a fixed letter.
+ */
+export const CONTENT_CACHE_NAME = 'dp800-content-v2';
+const OLD_CACHE_NAMES = ['dp800-content-v1'];
 
 let cachePromise: Promise<Cache | null> | null = null;
 const revalidated = new Set<string>();
@@ -24,7 +29,9 @@ function openCache(): Promise<Cache | null> {
   if (!cachePromise) {
     cachePromise = (async () => {
       try {
-        return 'caches' in globalThis ? await caches.open(CONTENT_CACHE_NAME) : null;
+        if (!('caches' in globalThis)) return null;
+        for (const name of OLD_CACHE_NAMES) void caches.delete(name).catch(() => false);
+        return await caches.open(CONTENT_CACHE_NAME);
       } catch {
         return null; // e.g. storage blocked in private mode
       }
@@ -70,7 +77,8 @@ export async function cachedJson<T>(url: string): Promise<T> {
       // fall through to the network
     }
   }
-  const res = await fetchOk(url);
+  // no-cache: the browser's HTTP cache may still hold a file from before a deployment.
+  const res = await fetchOk(url, { cache: 'no-cache' });
   void store(cache, url, res.clone());
   revalidated.add(url);
   return (await res.json()) as T;
@@ -104,7 +112,7 @@ export async function prefetch(urls: readonly string[], concurrency = 2): Promis
     while (next < missing.length) {
       const url = missing[next++];
       try {
-        await store(cache, url, await fetchOk(url));
+        await store(cache, url, await fetchOk(url, { cache: 'no-cache' }));
         revalidated.add(url);
         fetched++;
       } catch {

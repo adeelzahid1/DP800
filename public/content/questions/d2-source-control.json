@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "A personal access token in the code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OIDC lets GitHub obtain short-lived Azure tokens through a federated trust — no stored secret. Repository secrets (b) still store a secret; c and d are leaks." },
+      "explanation": { "en": "OIDC lets GitHub obtain short-lived Azure tokens through a federated trust — no stored secret. Repository secrets ([[b]]) still store a secret; [[c,d]] are leaks." },
       "example": { "en": "Configure a federated credential on an Entra app/managed identity for repo:org/repo:environment:production." },
       "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
     },

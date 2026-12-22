@@ -22,7 +22,7 @@
         { "id": "d", "text": { "en": "Searching only the first k rows of the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ENN is exhaustive and precise but resource-intensive. Option B describes ANN; C is exact string matching; D would return arbitrary results." },
+      "explanation": { "en": "ENN is exhaustive and precise but resource-intensive. Option [[b]] describes ANN; [[c]] is exact string matching; [[d]] would return arbitrary results." },
       "example": { "en": "SELECT TOP (10) … ORDER BY VECTOR_DISTANCE('cosine', @qv, Embedding);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
     },
@@ -306,7 +306,7 @@
         { "id": "d", "text": { "en": "It fails because filters aren't allowed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Latest indexes apply WHERE predicates during the search and keep searching until enough qualifying rows are found or the space is exhausted. Option B describes earlier-version post-filtering." },
+      "explanation": { "en": "Latest indexes apply WHERE predicates during the search and keep searching until enough qualifying rows are found or the space is exhausted. Option [[b]] describes earlier-version post-filtering." },
       "example": { "en": "No need to oversample with the latest version." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -563,7 +563,7 @@
         { "id": "d", "text": { "en": "context.Docs.FromSql(\"SELECT * FROM Docs\")" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WithApproximate() (after Take) adds WITH APPROXIMATE to the TOP clause of a VECTOR_SEARCH query. Option B translates to exact VECTOR_DISTANCE; vector equality isn't supported; raw SQL without vector search doesn't rank." },
+      "explanation": { "en": "WithApproximate() (after Take) adds WITH APPROXIMATE to the TOP clause of a VECTOR_SEARCH query. Option [[b]] translates to exact VECTOR_DISTANCE; vector equality isn't supported; raw SQL without vector search doesn't rank." },
       "example": { "en": "Map the property as SqlVector<float> with column type vector(1536)." },
       "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"]
     },

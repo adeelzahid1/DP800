@@ -29,7 +29,7 @@
         { "id": "d", "text": { "en": "REGEXP_LIKE is Azure-only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_LIKE specifically requires compatibility level 170 (the other regex scalar functions don't). No edition gate (b), no CLR involvement (c — these are native), and SQL Server 2025 fully supports it (d)." },
+      "explanation": { "en": "REGEXP_LIKE specifically requires compatibility level 170 (the other regex scalar functions don't). No edition gate ([[b]]), no CLR involvement ([[c]] — these are native), and SQL Server 2025 fully supports it ([[d]])." },
       "example": { "en": "ALTER DATABASE MyDb SET COMPATIBILITY_LEVEL = 170;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -61,7 +61,7 @@
         { "id": "d", "text": { "en": "3 words differ" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Levenshtein distance counts minimal character-level edits: k→s, e→i, +g = 3. It's not a shared-character count (b), a percentage (c — that's the SIMILARITY variant on 0–100), or word-level (d)." },
+      "explanation": { "en": "Levenshtein distance counts minimal character-level edits: k→s, e→i, +g = 3. It's not a shared-character count ([[b]]), a percentage ([[c]] — that's the SIMILARITY variant on 0–100), or word-level ([[d]])." },
       "example": { "en": "Dedup rule of thumb: distance ≤ 2 on short names ≈ probable typo match." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -77,7 +77,7 @@
         { "id": "d", "text": { "en": "CHARINDEX" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Winkler modification boosts scores for strings sharing initial characters — matching how name typos usually preserve the beginning. Edit distance (b) treats all positions equally. SOUNDEX (c) is phonetic coding, no prefix logic. CHARINDEX (d) finds substrings, no similarity at all." },
+      "explanation": { "en": "The Winkler modification boosts scores for strings sharing initial characters — matching how name typos usually preserve the beginning. Edit distance ([[b]]) treats all positions equally. SOUNDEX ([[c]]) is phonetic coding, no prefix logic. CHARINDEX ([[d]]) finds substrings, no similarity at all." },
       "example": { "en": "'Martha' vs 'Marhta': JW similarity ≈ 0.96 — higher than plain edit-distance-based scoring suggests." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-distance-transact-sql"]
     },
@@ -109,7 +109,7 @@
         { "id": "d", "text": { "en": "'[0-9]+$'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SARGability requires a ^ anchor with a literal prefix (quantifiers/ranges may follow) — '^adm…' can seek the 'adm' range. End-anchored (b, d) and floating (c) patterns must scan every row." },
+      "explanation": { "en": "SARGability requires a ^ anchor with a literal prefix (quantifiers/ranges may follow) — '^adm…' can seek the 'adm' range. End-anchored ([[b,d]]) and floating ([[c]]) patterns must scan every row." },
       "example": { "en": "Same principle as LIKE 'adm%' (seek) vs LIKE '%admin%' (scan)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -170,7 +170,7 @@
         { "id": "d", "text": { "en": "REGEXP_REPLACE into columns" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_SPLIT_TO_TABLE accepts a regex delimiter — the character class + quantifier handles all three separators and collapses runs. STRING_SPLIT takes a single CHARACTER separator only (b). SUBSTR extracts rather than splits (c); REPLACE outputs one string (d)." },
+      "explanation": { "en": "REGEXP_SPLIT_TO_TABLE accepts a regex delimiter — the character class + quantifier handles all three separators and collapses runs. STRING_SPLIT takes a single CHARACTER separator only ([[b]]). SUBSTR extracts rather than splits ([[c]]); REPLACE outputs one string ([[d]])." },
       "example": { "en": "Regex split finally solves the multi-delimiter messes STRING_SPLIT couldn't." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -186,7 +186,7 @@
         { "id": "d", "text": { "en": "Fuzzy functions are O(1) — the query is fine" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A 1M×1M similarity join is 10¹² comparisons; blocking/banding (cheap pre-filters that can use indexes) shrinks candidates by orders of magnitude — the universal record-linkage pattern. You can't index a two-argument function result (b). NOLOCK (c) doesn't reduce work. (d) is false — edit distance is O(len²) per pair." },
+      "explanation": { "en": "A 1M×1M similarity join is 10¹² comparisons; blocking/banding (cheap pre-filters that can use indexes) shrinks candidates by orders of magnitude — the universal record-linkage pattern. You can't index a two-argument function result ([[b]]). NOLOCK ([[c]]) doesn't reduce work. ([[d]]) is false — edit distance is O(len²) per pair." },
       "example": { "en": "WHERE LEFT(a.Name,2) = LEFT(b.Name,2) AND ABS(LEN(a.Name)-LEN(b.Name)) <= 2 AND EDIT_DISTANCE(a.Name,b.Name) <= 2" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -224,7 +224,7 @@
         { "id": "d", "text": { "en": "An error — replacement needs an occurrence argument" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Default occurrence is 0 = replace ALL matches. Limiting to the first requires passing occurrence 1 explicitly (b describes that behavior). The pattern matches digit runs, not everything (c), and all extra arguments are optional (d)." },
+      "explanation": { "en": "Default occurrence is 0 = replace ALL matches. Limiting to the first requires passing occurrence 1 explicitly ([[b]] describes that behavior). The pattern matches digit runs, not everything ([[c]]), and all extra arguments are optional ([[d]])." },
       "example": { "en": "REGEXP_REPLACE(s, '\\d+', 'N', 1, 1) -- only the first number" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -256,7 +256,7 @@
         { "id": "d", "text": { "en": "They never differ" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Documented behavior: REGEXP_* does not honor collations, so Turkish's dotted/dotless i distinctions behave differently than LIKE under Turkish_CI collations. LIKE isn't broken (b); regex only folds case with the i flag, ordinally (c); differences are real and documented (d)." },
+      "explanation": { "en": "Documented behavior: REGEXP_* does not honor collations, so Turkish's dotted/dotless i distinctions behave differently than LIKE under Turkish_CI collations. LIKE isn't broken ([[b]]); regex only folds case with the i flag, ordinally ([[c]]); differences are real and documented ([[d]])." },
       "example": { "en": "The docs' example F contrasts SARGable vs non-SARGable Turkish scenarios for exactly this reason." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -287,7 +287,7 @@
         { "id": "d", "text": { "en": "SUBSTRING with CHARINDEX" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Signature: REGEXP_SUBSTR(string, pattern, start, occurrence, …) — start 1, occurrence 3 → '333'. Putting 3 in the start position (b) begins scanning at character 3, not the third match. INSTR (c) returns a position, not text. Manual SUBSTRING/CHARINDEX chains (d) are exactly what regex replaces." },
+      "explanation": { "en": "Signature: REGEXP_SUBSTR(string, pattern, start, occurrence, …) — start 1, occurrence 3 → '333'. Putting 3 in the start position ([[b]]) begins scanning at character 3, not the third match. INSTR ([[c]]) returns a position, not text. Manual SUBSTRING/CHARINDEX chains ([[d]]) are exactly what regex replaces." },
       "example": { "en": "Occurrence parameters exist on SUBSTR, INSTR, and REPLACE alike." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -303,7 +303,7 @@
         { "id": "d", "text": { "en": "FORCESEEK" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Regex selectivity is opaque to the optimizer; these dedicated USE HINT values set floor/ceiling selectivity, and cardinality-estimation feedback automates them for repeatedly misestimated queries (TF 16268 disables). Statistics (b, c) can't model arbitrary patterns; FORCESEEK (d) forces access method, not estimates." },
+      "explanation": { "en": "Regex selectivity is opaque to the optimizer; these dedicated USE HINT values set floor/ceiling selectivity, and cardinality-estimation feedback automates them for repeatedly misestimated queries (TF 16268 disables). Statistics ([[b,c]]) can't model arbitrary patterns; FORCESEEK ([[d]]) forces access method, not estimates." },
       "example": { "en": "OPTION (USE HINT('ASSUME_FIXED_MIN_SELECTIVITY_FOR_REGEXP'))" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -319,7 +319,7 @@
         { "id": "d", "text": { "en": "^..-\\d+$" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "{2} and {4,6} quantify exactly; ^…$ anchor the whole string. (b) treats quantifiers as literals. (c) lacks anchors and allows zero digits. (d) allows ANY two leading characters and unlimited digits." },
+      "explanation": { "en": "{2} and {4,6} quantify exactly; ^…$ anchor the whole string. ([[b]]) treats quantifiers as literals. ([[c]]) lacks anchors and allows zero digits. ([[d]]) allows ANY two leading characters and unlimited digits." },
       "example": { "en": "Anchoring both ends is what turns 'contains a valid code' into 'IS a valid code'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -335,7 +335,7 @@
         { "id": "d", "text": { "en": "No LOB support at all" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented ceiling for LOB string_expression inputs is 2 MB (patterns cap at 8,000 bytes — the 8K figure belongs to the pattern, a built-in confusion pair). Full 2 GB LOBs are not supported, but LOB types themselves are (d is wrong)." },
+      "explanation": { "en": "The documented ceiling for LOB string_expression inputs is 2 MB (patterns cap at 8,000 bytes — the 8K figure belongs to the pattern, a built-in confusion pair). Full 2 GB LOBs are not supported, but LOB types themselves are ([[d]] is wrong)." },
       "example": { "en": "Bigger documents: pre-chunk the text, or process outside the regex layer." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -380,7 +380,7 @@
         { "id": "d", "text": { "en": "Split a multi-delimiter string into rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Semantic/meaning search is vector (or full-text) territory — regex matches character patterns, not concepts. Validation (b), extraction (c) and splitting (d) are regex's exact strengths." },
+      "explanation": { "en": "Semantic/meaning search is vector (or full-text) territory — regex matches character patterns, not concepts. Validation ([[b]]), extraction ([[c]]) and splitting ([[d]]) are regex's exact strengths." },
       "example": { "en": "Boundary mapping: structure → regex; words → full-text; meaning → vectors." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -396,7 +396,7 @@
         { "id": "d", "text": { "en": "Rows containing AI" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "\\b…\\b bounds a whole word, so 'AI' matches but 'SAID' or 'AIR' don't; flag i folds case. It's per-string occurrences, not a row count (d) — wrap in SUM for totals." },
+      "explanation": { "en": "\\b…\\b bounds a whole word, so 'AI' matches but 'SAID' or 'AIR' don't; flag i folds case. It's per-string occurrences, not a row count ([[d]]) — wrap in SUM for totals." },
       "example": { "en": "SELECT SUM(REGEXP_COUNT(Body, '\\bAI\\b', 1, 'i')) FROM Articles;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -412,7 +412,7 @@
         { "id": "d", "text": { "en": "LIKE with wildcards" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Strip non-digits first, then re-group with capture references (\\1-\\2-\\3) — the canonical normalize-then-format pipeline. Single REPLACE (b) handles one punctuation style. FORMAT (c) formats numbers/dates, not strings by mask. LIKE (d) matches, never transforms." },
+      "explanation": { "en": "Strip non-digits first, then re-group with capture references (\\1-\\2-\\3) — the canonical normalize-then-format pipeline. Single REPLACE ([[b]]) handles one punctuation style. FORMAT ([[c]]) formats numbers/dates, not strings by mask. LIKE ([[d]]) matches, never transforms." },
       "example": { "en": "Group references in the replacement string are what make REGEXP_REPLACE a reshaping tool, not just a deleter." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -428,7 +428,7 @@
         { "id": "d", "text": { "en": "No similarity at all" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DIFFERENCE compares SOUNDEX codes and returns 0 (no match) to 4 (full match) — higher is MORE similar, opposite to edit distance's direction. It's phonetic, not edit- (b) or character-based (c), and 4 is maximum similarity, not none (d)." },
+      "explanation": { "en": "DIFFERENCE compares SOUNDEX codes and returns 0 (no match) to 4 (full match) — higher is MORE similar, opposite to edit distance's direction. It's phonetic, not edit- ([[b]]) or character-based ([[c]]), and 4 is maximum similarity, not none ([[d]])." },
       "example": { "en": "Scale direction trap: DIFFERENCE 4 ≈ EDIT_DISTANCE 0 in 'very similar' terms." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/difference-transact-sql"]
     },
@@ -460,7 +460,7 @@
         { "id": "d", "text": { "en": "Triggers only fire for single rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Constraint-vs-trigger is a recurring design question: declarative wins for pure value rules (optimizer awareness, less code, no ordering or recursion concerns). Triggers CAN validate (b) but shouldn't for this. Constraints are synchronous (c), and triggers fire per statement (d — the opposite myth)." },
+      "explanation": { "en": "Constraint-vs-trigger is a recurring design question: declarative wins for pure value rules (optimizer awareness, less code, no ordering or recursion concerns). Triggers CAN validate ([[b]]) but shouldn't for this. Constraints are synchronous ([[c]]), and triggers fire per statement ([[d]] — the opposite myth)." },
       "example": { "en": "Triggers remain for cross-row/cross-table logic constraints can't express." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -476,7 +476,7 @@
         { "id": "d", "text": { "en": "The pattern was empty" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL string positions start at 1 (match at start → 1), so 0 signals absence — same convention as CHARINDEX/PATINDEX. Errors raise, not return 0 (c), and empty patterns are a different (error) case (d)." },
+      "explanation": { "en": "T-SQL string positions start at 1 (match at start → 1), so 0 signals absence — same convention as CHARINDEX/PATINDEX. Errors raise, not return 0 ([[c]]), and empty patterns are a different (error) case ([[d]])." },
       "example": { "en": "IF REGEXP_INSTR(Log, 'FATAL') > 0 ... -- presence check (REGEXP_LIKE is cleaner)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -537,7 +537,7 @@
         { "id": "d", "text": { "en": "Error — invalid pattern" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "{4} is exact; with ^...$ the entire string must fit, so a fifth digit breaks the match. 'At least 4' would be {4,} (b). Anchors are never optional once written (c). The pattern is valid (d)." },
+      "explanation": { "en": "{4} is exact; with ^...$ the entire string must fit, so a fifth digit breaks the match. 'At least 4' would be {4,} ([[b]]). Anchors are never optional once written ([[c]]). The pattern is valid ([[d]])." },
       "example": { "en": "Exact {n} vs open {n,} vs bounded {n,m} — count carefully in exam patterns." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -553,7 +553,7 @@
         { "id": "d", "text": { "en": "Use a full-text index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SOUNDEX is deterministic → computed column → B-tree index → seeks on phonetic code. A plain LastName index (b) can't seek a function result. (c) is false precisely because of determinism. Full-text (d) does linguistic word search, not phonetic codes." },
+      "explanation": { "en": "SOUNDEX is deterministic → computed column → B-tree index → seeks on phonetic code. A plain LastName index ([[b]]) can't seek a function result. ([[c]]) is false precisely because of determinism. Full-text ([[d]]) does linguistic word search, not phonetic codes." },
       "example": { "en": "ADD LastNameSoundex AS SOUNDEX(LastName) PERSISTED; CREATE INDEX IX ON T(LastNameSoundex);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/indexes-on-computed-columns"]
     },
@@ -569,7 +569,7 @@
         { "id": "d", "text": { "en": "Use NVARCHAR(MAX) for names" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The expensive function must touch fewer rows — candidate generation via indexable predicates is the classic two-phase fuzzy search. Raising the threshold (b) changes results, not the scan. Wrapping in a UDF (c) adds overhead. Type width (d) is irrelevant/worse." },
+      "explanation": { "en": "The expensive function must touch fewer rows — candidate generation via indexable predicates is the classic two-phase fuzzy search. Raising the threshold ([[b]]) changes results, not the scan. Wrapping in a UDF ([[c]]) adds overhead. Type width ([[d]]) is irrelevant/worse." },
       "example": { "en": "WHERE LEFT(Name, 1) = LEFT(@input, 1) AND ABS(LEN(Name) - LEN(@input)) <= 3 AND JARO_WINKLER_SIMILARITY(Name, @input) >= 0.9" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-similarity-transact-sql"]
     },
@@ -616,7 +616,7 @@
         { "id": "d", "text": { "en": "Makes matching single-line only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "s = 'dot matches all' (including \\n) — for patterns spanning lines. Case sensitivity is c (default) vs i (b). No whitespace stripping exists (c). It extends rather than restricts matching (d)." },
+      "explanation": { "en": "s = 'dot matches all' (including \\n) — for patterns spanning lines. Case sensitivity is c (default) vs i ([[b]]). No whitespace stripping exists ([[c]]). It extends rather than restricts matching ([[d]])." },
       "example": { "en": "REGEXP_LIKE(Body, 'BEGIN.*END', 's') -- across line breaks" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -632,7 +632,7 @@
         { "id": "d", "text": { "en": "WHERE EDIT_DISTANCE(Email, 'allowed') > 5" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Validate shape with REGEXP_LIKE, extract the domain via SUBSTR's group argument, compare relationally. (b) compares whole emails to domains. (c) only counts @ signs. (d) abuses a similarity metric as policy." },
+      "explanation": { "en": "Validate shape with REGEXP_LIKE, extract the domain via SUBSTR's group argument, compare relationally. ([[b]]) compares whole emails to domains. ([[c]]) only counts @ signs. ([[d]]) abuses a similarity metric as policy." },
       "example": { "en": "Regex extracts; SQL decides — composing the two is the realistic skill." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -648,7 +648,7 @@
         { "id": "d", "text": { "en": "^A$" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Starts-with-A = anchor + A + anything. % is a LIKE wildcard, literal in regex (b). .*A (c) means ends with A (unanchored). ^A$ (d) matches exactly the single character A." },
+      "explanation": { "en": "Starts-with-A = anchor + A + anything. % is a LIKE wildcard, literal in regex ([[b]]). .*A ([[c]]) means ends with A (unanchored). ^A$ ([[d]]) matches exactly the single character A." },
       "example": { "en": "Translation table: % ↔ .*, _ ↔ ., [list] works in both." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -680,7 +680,7 @@
         { "id": "d", "text": { "en": "Nothing — it's equivalent to the regex approach" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LIKE only checks 'contains @ then a dot somewhere' — '.@.' passes. Real structural rules (allowed characters, TLD length) need regex. Multiple wildcards are fine in LIKE (b); the pattern is too LOOSE, not strict (c); equivalence (d) is exactly the misconception." },
+      "explanation": { "en": "LIKE only checks 'contains @ then a dot somewhere' — '.@.' passes. Real structural rules (allowed characters, TLD length) need regex. Multiple wildcards are fine in LIKE ([[b]]); the pattern is too LOOSE, not strict ([[c]]); equivalence ([[d]]) is exactly the misconception." },
       "example": { "en": "REGEXP_LIKE(Email, '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$') is the documented upgrade." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -696,7 +696,7 @@
         { "id": "d", "text": { "en": "Change the database collation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Every differing character counts as an edit — case included; LOWER() both sides for case-insensitive similarity. It's by design, not a bug (b). Flags belong to REGEXP functions, not fuzzy ones (c). Collation doesn't alter these functions' character comparisons (d)." },
+      "explanation": { "en": "Every differing character counts as an edit — case included; LOWER() both sides for case-insensitive similarity. It's by design, not a bug ([[b]]). Flags belong to REGEXP functions, not fuzzy ones ([[c]]). Collation doesn't alter these functions' character comparisons ([[d]])." },
       "example": { "en": "EDIT_DISTANCE(LOWER(a.Name), LOWER(b.Name)) <= 2" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -712,7 +712,7 @@
         { "id": "d", "text": { "en": "ISNUMERIC(FreeText) = 1" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A repetition group of digit-plus-optional-separator captures formatted/unformatted PANs generically. Matching one known test number (b) misses everything else. Edit distance against one card (c) is conceptually wrong. ISNUMERIC (d) tests the whole value, not embedded sequences." },
+      "explanation": { "en": "A repetition group of digit-plus-optional-separator captures formatted/unformatted PANs generically. Matching one known test number ([[b]]) misses everything else. Edit distance against one card ([[c]]) is conceptually wrong. ISNUMERIC ([[d]]) tests the whole value, not embedded sequences." },
       "example": { "en": "DLP-style scanning is a realistic REGEXP_LIKE application; follow up with Luhn validation in code." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -728,7 +728,7 @@
         { "id": "d", "text": { "en": "JARO_WINKLER_SIMILARITY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Don't over-tool: LIKE with a leading literal is index-friendly and honors collation. REGEXP_MATCHES (b) is a TVF for extraction. Full-text (c) is for word search in documents. Similarity scoring (d) answers 'how close', not 'starts with'." },
+      "explanation": { "en": "Don't over-tool: LIKE with a leading literal is index-friendly and honors collation. REGEXP_MATCHES ([[b]]) is a TVF for extraction. Full-text ([[c]]) is for word search in documents. Similarity scoring ([[d]]) answers 'how close', not 'starts with'." },
       "example": { "en": "Exam wisdom: the simplest sufficient tool is usually the right option." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/like-transact-sql"]
     },
@@ -744,7 +744,7 @@
         { "id": "d", "text": { "en": "Unlimited" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Patterns cap at 8,000 bytes; it's the INPUT string that may reach 2 MB for LOBs (b — the confusion pair). 128 (c) resembles identifier limits; unlimited (d) is wrong." },
+      "explanation": { "en": "Patterns cap at 8,000 bytes; it's the INPUT string that may reach 2 MB for LOBs ([[b]] — the confusion pair). 128 ([[c]]) resembles identifier limits; unlimited ([[d]]) is wrong." },
       "example": { "en": "Two limits, two parameters: pattern 8 KB, LOB input 2 MB." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -775,7 +775,7 @@
         { "id": "d", "text": { "en": "DATEDIFF" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'Micheal'→'Michael' is a classic two-edit transposition — edit distance flags it immediately (Jaro-Winkler also works well). Counting pattern matches (b), JSON extraction (c) and date math (d) are category errors." },
+      "explanation": { "en": "'Micheal'→'Michael' is a classic two-edit transposition — edit distance flags it immediately (Jaro-Winkler also works well). Counting pattern matches ([[b]]), JSON extraction ([[c]]) and date math ([[d]]) are category errors." },
       "example": { "en": "WHERE EDIT_DISTANCE(a.FullName, b.FullName) <= 2" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -807,7 +807,7 @@
         { "id": "d", "text": { "en": "Any single letter" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL supports exactly {c, i, s, m} — the error message literally lists them. g/u (b) come from JavaScript regex; the rest are noise. Flag 'x' (extended/whitespace mode) from other engines is NOT supported." },
+      "explanation": { "en": "T-SQL supports exactly {c, i, s, m} — the error message literally lists them. g/u ([[b]]) come from JavaScript regex; the rest are noise. Flag 'x' (extended/whitespace mode) from other engines is NOT supported." },
       "example": { "en": "Porting patterns from app code? Strip unsupported flags first." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -823,7 +823,7 @@
         { "id": "d", "text": { "en": "SOUNDEX equality" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The truncated query differs from the full name by MANY edits ('galax' vs 'Galaxy S24' = 5+), so raw edit distance (b) scores it poorly — prefix-weighted Jaro-Winkler plus a LIKE 'galax%' candidate filter handles both tolerance types. Exact patterns (c) defeat typo tolerance; SOUNDEX (d) breaks on truncation." },
+      "explanation": { "en": "The truncated query differs from the full name by MANY edits ('galax' vs 'Galaxy S24' = 5+), so raw edit distance ([[b]]) scores it poorly — prefix-weighted Jaro-Winkler plus a LIKE 'galax%' candidate filter handles both tolerance types. Exact patterns ([[c]]) defeat typo tolerance; SOUNDEX ([[d]]) breaks on truncation." },
       "example": { "en": "Search-as-you-type = prefix candidates + JW ranking; a realistic design synthesis." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-similarity-transact-sql"]
     },
