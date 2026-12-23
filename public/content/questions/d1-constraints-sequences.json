@@ -423,7 +423,8 @@
       "answer": ["a"],
       "explanation": { "en": "Books that are still out have no return date, and the first part accepts them. With IS NOT NULL ([[b]]) such a loan is rejected, UNIQUE ([[c]]) prevents duplicates and doesn't compare two columns, and a default ([[d]]) doesn't check anything (and can't refer to a column)." },
       "example": { "en": "CONSTRAINT CK_Loan_Dates CHECK (ReturnDate IS NULL OR ReturnDate >= CheckoutDate)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"],
+      "diagram": "f-tsql-refresher/null-logic"
     },
     {
       "id": "d1-constr-0025",

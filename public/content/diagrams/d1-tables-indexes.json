@@ -473,6 +473,44 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "computed-column-index",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "An index on something you calculate", "roman": "Hisaab ki hui cheez par index" },
+      "summary": {
+        "en": "You cannot index an expression. You can index **a column that contains it**.",
+        "roman": "Expression par index nahi ban sakta. **Us column par** ban sakta hai jis mein woh ho."
+      },
+      "nodes": [
+        { "id": "o", "label": "OrderDate", "note": "2026-03-14" },
+        { "id": "c", "label": "OrderYear", "note": "YEAR\n(OrderDate)", "tone": "primary" },
+        { "id": "p", "label": "PERSISTED", "note": { "en": "stored in the row", "roman": "row mein save" }, "tone": "accent" },
+        { "id": "i", "label": "INDEX", "note": "(OrderYear)", "tone": "primary" },
+        { "id": "s", "label": "Seek", "note": "OrderYear = 2026", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The computed column gives the expression a name. By default SQL calculates it when you read it.",
+            "roman": "Computed column expression ko naam deta hai. Default mein SQL usay parhte waqt calculate karta hai."
+          },
+          "on": ["o", "c"]
+        },
+        {
+          "text": { "en": "With `PERSISTED` the result is stored in the row.", "roman": "`PERSISTED` ke saath nateeja row mein save hota hai." },
+          "on": ["p"]
+        },
+        {
+          "text": {
+            "en": "The index needs a deterministic expression: same input, same result. `GETDATE()` is not allowed.",
+            "roman": "Index ko deterministic expression chahiye: wahi input, wahi nateeja. `GETDATE()` ki ijazat nahi."
+          },
+          "on": ["i"]
+        },
+        { "text": { "en": "Now a search for the year is a seek and not a scan.", "roman": "Ab year ki search seek hai, scan nahi." }, "on": ["s"] }
+      ]
     }
   ]
 }

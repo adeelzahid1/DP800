@@ -177,7 +177,8 @@
       "answer": ["a"],
       "explanation": { "en": "Multiplying a source's reciprocal contribution weights it. Doubling k for vectors would reduce their weight, and adding raw ranks isn't RRF." },
       "example": { "en": "Tune weights against a labeled query set." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/weighted-rrf"
     },
     {
       "id": "d3-hr-0011",
@@ -193,7 +194,8 @@
       "answer": ["a"],
       "explanation": { "en": "More candidates widen the pool (potentially better recall) at the cost of time. Microsoft suggests starting with 50 and adjusting based on relevance tests. The number of candidates doesn't make the index more likely to be used ([[b]]), the weight of positions depends on k ([[c]]), and k doesn't have to grow with it ([[d]])." },
       "example": { "en": "@topN = 50, final TOP (10)." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/tuning-knobs"
     },
     {
       "id": "d3-hr-0012",
@@ -238,7 +240,8 @@
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c2" },
       "explanation": { "en": "ROW_NUMBER (or RANK) converts relevance into positions. FULL OUTER JOIN keeps items from either branch; a LEFT OUTER JOIN would lose the items that only the second branch found. Higher RRF means better, so sort descending." },
       "example": { "en": "Add a tie-breaker: ORDER BY rrf DESC, Id." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/null-rank"
     },
     {
       "id": "d3-hr-0014",
@@ -370,7 +373,8 @@
       "answer": ["a"],
       "explanation": { "en": "A controlled comparison on the same labeled queries isolates the effect of the approach; add latency to see the cost. Different queries aren't comparable ([[b]]), more rows aren't better rows ([[c]]), and raw scores from different methods use different scales ([[d]])." },
       "example": { "en": "Hybrid typically raises recall with minimal precision loss." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/same-test-three-searches"
     },
     {
       "id": "d3-hr-0022",
@@ -386,7 +390,8 @@
       "answer": ["a"],
       "explanation": { "en": "Combining keyword and semantic signals finds more relevant items; Microsoft notes that recall typically improves with little precision cost, so it isn't a trade of recall for precision ([[b]]) or a loss in ranking ([[c]]). Two searches cost more time, not less ([[d]]). Verify it on your own data." },
       "example": { "en": "Recall 0.71 (full-text) → 0.88 (hybrid)." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/same-test-three-searches"
     },
     {
       "id": "d3-hr-0023",
@@ -469,7 +474,8 @@
       "answer": ["a"],
       "explanation": { "en": "ANN quality is recall relative to exact search. The full-text branch ([[b]]) isn't the truth that the vector branch approximates, row counts ([[c]]) don't show which neighbors were missed, and RRF contributions ([[d]]) depend on positions, not accuracy." },
       "example": { "en": "Target recall@50 ≥ 0.95 for the vector candidates." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/measure-dont-guess"
     },
     {
       "id": "d3-hr-0028",
@@ -535,7 +541,8 @@
       "answer": ["a"],
       "explanation": { "en": "Weights let you favor the signal that matters most while keeping the other. Favoring the vector branch ([[b]]) goes against what users type, removing it ([[c]]) fails those who describe a need, and k = 0 ([[d]]) boosts the first position of both branches, not just of exact matches." },
       "example": { "en": "1.5 / (@k + kw_rank) + 1.0 / (@k + vec_rank)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/tuning-knobs"
     },
     {
       "id": "d3-hr-0032",
@@ -636,7 +643,8 @@
       "answer": ["a"],
       "explanation": { "en": "Better answers must be shown with labeled queries and relevance metrics. More chunks ([[b]]) or faster responses ([[c]]) don't show that the results are more relevant, and RRF scores and RANK values are on different scales ([[d]])." },
       "example": { "en": "Report MRR 0.42 → 0.67 and recall 0.55 → 0.81 (illustrative)." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/same-test-three-searches"
     },
     {
       "id": "d3-hr-0038",
@@ -759,7 +767,8 @@
       "answer": ["a"],
       "explanation": { "en": "Bounded candidate lists, working indexes and avoiding repeated embedding calls control the cost. Returning everything ([[b]]) moves more data for the same result, exact search on a large table ([[c]]) is slower, and without change tracking ([[d]]) the full-text index goes stale." },
       "example": { "en": "@topN = 50; index metric = query metric; query embedding cache." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/cached-query-vector"
     },
     {
       "id": "d3-hr-0045",

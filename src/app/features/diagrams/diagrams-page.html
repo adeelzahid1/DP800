@@ -1,0 +1,94 @@
+@if (subtopicId()) {
+  <!-- ===== All diagrams of one lesson ===== -->
+  <p class="crumbs">
+    <a routerLink="/diagrams" [queryParams]="{ f: f() }">← {{ locale.t('dl.back') }}</a>
+    @if (ref(); as r) {
+      <span>{{ locale.lt(r.domain.title) }} › {{ locale.lt(r.topic.title) }}</span>
+    }
+  </p>
+  @if (ref(); as r) {
+    <header class="head">
+      <h1>{{ locale.lt(r.subtopic.title) }}</h1>
+      <a class="btn btn-sm" [routerLink]="['/study', r.subtopic.id]">{{ locale.t('dl.openLesson') }}</a>
+    </header>
+
+    @if (failed()) {
+      <p class="card" role="alert">{{ locale.t('dl.failed') }}</p>
+    } @else if (groups(); as list) {
+      @for (g of list; track g.section) {
+        <section class="group">
+          @if (g.heading) {
+            <h2>
+              <a [routerLink]="['/study', r.subtopic.id]" [fragment]="'sec-' + g.section">{{ locale.lt(g.heading) }}</a>
+            </h2>
+          }
+          <div class="pair">
+            @for (d of g.diagrams; track d.id) {
+              <app-diagram class="anchor" [id]="'dg-' + d.id" tabindex="-1" [diagram]="d" [explain]="true" />
+            }
+          </div>
+        </section>
+      }
+    } @else {
+      <app-loader [label]="locale.t('loading.diagrams')" />
+    }
+
+    <nav class="subnav" [attr.aria-label]="locale.t('nav.subtopics')">
+      @if (prev(); as p) {
+        <a class="btn" [routerLink]="['/diagrams', p.subtopic.id]" [queryParams]="{ f: f() }">← {{ locale.lt(p.subtopic.title) }}</a>
+      } @else {
+        <span></span>
+      }
+      @if (next(); as n) {
+        <a class="btn" [routerLink]="['/diagrams', n.subtopic.id]" [queryParams]="{ f: f() }">{{ locale.lt(n.subtopic.title) }} →</a>
+      }
+    </nav>
+  }
+} @else {
+  <!-- ===== The list ===== -->
+  <h1>{{ locale.t('dl.title') }}</h1>
+  <p class="dim">{{ locale.t('dl.intro') }}</p>
+
+  <div class="tools">
+    <nav class="filters" [attr.aria-label]="locale.t('dl.filter')">
+      @for (x of filters(); track x.id) {
+        <a
+          class="btn btn-sm"
+          routerLink="/diagrams"
+          [queryParams]="{ f: x.id === 'all' ? null : x.id }"
+          [class.btn-primary]="filter() === x.id"
+          [attr.aria-current]="filter() === x.id ? 'true' : null"
+          >{{ x.label }}</a
+        >
+      }
+    </nav>
+    <label class="visually-hidden" for="dl-search">{{ locale.t('dl.search') }}</label>
+    <input id="dl-search" type="search" autocomplete="off" [placeholder]="locale.t('dl.search')" [value]="query()" (input)="onQuery($event)" />
+  </div>
+
+  @if (failed()) {
+    <p class="card" role="alert">{{ locale.t('dl.failed') }}</p>
+  } @else if (rows(); as list) {
+    <p class="dim" role="status">{{ countLabel(count()) }}</p>
+    <div class="catalog">
+      @for (row of list; track row.ref.subtopic.id) {
+        <section class="card topic">
+          <h2>
+            <a [routerLink]="['/diagrams', row.ref.subtopic.id]" [queryParams]="{ f: f() }">{{ locale.lt(row.ref.subtopic.title) }}</a>
+          </h2>
+          <ul>
+            @for (d of row.diagrams; track d.id) {
+              <li>
+                <a [routerLink]="['/diagrams', row.ref.subtopic.id]" [queryParams]="{ f: f() }" [fragment]="'dg-' + d.id">{{ locale.lt(d.title) }}</a>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="card">{{ locale.t('dl.none') }}</p>
+      }
+    </div>
+  } @else {
+    <app-loader [label]="locale.t('loading.diagrams')" [detail]="locale.t('loading.cached')" />
+  }
+}

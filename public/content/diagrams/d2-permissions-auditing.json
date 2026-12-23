@@ -276,6 +276,82 @@
           "on": ["e3", "e"]
         }
       ]
+    },
+    {
+      "id": "least-privilege",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Too much and just enough", "roman": "Bohat zyada aur bas kaafi" },
+      "summary": {
+        "en": "Give **what the task needs**, to a role, and nothing more.",
+        "roman": "**Jo kaam ko chahiye** woh role ko dein, aur kuch nahi."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Task", "roman": "Kaam" }, { "en": "Too much", "roman": "Bohat zyada" }, { "en": "Just enough", "roman": "Bas kaafi" }],
+          "rows": [
+            [
+              { "en": "app reads data", "roman": "app data parhe" },
+              "db_owner",
+              { "en": "db_datareader, or SELECT on a few tables", "roman": "db_datareader, ya kuch tables par SELECT" }
+            ],
+            [
+              { "en": "app saves orders", "roman": "app orders save kare" },
+              { "en": "write access to the tables", "roman": "tables par write access" },
+              { "en": "EXECUTE on the api schema", "roman": "api schema par EXECUTE" }
+            ],
+            [{ "en": "reporting tool", "roman": "reporting tool" }, "CONTROL", { "en": "SELECT on the views", "roman": "views par SELECT" }],
+            [
+              { "en": "three apps", "roman": "teen apps" },
+              { "en": "one admin login", "roman": "ek admin login" },
+              { "en": "three identities", "roman": "teen identities" }
+            ],
+            [
+              { "en": "ten new colleagues", "roman": "das naye colleagues" },
+              { "en": "ten times GRANT", "roman": "das baar GRANT" },
+              { "en": "add them to a role", "roman": "role mein shamil karein" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "An app that only reads never needs the right to change the schema.",
+            "roman": "Jo app sirf parhti hai usay schema badalne ka right kabhi nahi chahiye."
+          },
+          "on": ["t.r1.c2:err", "t.r1.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "With procedures the app can do exactly what they contain, nothing else.",
+            "roman": "Procedures ke saath app sirf wahi kar sakti hai jo un mein likha hai."
+          },
+          "on": ["t.r2.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "`CONTROL` for a report is like the master key for a visitor.",
+            "roman": "Report ke liye `CONTROL` aisa hai jaise mehmaan ko master key."
+          },
+          "on": ["t.r3.c2:err"]
+        },
+        {
+          "text": {
+            "en": "One identity per app: the audit shows who it was, and you can lock one without the others.",
+            "roman": "Har app ki apni identity: audit dikhata hai kaun tha, aur aap ek ko band kar sakte hain."
+          },
+          "on": ["t.r4.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "With roles you change a membership and not many permissions.",
+            "roman": "Roles mein aap membership badalte hain, bohat si permissions nahi."
+          },
+          "on": ["t.r5.c3:ok"]
+        }
+      ]
     }
   ]
 }

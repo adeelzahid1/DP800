@@ -321,6 +321,61 @@
         },
         { "text": { "en": "The cheapest: only keys and operations.", "roman": "Sab se sasta: sirf keys aur operations." }, "on": ["else"] }
       ]
+    },
+    {
+      "id": "sql-trigger-loop",
+      "section": 5,
+      "kind": "lanes",
+      "title": { "en": "What the SQL trigger really does", "roman": "SQL trigger asal mein kya karta hai" },
+      "summary": { "en": "It **polls**: every 1,000 ms, up to 100 changes.", "roman": "Yeh **poll** karta hai: har 1,000 ms, 100 changes tak." },
+      "actors": [
+        { "id": "u", "label": { "en": "Users", "roman": "Users" } },
+        { "id": "c", "label": "Change Tracking", "tone": "accent" },
+        { "id": "f", "label": "Function", "tone": "primary" }
+      ],
+      "events": [
+        { "id": "e1", "from": "u", "to": "c", "label": { "en": "row 42: 10 €", "roman": "row 42: 10 €" } },
+        { "id": "e2", "from": "u", "to": "c", "label": { "en": "row 42: 11 €", "roman": "row 42: 11 €" } },
+        { "id": "e3", "from": "u", "to": "c", "label": { "en": "row 42: 12 €", "roman": "row 42: 12 €" } },
+        { "id": "e4", "from": "f", "to": "c", "label": { "en": "anything new?", "roman": "kuch naya?" } },
+        { "id": "e5", "from": "c", "to": "f", "label": { "en": "42: 12 €", "roman": "42: 12 €" }, "reply": true, "tone": "ok" },
+        { "id": "e6", "at": "f", "label": { "en": "error: wait 60 s", "roman": "error: 60 s ruko" }, "tone": "warn" },
+        { "id": "e7", "at": "f", "label": { "en": "5 errors: skip", "roman": "5 errors: skip" }, "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "A price changes three times in one second.", "roman": "Ek price ek second mein teen baar badalti hai." },
+          "on": ["e1", "e2", "e3"]
+        },
+        {
+          "text": {
+            "en": "The function asks about once per second. The database never calls the function.",
+            "roman": "Function taqreeban har second poochta hai. Database function ko kabhi call nahi karta."
+          },
+          "on": ["e4"]
+        },
+        {
+          "text": {
+            "en": "It gets one change with the latest value. The values in between are lost: for those use CDC or CES.",
+            "roman": "Usay ek change milta hai, aakhri value ke saath. Beech ki values nahi miltin: un ke liye CDC ya CES use karein."
+          },
+          "on": ["e5"]
+        },
+        {
+          "text": {
+            "en": "If a batch fails, it is tried again after 60 seconds.",
+            "roman": "Batch fail ho to 60 seconds baad dobara koshish hoti hai."
+          },
+          "on": ["e6"]
+        },
+        {
+          "text": {
+            "en": "A row that fails 5 times in a row is skipped. Write errors to a log, or nobody will notice.",
+            "roman": "Jo row lagatar 5 baar fail ho woh skip hoti hai. Errors log mein likhein, warna kisi ko pata nahi chalega."
+          },
+          "on": ["e7"]
+        }
+      ]
     }
   ]
 }

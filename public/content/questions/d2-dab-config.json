@@ -463,7 +463,8 @@
       "answer": ["a"],
       "explanation": { "en": "The value development shows Swagger UI and the GraphQL IDE, and production, the default, hides them. The REST switch ([[b]]) turns off the whole endpoint, introspection ([[c]]) is only about the GraphQL schema, and the cache ([[d]]) is about speed." },
       "example": { "en": "dab init … --host-mode development (local config) and a production config for deployment." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"],
+      "diagram": "d2-dab-config/runtime-defaults"
     },
     {
       "id": "d2-dab-0027",
@@ -544,7 +545,8 @@
       "answer": ["a"],
       "explanation": { "en": "Turning off introspection blocks schema queries while GraphQL keeps working. Disabling GraphQL removes the endpoint entirely, which goes further than asked. CORS credentials and page size don't affect the schema." },
       "example": { "en": "\"graphql\": { \"allow-introspection\": false }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"],
+      "diagram": "d2-dab-config/runtime-defaults"
     },
     {
       "id": "d2-dab-0032",

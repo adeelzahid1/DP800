@@ -267,7 +267,8 @@
       "answer": ["a"],
       "explanation": { "en": "The ARRAY kind requires the top-level value itself to be an array. An object containing an array ([[b]]) is kind OBJECT. A quoted string ([[c]]) is SCALAR. '1,2,3' without brackets ([[d]]) is not valid JSON at all." },
       "example": { "en": "ISJSON(x, OBJECT), ISJSON(x, ARRAY), ISJSON(x, SCALAR), ISJSON(x, VALUE) — VALUE accepts any valid JSON." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/isjson-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/isjson-transact-sql"],
+      "diagram": "d1-json-columns/json-checks"
     },
     {
       "id": "d1-json-col-0016",
@@ -618,7 +619,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "ISJSON with the OBJECT kind returns 1 only for top-level JSON objects. ARRAY would accept only arrays; VALUE accepts any valid JSON including arrays and scalars — too permissive for the requirement. JSON_VALUE/JSON_QUERY extract rather than validate." },
       "example": { "en": "Kind-checking catches a surprising class of bugs, like an API accidentally posting '[]'." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/isjson-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/isjson-transact-sql"],
+      "diagram": "d1-json-columns/json-checks"
     },
     {
       "id": "d1-json-col-0036",

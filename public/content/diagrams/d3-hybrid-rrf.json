@@ -332,6 +332,276 @@
           "on": ["v:warn"]
         }
       ]
+    },
+    {
+      "id": "weighted-rrf",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "A weight decides a tie", "roman": "Weight barabari tor deta hai" },
+      "summary": {
+        "en": "Multiply **the contribution**, not k and not the rank.",
+        "roman": "**Contribution** ko multiply karein, k ya rank ko nahi."
+      },
+      "tables": [
+        {
+          "id": "e",
+          "title": { "en": "equal weights", "roman": "barabar weights" },
+          "columns": ["", "kw", "vec", "RRF"],
+          "rows": [["A", "1", "10", "0.0307"], ["B", "10", "1", "0.0307"]]
+        },
+        {
+          "id": "w",
+          "title": { "en": "vector × 2", "roman": "vector × 2" },
+          "columns": ["", "kw", "vec", "RRF"],
+          "rows": [["A", "1", "10", "0.0450"], ["B", "10", "1", "0.0471"]]
+        }
+      ],
+      "arrow": "2.0 / (60 + vec)",
+      "steps": [
+        {
+          "text": {
+            "en": "A is first in the keyword list, B is first in the vector list. With equal weights they are equal.",
+            "roman": "A keyword list mein pehla hai, B vector list mein. Barabar weights mein dono barabar hain."
+          },
+          "on": ["e"]
+        },
+        {
+          "text": {
+            "en": "The users describe needs, so the vector list should count twice.",
+            "roman": "Users zaroorat bayan karte hain, is liye vector list do guni ginni chahiye."
+          },
+          "on": ["w.c3:accent"]
+        },
+        {
+          "text": { "en": "A: 1/61 + 2/70 = 0.0450. B: 1/70 + 2/61 = 0.0471.", "roman": "A: 1/61 + 2/70 = 0.0450. B: 1/70 + 2/61 = 0.0471." },
+          "on": ["w.c4"]
+        },
+        {
+          "text": {
+            "en": "Now B wins. For users who type codes, give the keyword part the higher weight.",
+            "roman": "Ab B jeetta hai. Jo users codes likhte hain un ke liye keyword wale hisse ko zyada weight dein."
+          },
+          "on": ["w.r2:ok"]
+        }
+      ]
+    },
+    {
+      "id": "null-rank",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Found by one search only: mind the NULL", "roman": "Sirf ek search ne dhoonda: NULL ka khayal" },
+      "summary": {
+        "en": "`ISNULL(…, 0)` keeps the items that **only one** search has found.",
+        "roman": "`ISNULL(…, 0)` un items ko bachata hai jo **sirf ek** search ko mile."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "after the FULL OUTER JOIN", "roman": "FULL OUTER JOIN ke baad" },
+          "columns": [
+            { "en": "Item", "roman": "Item" },
+            "kw",
+            "vec",
+            { "en": "without ISNULL", "roman": "ISNULL ke baghair" },
+            { "en": "with ISNULL", "roman": "ISNULL ke saath" }
+          ],
+          "rows": [["A", "2", "3", "0.0320", "0.0320"], ["B", "1", "NULL", "NULL", "0.0164"], ["C", "NULL", "1", "NULL", "0.0164"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A was found by both searches. Its score is right either way.",
+            "roman": "A dono searches ko mila. Us ka score dono tarah theek hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": { "en": "B has no vector rank. A number plus NULL is NULL.", "roman": "B ka vector rank nahi hai. Number plus NULL barabar NULL." },
+          "on": ["t.r2.c3:err", "t.r2.c4:err", "t.r3.c4:err"]
+        },
+        {
+          "text": {
+            "en": "With `ORDER BY … DESC` these rows end up last, although each is number 1 in a list.",
+            "roman": "`ORDER BY … DESC` mein yeh rows aakhir mein jati hain, halanke har ek apni list mein number 1 hai."
+          },
+          "on": ["t.r2:err", "t.r3:err"]
+        },
+        {
+          "text": {
+            "en": "`ISNULL` turns the missing part into 0. B and C keep their 1/61.",
+            "roman": "`ISNULL` ghayab hisse ko 0 bana deta hai. B aur C ka 1/61 bacha rehta hai."
+          },
+          "on": ["t.c5:ok"]
+        }
+      ]
+    },
+    {
+      "id": "tuning-knobs",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Four knobs of a hybrid search", "roman": "Hybrid search ke chaar knobs" },
+      "summary": {
+        "en": "Start with **50 candidates, k = 60, equal weights**. Then test.",
+        "roman": "**50 candidates, k = 60, barabar weights** se shuru karein. Phir test karein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Knob", "roman": "Knob" }, { "en": "Start", "roman": "Shuru" }, { "en": "Turn it when…", "roman": "Kab ghumayein" }],
+          "rows": [
+            [{ "en": "Candidates", "roman": "Candidates" }, "50", { "en": "good items are missing", "roman": "ache items ghayab hon" }],
+            ["k", "60", { "en": "top places should count more: smaller k", "roman": "upar wali jagah zyada ginni ho: chhota k" }],
+            [
+              "Weights",
+              "1 : 1",
+              { "en": "users mostly type codes, or mostly describe", "roman": "users zyada codes likhein, ya zyada bayan karein" }
+            ],
+            [
+              "Filters",
+              { "en": "in both branches", "roman": "dono branches mein" },
+              { "en": "never after the fusion", "roman": "fusion ke baad kabhi nahi" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "More candidates give the fusion more to choose from, but the query takes longer.",
+            "roman": "Zyada candidates fusion ko zyada choice dete hain, lekin query zyada waqt leti hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "k = 60 is the standard value. A smaller k gives the top places more advantage.",
+            "roman": "k = 60 standard value hai. Chhota k upar wali jagahon ko zyada faida deta hai."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "Codes: more weight for keywords. Descriptions: more weight for vectors.",
+            "roman": "Codes: keywords ko zyada weight. Descriptions: vectors ko zyada weight."
+          },
+          "on": ["t.r3:accent"]
+        },
+        {
+          "text": {
+            "en": "Turn one knob at a time and check with the same test queries.",
+            "roman": "Ek waqt mein ek knob ghumayein aur wahi test queries se check karein."
+          },
+          "on": ["t.r4", "t.c1:ok"]
+        }
+      ]
+    },
+    {
+      "id": "cached-query-vector",
+      "section": 2,
+      "kind": "lanes",
+      "title": { "en": "The second user is faster", "roman": "Doosra user tez hai" },
+      "summary": {
+        "en": "A cached query vector saves **the model call**, not the search.",
+        "roman": "Cache kiya query vector **model call** bachata hai, search nahi."
+      },
+      "actors": [
+        { "id": "p", "label": "Procedure", "tone": "primary" },
+        { "id": "c", "label": "Cache", "tone": "ok" },
+        { "id": "m", "label": "Model", "tone": "warn" }
+      ],
+      "events": [
+        { "id": "e1", "from": "p", "to": "c", "label": "\"hiking boots\"?" },
+        { "id": "e2", "from": "c", "to": "p", "label": { "en": "not here", "roman": "yahan nahi" }, "reply": true },
+        { "id": "e3", "from": "p", "to": "m", "label": { "en": "embed the text", "roman": "text embed karo" } },
+        { "id": "e4", "from": "m", "to": "p", "label": "vector", "reply": true },
+        { "id": "e5", "from": "p", "to": "c", "label": { "en": "keep it", "roman": "rakh lo" } },
+        { "id": "e6", "from": "p", "to": "c", "label": "\"hiking boots\"?" },
+        { "id": "e7", "from": "c", "to": "p", "label": "vector", "reply": true, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The first user searches for \"hiking boots\". The cache is empty.",
+            "roman": "Pehla user \"hiking boots\" search karta hai. Cache khaali hai."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "The model is called over the network. The vector goes into the cache.",
+            "roman": "Model ko network par call kiya jata hai. Vector cache mein chala jata hai."
+          },
+          "on": ["e3", "e4", "e5"]
+        },
+        {
+          "text": {
+            "en": "The second user types the same words. No model call, no cost, no waiting.",
+            "roman": "Doosra user wahi alfaz likhta hai. Na model call, na kharcha, na intezar."
+          },
+          "on": ["e6", "e7"]
+        },
+        {
+          "text": {
+            "en": "Another model needs new vectors: empty the cache when you switch.",
+            "roman": "Naye model ko naye vectors chahiye: model badlein to cache khaali karein."
+          },
+          "on": ["e7:warn"]
+        }
+      ]
+    },
+    {
+      "id": "same-test-three-searches",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "One test, three searches", "roman": "Ek test, teen searches" },
+      "summary": {
+        "en": "Compare on **the same labeled queries**, never by raw scores.",
+        "roman": "**Wahi labeled queries** par compare karein, raw scores se kabhi nahi."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "place of the first right result", "roman": "pehle sahi nateeje ki jagah" },
+          "columns": [{ "en": "Query", "roman": "Query" }, "Full-text", "Vector", "Hybrid"],
+          "rows": [
+            ["XR-500", "1", "4", "1"],
+            ["keep drinks cold", { "en": "none", "roman": "nahi" }, "1", "2"],
+            ["waterproof jacket", "2", "2", "1"],
+            ["MRR", "0.50", "0.58", "0.83"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "For every test query you know the right result. Note its place in each search.",
+            "roman": "Har test query ka sahi nateeja aap ko pata hai. Har search mein us ki jagah note karein."
+          },
+          "on": ["t.r1", "t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "Full-text misses the described need: 0 points. Vector puts the code on place 4.",
+            "roman": "Full-text bayan ki gayi zaroorat miss karta hai: 0 points. Vector code ko number 4 par rakhta hai."
+          },
+          "on": ["t.r2.c2:err", "t.r1.c3:warn"]
+        },
+        {
+          "text": {
+            "en": "MRR is the average of 1/place. Full-text: (1 + 0 + 0.5) / 3 = 0.50.",
+            "roman": "MRR 1/jagah ki average hai. Full-text: (1 + 0 + 0.5) / 3 = 0.50."
+          },
+          "on": ["t.r4.c2:primary"]
+        },
+        {
+          "text": {
+            "en": "Hybrid is not the best in every line, but it is the best overall.",
+            "roman": "Hybrid har line mein behtareen nahi, lekin kul mila kar behtareen hai."
+          },
+          "on": ["t.r2.c4:warn", "t.r4.c4:ok"]
+        }
+      ]
     }
   ]
 }

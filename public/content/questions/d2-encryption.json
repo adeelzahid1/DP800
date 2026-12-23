@@ -235,7 +235,8 @@
       "answer": ["a"],
       "explanation": { "en": "The server compares the encryption of the value with that of the column. With \"Parameterization for Always Encrypted\" SSMS turns the literal into a parameter, and the driver encrypts it. The value wasn't encrypted at all ([[b]]), SSMS can work with such columns ([[c]]), and updates are possible ([[d]])." },
       "example": { "en": "DECLARE @ssn CHAR(11) = '...'; UPDATE ... SET SSN = @ssn; -- with AE-enabled, parameterized connection" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-query-columns-ssms"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-query-columns-ssms"],
+      "diagram": "d2-encryption/what-breaks"
     },
     {
       "id": "d2-enc-0014",
@@ -409,7 +410,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Only key-holding clients can produce ciphertext, so initial encryption is a client-driven rewrite (wizard/PowerShell orchestrate it). The server can't encrypt what it can't key — a pure T-SQL ALTER cannot do the data transformation." },
       "example": { "en": "Plan downtime/maintenance for large tables: the rewrite moves every row through the client." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/configure-always-encrypted-using-sql-server-management-studio"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/configure-always-encrypted-using-sql-server-management-studio"],
+      "diagram": "d2-encryption/what-breaks"
     },
     {
       "id": "d2-enc-0024",
@@ -458,7 +460,8 @@
       "answer": ["a"],
       "explanation": { "en": "An index has to find equal values and keep an order. Equal ciphertexts ([[b]]) come from deterministic encryption, which can be indexed, the length ([[c]]) isn't the reason, and other columns can still have indexes ([[d]])." },
       "example": { "en": "Encryption type choice = queryability choice. Decide per column at design time." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/what-breaks"
     },
     {
       "id": "d2-enc-0027",

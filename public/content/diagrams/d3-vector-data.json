@@ -291,6 +291,215 @@
           "on": ["c"]
         }
       ]
+    },
+    {
+      "id": "vector-column-rules",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "What a vector column can and cannot do", "roman": "Vector column kya kar sakta hai aur kya nahi" },
+      "summary": {
+        "en": "A vector is **stored, not compared**. Closeness needs a vector function.",
+        "roman": "Vector **rakha jata hai, compare nahi hota**. Qurbat ke liye vector function chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [
+            { "en": "You want", "roman": "Aap chahte hain" },
+            { "en": "Works?", "roman": "Chalega?" },
+            { "en": "Do this", "roman": "Yeh karein" }
+          ],
+          "rows": [
+            ["NOT NULL", { "en": "yes", "roman": "haan" }, ""],
+            [{ "en": "INCLUDE column", "roman": "INCLUDE column" }, { "en": "yes", "roman": "haan" }, ""],
+            ["DEFAULT, CHECK, UNIQUE, KEY", { "en": "no", "roman": "nahi" }, { "en": "check in your code", "roman": "apne code mein check" }],
+            ["a.Emb = b.Emb", { "en": "no", "roman": "nahi" }, "VECTOR_DISTANCE"],
+            [{ "en": "B-tree key", "roman": "B-tree key" }, { "en": "no", "roman": "nahi" }, "CREATE VECTOR INDEX"],
+            ["Always Encrypted", { "en": "no", "roman": "nahi" }, ""]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Only `NULL` and `NOT NULL` are allowed as constraints.",
+            "roman": "Constraints mein sirf `NULL` aur `NOT NULL` ki ijazat hai."
+          },
+          "on": ["t.r1:ok", "t.r3:err"]
+        },
+        {
+          "text": {
+            "en": "A B-tree sorts values, but vectors have no order. As an `INCLUDE` column they are fine.",
+            "roman": "B-tree values ko sort karta hai, lekin vectors ki koi tarteeb nahi. `INCLUDE` column ke taur par theek hain."
+          },
+          "on": ["t.r2:ok", "t.r5:err"]
+        },
+        {
+          "text": {
+            "en": "There is no `=` for vectors. A distance of 0 means equal.",
+            "roman": "Vectors ke liye `=` nahi hai. Distance 0 ka matlab barabar."
+          },
+          "on": ["t.r4:warn"]
+        },
+        {
+          "text": {
+            "en": "Always Encrypted and memory-optimized tables do not support the type.",
+            "roman": "Always Encrypted aur memory-optimized tables is type ko support nahi karte."
+          },
+          "on": ["t.r6:err"]
+        }
+      ]
+    },
+    {
+      "id": "binary-or-json",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "Two drivers, one vector column", "roman": "Do drivers, ek vector column" },
+      "summary": {
+        "en": "A new driver gets **binary**, an old one gets **JSON text**. Both work.",
+        "roman": "Naye driver ko **binary** milta hai, purane ko **JSON text**. Dono chalte hain."
+      },
+      "actors": [
+        { "id": "n", "label": { "en": "New app", "roman": "Nayi app" }, "tone": "ok" },
+        { "id": "s", "label": "SQL", "tone": "primary" },
+        { "id": "o", "label": { "en": "Old app", "roman": "Purani app" }, "tone": "warn" }
+      ],
+      "events": [
+        { "id": "e1", "from": "n", "to": "s", "label": "SELECT Embedding" },
+        { "id": "e2", "from": "s", "to": "n", "label": "SqlVector<float>", "reply": true, "tone": "ok" },
+        { "id": "e3", "from": "o", "to": "s", "label": "SELECT Embedding" },
+        { "id": "e4", "from": "s", "to": "o", "label": "varchar(max)", "reply": true, "tone": "warn" },
+        { "id": "e5", "at": "o", "label": { "en": "parse \"[0.1, …]\"", "roman": "\"[0.1, …]\" parse" } }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The new app uses Microsoft.Data.SqlClient 6.1 or later (or JDBC 13.1 or later).",
+            "roman": "Nayi app Microsoft.Data.SqlClient 6.1 ya baad ka use karti hai (ya JDBC 13.1 ya baad ka)."
+          },
+          "on": ["e1"]
+        },
+        {
+          "text": {
+            "en": "It gets the numbers in binary form: small and exact.",
+            "roman": "Usay numbers binary shakl mein milte hain: chhote aur exact."
+          },
+          "on": ["e2"]
+        },
+        {
+          "text": {
+            "en": "The old driver does not know the type. SQL sends a JSON array as text instead of an error.",
+            "roman": "Purana driver is type ko nahi jaanta. SQL error ki jagah JSON array text mein bhejta hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "The app has to parse the text. That costs time, but it works.",
+            "roman": "App ko text parse karna parta hai. Waqt lagta hai, lekin chalta hai."
+          },
+          "on": ["e5"]
+        }
+      ]
+    },
+    {
+      "id": "same-dimensions",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Dimensions must match exactly", "roman": "Dimensions bilkul barabar hone chahiye" },
+      "summary": {
+        "en": "SQL never pads, never cuts. **A mismatch is an error.**",
+        "roman": "SQL na bharta hai, na kaatta hai. **Farq matlab error.**"
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Vector", "roman": "Vector" }, { "en": "Meets", "roman": "Samne" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["'[1, 2, 3]'", "VECTOR(3)", "OK"],
+            ["'[1, 2]'", "VECTOR(3)", "Msg 42204"],
+            ["VECTOR(1536)", "VECTOR(768)", { "en": "VECTOR_DISTANCE fails", "roman": "VECTOR_DISTANCE fail" }],
+            ["float32", "float16", { "en": "VECTOR_DISTANCE fails", "roman": "VECTOR_DISTANCE fail" }]
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Three numbers fit into `VECTOR(3)`.", "roman": "Teen numbers `VECTOR(3)` mein aa jate hain." }, "on": ["t.r1:ok"] },
+        {
+          "text": { "en": "Two numbers do not. No zero is added for you.", "roman": "Do numbers nahi aate. SQL khud zero nahi lagata." },
+          "on": ["t.r2:err"]
+        },
+        {
+          "text": {
+            "en": "1536 against 768: the query was embedded with another model or another dimensions setting.",
+            "roman": "1536 aur 768: query kisi aur model ya aur dimensions setting se embed hui."
+          },
+          "on": ["t.r3:err"]
+        },
+        { "text": { "en": "The base type has to be the same as well.", "roman": "Base type bhi wahi hona chahiye." }, "on": ["t.r4:warn"] }
+      ]
+    },
+    {
+      "id": "index-checklist",
+      "section": 2,
+      "kind": "decide",
+      "title": { "en": "Before CREATE VECTOR INDEX", "roman": "CREATE VECTOR INDEX se pehle" },
+      "summary": { "en": "Base table, `ALTER`, **100 rows**, one metric.", "roman": "Base table, `ALTER`, **100 rows**, ek metric." },
+      "rows": [
+        {
+          "id": "v",
+          "ask": { "en": "Is it a view or a temp table?", "roman": "Kya yeh view ya temp table hai?" },
+          "yes": { "en": "Not possible: use a base table", "roman": "Mumkin nahi: base table lein" },
+          "tone": "err"
+        },
+        {
+          "id": "p",
+          "ask": { "en": "Do you only have SELECT?", "roman": "Aap ke paas sirf SELECT hai?" },
+          "yes": { "en": "You need ALTER on the table", "roman": "Table par ALTER chahiye" },
+          "tone": "warn"
+        },
+        {
+          "id": "r",
+          "ask": { "en": "Fewer than 100 rows with a vector?", "roman": "100 se kam rows mein vector hai?" },
+          "yes": { "en": "Msg 42266: load data first", "roman": "Msg 42266: pehle data load karein" },
+          "tone": "warn"
+        },
+        {
+          "id": "m",
+          "ask": { "en": "Do queries use another METRIC?", "roman": "Queries koi aur METRIC use karti hain?" },
+          "yes": { "en": "Index is ignored: use the same one", "roman": "Index ignore hoga: wahi metric lein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Create the index", "roman": "Index banayein" },
+      "steps": [
+        {
+          "text": {
+            "en": "Vector indexes and `VECTOR_SEARCH` work on base tables only.",
+            "roman": "Vector indexes aur `VECTOR_SEARCH` sirf base tables par chalte hain."
+          },
+          "on": ["v"]
+        },
+        {
+          "text": { "en": "As for every index, you need `ALTER` on the table.", "roman": "Har index ki tarah table par `ALTER` chahiye." },
+          "on": ["p"]
+        },
+        {
+          "text": {
+            "en": "The graph needs something to connect: at least 100 rows whose vector is not NULL.",
+            "roman": "Graph ko jorne ke liye kuch chahiye: kam se kam 100 rows jin ka vector NULL na ho."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "An index built with cosine does not help a query with dot.",
+            "roman": "cosine wala index dot wali query ki madad nahi karta."
+          },
+          "on": ["m"]
+        },
+        { "text": { "en": "All four are fine: create it.", "roman": "Chaaron theek hain: bana dein." }, "on": ["else"] }
+      ]
     }
   ]
 }

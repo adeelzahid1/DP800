@@ -253,6 +253,321 @@
           "show": ["c"]
         }
       ]
+    },
+    {
+      "id": "same-question-two-engines",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "The same search in two engines", "roman": "Ek hi search do engines mein" },
+      "summary": { "en": "Full-text finds **words**, vectors find **meaning**.", "roman": "Full-text **alfaz** dhoondta hai, vectors **matlab**." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "User types", "roman": "User likhta hai" }, "Full-text", "Vector"],
+          "rows": [
+            ["XR-500", { "en": "exactly XR-500", "roman": "bilkul XR-500" }, { "en": "maybe XR-550 too", "roman": "shayad XR-550 bhi" }],
+            ["Error 40613", { "en": "exactly this error", "roman": "bilkul yahi error" }, { "en": "similar errors", "roman": "milte julte errors" }],
+            [
+              "something for rainy commutes",
+              { "en": "nothing", "roman": "kuch nahi" },
+              { "en": "waterproof jackets", "roman": "waterproof jackets" }
+            ],
+            ["XR-500 portable cooler", { "en": "the model", "roman": "model" }, { "en": "other coolers", "roman": "doosre coolers" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Codes and exact messages: full-text wins. For a vector XR-500 and XR-550 look almost the same.",
+            "roman": "Codes aur exact messages: full-text jeetta hai. Vector ke liye XR-500 aur XR-550 taqreeban ek jaise hain."
+          },
+          "on": ["t.r1.c2:ok", "t.r2.c2:ok", "t.r1.c3:warn", "t.r2.c3:warn"]
+        },
+        {
+          "text": {
+            "en": "A described need: no word of it is in the product text. Only the vector understands it.",
+            "roman": "Bayan ki gayi zaroorat: us ka koi lafz product text mein nahi. Sirf vector samajhta hai."
+          },
+          "on": ["t.r3.c2:err", "t.r3.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "A code and a description in one search: you need both signals.",
+            "roman": "Ek search mein code bhi aur description bhi: dono signals chahiye."
+          },
+          "on": ["t.r4:accent"]
+        },
+        { "text": { "en": "That is the case for hybrid search.", "roman": "Yahi hybrid search ka case hai." }, "on": ["t.r4.c2:ok", "t.r4.c3:ok"] }
+      ]
+    },
+    {
+      "id": "what-each-needs",
+      "section": 0,
+      "kind": "nest",
+      "title": { "en": "What you have to build first", "roman": "Pehle kya banana parta hai" },
+      "summary": { "en": "Hybrid search needs **both** preparations.", "roman": "Hybrid search ko **dono** tayyariyan chahiye." },
+      "boxes": [
+        {
+          "id": "h",
+          "label": "Hybrid search",
+          "note": { "en": "both branches + RRF", "roman": "dono branches + RRF" },
+          "tone": "accent",
+          "dir": "row",
+          "children": [
+            {
+              "id": "f",
+              "label": "Full-text",
+              "tone": "primary",
+              "children": [
+                { "id": "f1", "label": "FULLTEXT CATALOG" },
+                { "id": "f2", "label": "KEY INDEX", "note": { "en": "unique, NOT NULL", "roman": "unique, NOT NULL" } },
+                { "id": "f3", "label": "FULLTEXT INDEX" }
+              ]
+            },
+            {
+              "id": "v",
+              "label": "Vector",
+              "tone": "ok",
+              "children": [
+                { "id": "v1", "label": { "en": "Embedding model", "roman": "Embedding model" } },
+                { "id": "v2", "label": "VECTOR(n)", "note": { "en": "filled with embeddings", "roman": "embeddings se bhara" } },
+                { "id": "v3", "label": "VECTOR INDEX", "note": { "en": "for large tables", "roman": "bari tables ke liye" } }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Full-text search needs a catalog, a unique key and one full-text index per table.",
+            "roman": "Full-text search ko catalog, unique key aur har table par ek full-text index chahiye."
+          },
+          "on": ["f", "f1", "f2", "f3"]
+        },
+        {
+          "text": {
+            "en": "Vector search needs a model first. Then you generate and store the embeddings.",
+            "roman": "Vector search ko pehle model chahiye. Phir embeddings banayein aur save karein."
+          },
+          "on": ["v", "v1", "v2"]
+        },
+        {
+          "text": {
+            "en": "The vector index comes last. It never creates embeddings itself.",
+            "roman": "Vector index aakhir mein aata hai. Woh khud embeddings kabhi nahi banata."
+          },
+          "on": ["v3:warn"]
+        },
+        {
+          "text": { "en": "Hybrid search runs both and merges the results.", "roman": "Hybrid search dono chalati hai aur nateeje milati hai." },
+          "on": ["h"]
+        }
+      ]
+    },
+    {
+      "id": "population-modes",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "A row changes. When does the index know?", "roman": "Row badli. Index ko kab pata chalta hai?" },
+      "summary": {
+        "en": "`AUTO` is the default and works **on its own**, a moment later.",
+        "roman": "`AUTO` default hai aur **khud** chalta hai, zara der baad."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["CHANGE_TRACKING", { "en": "What happens", "roman": "Kya hota hai" }, { "en": "What you do", "roman": "Aap kya karte hain" }],
+          "rows": [
+            [
+              "AUTO",
+              { "en": "updated soon after the change", "roman": "change ke thori der baad update" },
+              { "en": "nothing", "roman": "kuch nahi" }
+            ],
+            ["MANUAL", { "en": "changes are only recorded", "roman": "changes sirf note hoti hain" }, "START UPDATE POPULATION"],
+            ["OFF", { "en": "nothing is recorded", "roman": "kuch note nahi hota" }, "START FULL POPULATION"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`AUTO`: the index follows by itself, asynchronously. A brand-new row can be missing for a moment.",
+            "roman": "`AUTO`: index khud peeche peeche update hota hai, asynchronously. Bilkul nayi row kuch lamhe ke liye ghayab ho sakti hai."
+          },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "`MANUAL`: SQL remembers the changed rows. You start the update, for example at night.",
+            "roman": "`MANUAL`: SQL badli hui rows yaad rakhta hai. Update aap chalate hain, jaise raat ko."
+          },
+          "on": ["t.r2:warn"]
+        },
+        {
+          "text": {
+            "en": "`OFF`: nobody remembers anything. Only a full population brings the index up to date.",
+            "roman": "`OFF`: kisi ko kuch yaad nahi. Sirf full population index ko up to date karti hai."
+          },
+          "on": ["t.r3:err"]
+        }
+      ]
+    },
+    {
+      "id": "contains-or-freetext",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "CONTAINS or FREETEXT?", "roman": "CONTAINS ya FREETEXT?" },
+      "summary": {
+        "en": "`CONTAINS` follows **your rules**. `FREETEXT` tries to **understand the words**.",
+        "roman": "`CONTAINS` **aap ke rules** par chalta hai. `FREETEXT` **alfaz samajhne** ki koshish karta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "CONTAINS", "FREETEXT"],
+          "rows": [
+            [{ "en": "You write", "roman": "Aap likhte hain" }, "'\"riding bikes\"'", "'riding bikes'"],
+            [{ "en": "Finds", "roman": "Milta hai" }, { "en": "exactly this phrase", "roman": "bilkul yahi phrase" }, "ride, biking, …"],
+            [
+              { "en": "Word forms", "roman": "Lafz ki shaklein" },
+              { "en": "only with FORMSOF", "roman": "sirf FORMSOF se" },
+              { "en": "automatic", "roman": "khud ba khud" }
+            ],
+            [{ "en": "Score", "roman": "Score" }, "CONTAINSTABLE", "FREETEXTTABLE"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`CONTAINS` takes a condition: phrase, prefix, `NEAR`, `AND`, `OR`.",
+            "roman": "`CONTAINS` condition leta hai: phrase, prefix, `NEAR`, `AND`, `OR`."
+          },
+          "on": ["t.c2"]
+        },
+        {
+          "text": {
+            "en": "`FREETEXT` takes normal text. It looks for word forms and thesaurus entries by itself.",
+            "roman": "`FREETEXT` aam text leta hai. Word forms aur thesaurus ke alfaz khud dhoondta hai."
+          },
+          "on": ["t.c3"]
+        },
+        {
+          "text": {
+            "en": "Both only answer true or false. For a relevance score use the function with `TABLE` at the end.",
+            "roman": "Dono sirf true ya false dete hain. Relevance score ke liye woh function lein jis ke aakhir mein `TABLE` hai."
+          },
+          "on": ["t.r4:accent"]
+        }
+      ]
+    },
+    {
+      "id": "key-and-rank",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "[KEY] joins, [RANK] sorts", "roman": "[KEY] jorta hai, [RANK] tarteeb deta hai" },
+      "summary": {
+        "en": "`RANK` runs from 0 to 1000 and is valid **only inside one query**.",
+        "roman": "`RANK` 0 se 1000 tak hai aur **sirf ek query ke andar** maani rakhta hai."
+      },
+      "tables": [
+        { "id": "f", "title": "CONTAINSTABLE", "columns": ["[KEY]", "[RANK]"], "rows": [["42", "187"], ["17", "96"], ["8", "41"]] },
+        {
+          "id": "p",
+          "title": { "en": "joined and sorted", "roman": "join aur sort ke baad" },
+          "columns": ["ProductID", "Name", { "en": "Position", "roman": "Position" }],
+          "rows": [["42", "Trail bike", "1"], ["17", "Road bike", "2"], ["8", "Bike rack", "3"]]
+        }
+      ],
+      "arrow": { "en": "join on ProductID = [KEY]", "roman": "join: ProductID = [KEY]" },
+      "steps": [
+        {
+          "text": {
+            "en": "The function returns two columns: the key of the row and its score.",
+            "roman": "Function do columns deta hai: row ki key aur us ka score."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "`[KEY]` is your own key, here ProductID. Use it for the join.",
+            "roman": "`[KEY]` aap ki apni key hai, yahan ProductID. Isay join ke liye use karein."
+          },
+          "on": ["f.c1:primary", "p.c1:primary"]
+        },
+        {
+          "text": {
+            "en": "`[RANK]` is for `ORDER BY … DESC`. A higher value is better.",
+            "roman": "`[RANK]` `ORDER BY … DESC` ke liye hai. Zyada value behtar hai."
+          },
+          "on": ["f.c2:accent"]
+        },
+        {
+          "text": {
+            "en": "Never compare 187 with a rank from another query or with a vector distance. Hybrid search uses the position instead.",
+            "roman": "187 ko kabhi doosri query ke rank ya vector distance se na milayein. Hybrid search position use karti hai."
+          },
+          "on": ["p.c3:ok", "f.c2:warn"]
+        }
+      ]
+    },
+    {
+      "id": "poor-results",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "Full-text results are poor: what now?", "roman": "Full-text ke nateeje kharab hain: ab kya?" },
+      "summary": { "en": "First find out **what kind** of problem it is.", "roman": "Pehle pata karein ke masla **kis qism** ka hai." },
+      "rows": [
+        {
+          "id": "p",
+          "ask": { "en": "Too many hits that do not fit?", "roman": "Bohat se ghair mutaliqa nateeje?" },
+          "yes": { "en": "Phrase, NEAR, more specific terms", "roman": "Phrase, NEAR, zyada khaas alfaz" }
+        },
+        {
+          "id": "s",
+          "ask": { "en": "One word is in every text?", "roman": "Ek lafz har text mein hai?" },
+          "yes": { "en": "Put it in a custom stoplist", "roman": "Usay custom stoplist mein daalein" }
+        },
+        {
+          "id": "a",
+          "ask": { "en": "\"MTB\" does not find \"mountain bike\"?", "roman": "\"MTB\" se \"mountain bike\" nahi milta?" },
+          "yes": { "en": "Thesaurus, or vector search", "roman": "Thesaurus, ya vector search" }
+        },
+        {
+          "id": "c",
+          "ask": { "en": "Users describe a need, not words?", "roman": "Users zaroorat bayan karte hain, alfaz nahi?" },
+          "yes": { "en": "Vector or hybrid search", "roman": "Vector ya hybrid search" },
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "Full-text is enough", "roman": "Full-text kaafi hai" },
+      "steps": [
+        { "text": { "en": "Bad precision: make the condition narrower.", "roman": "Precision kharab: condition ko tang karein." }, "on": ["p"] },
+        {
+          "text": {
+            "en": "A word that is in every row says nothing. A stoplist removes it from the index.",
+            "roman": "Jo lafz har row mein ho woh kuch nahi batata. Stoplist usay index se nikal deti hai."
+          },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "Full-text does not know abbreviations. A thesaurus teaches it one by one.",
+            "roman": "Full-text abbreviations nahi jaanta. Thesaurus ek ek karke sikhata hai."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "\"Something for rainy commutes\" shares no word with \"waterproof\". Only meaning helps here.",
+            "roman": "\"Something for rainy commutes\" ka \"waterproof\" se koi lafz nahi milta. Yahan sirf matlab kaam aata hai."
+          },
+          "on": ["c"]
+        },
+        { "text": { "en": "None of these? Then keep it simple.", "roman": "In mein se kuch nahi? To simple hi rakhein." }, "on": ["else"] }
+      ]
     }
   ]
 }

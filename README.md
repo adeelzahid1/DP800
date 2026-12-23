@@ -29,14 +29,20 @@ Developer Associate).
   guesses (correct but marked *Guessing*) and questions you wrote a note on,
   grouped by subtopic, with filters and a "Practice these" session. Notes are
   added from the ✎ button on any question (or `T`) and survive a progress reset.
-- **Diagrams:** every lesson has animated diagrams (201 in total) in
+- **Diagrams:** every lesson has animated diagrams (295 in total) in
   `public/content/diagrams/<subtopic>.json`, in English and Roman Urdu. A diagram
   plays once when it scrolls into view and can be stepped through by hand; with
   *reduced motion* it shows the whole picture at once. Six kinds are drawn by
   `src/app/shared/diagram/`: `flow`, `lanes`, `table`, `decide`, `nest` and
   `graph`. Questions point to one with `"diagram": "subtopic/diagram-id"`, which
   adds a *See the diagram* button to the explanation; the validator requires at
-  least one question per diagram.
+  least one question per diagram. Only a diagram's summary and steps render
+  Markdown; the text inside its boxes is shown as it is. *Read the explanation*
+  under a diagram shows all its steps as text.
+- **Diagrams page:** `#/diagrams` lists every diagram by lesson, with a search and
+  filters by domain or *AI topics* (subtopics with `"ai": true` in
+  `manifest.json`). A lesson opens as one page of diagrams with their
+  explanations already open (`src/app/features/diagrams/`).
 - **Flashcards:** every lesson exam tip is a card (249 in total). The front is
   a recall question from `public/content/flashcards.json` (one prompt per tip,
   in the same order — the validator enforces this), the back is the tip.
@@ -63,7 +69,7 @@ npm install
 npm start          # dev server on http://localhost:4200
 npm run build      # production build into dist/dp800/browser
 npm run validate:content   # validate the question banks
-npm run serve:dist  # serve the production build on http://localhost:4300
+npm run serve:dist  # serve the production build on http://localhost:4300 (PORT changes the port)
 ```
 
 The production output in `dist/dp800/browser` is a static site — host it on any

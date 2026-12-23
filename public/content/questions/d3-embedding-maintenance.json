@@ -120,7 +120,8 @@
       "answer": ["a"],
       "explanation": { "en": "Change Tracking records only which rows changed; your process reads the keys, gets the current text and generates the embeddings. It stores no old or new text ([[b]]), never calls a model ([[c]]) and stores no vectors ([[d]])." },
       "example": { "en": "SELECT ct.ProductId FROM CHANGETABLE(CHANGES dbo.Products, @last) AS ct;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/change-tracking-job"
     },
     {
       "id": "d3-em-0007",
@@ -136,7 +137,8 @@
       "answer": ["a"],
       "explanation": { "en": "Cleanup removes change information older than CHANGE_RETENTION, whether or not it was read ([[d]]); CHANGE_TRACKING_MIN_VALID_VERSION tells you if you fell behind. Changes are still recorded during a pause, and without cleanup the tracking data would only grow ([[b]]). A shorter retention ([[c]]) makes the gap bigger." },
       "example": { "en": "ALTER DATABASE CURRENT SET CHANGE_TRACKING (CHANGE_RETENTION = 7 DAYS);" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/retention-gap"
     },
     {
       "id": "d3-em-0008",
@@ -219,7 +221,8 @@
       "answer": ["a"],
       "explanation": { "en": "Logic Apps workflows can detect changed rows, call an embedding service and write results with connectors and little code. Triggers, CDC and Change Tracking are database features that need code around them." },
       "example": { "en": "Recurrence (5 min) → SQL query changed rows → HTTP call to embeddings → SQL update." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/logic-app"
     },
     {
       "id": "d3-em-0013",
@@ -235,7 +238,8 @@
       "answer": ["a"],
       "explanation": { "en": "CES publishes inserts, updates and deletes from the log as CloudEvents to Azure Event Hubs or Fabric Eventstream, where several consumers can read them. CDC ([[b]]) writes to change tables inside the database, and the Functions trigger ([[c]]) and the Logic Apps connector ([[d]]) poll the table for changes." },
       "example": { "en": "Event Hubs → Function (Event Hubs trigger) → embeddings → ProductEmbeddings." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/ces-fan-out"
     },
     {
       "id": "d3-em-0014",
@@ -358,7 +362,8 @@
       "answer": ["a"],
       "explanation": { "en": "Logic Apps provides designer-based workflows with SQL, HTTP/AI and Teams connectors. The other options require code or DBA tooling (and Agent isn't available in Azure SQL Database)." },
       "example": { "en": "Trigger: When an item is created (V2) → Action: HTTP embeddings → Action: Update row → Post to Teams." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/logic-app"
     },
     {
       "id": "d3-em-0021",
@@ -424,7 +429,8 @@
       "answer": ["a"],
       "explanation": { "en": "Chunks are independent rows, so remove them with their product, by cascade or in the maintenance process. A zero vector ([[b]]) breaks cosine distance and leaves the row in place, a rebuild ([[c]]) doesn't delete rows, and the index knows nothing about parents ([[d]])." },
       "example": { "en": "ProductId INT NOT NULL REFERENCES dbo.Products(ProductId) ON DELETE CASCADE" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/orphan-chunks"
     },
     {
       "id": "d3-em-0025",
@@ -440,7 +446,8 @@
       "answer": ["a"],
       "explanation": { "en": "The trigger reports Insert, Update and Delete. After a delete the vectors should go away, and the key is enough for that ([[c]]). There's nothing to embed ([[b]]), and a row that stays with NULL ([[d]]) is useless, because no further change of this product will come." },
       "example": { "en": "if (c.Operation == SqlChangeOperation.Delete) await DeleteEmbeddingAsync(c.Item.ProductId);" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/orphan-chunks"
     },
     {
       "id": "d3-em-0026",
@@ -602,7 +609,8 @@
       "answer": ["a"],
       "explanation": { "en": "The version has to survive restarts and should change only after success. Session variables ([[b]]) and temporary tables ([[c]]) disappear when the session ends, and Change Tracking doesn't know its consumers ([[d]])." },
       "example": { "en": "UPDATE dbo.EmbeddingSync SET LastVersion = @now WHERE TableName = N'Products';" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"],
+      "diagram": "d3-embedding-maintenance/change-tracking-job"
     },
     {
       "id": "d3-em-0035",
@@ -635,7 +643,8 @@
       "answer": ["a"],
       "explanation": { "en": "The 'modified (V2)' trigger uses a ROWVERSION column and fires on inserts and updates. An IDENTITY column ([[b]]) is what the 'created (V2)' trigger needs, and the connector requires neither CDC ([[c]]) nor a column with the time of the change ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.KbArticles ADD RowVer ROWVERSION;" },
-      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"]
+      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"],
+      "diagram": "d3-embedding-maintenance/logic-app"
     },
     {
       "id": "d3-em-0037",
@@ -651,7 +660,8 @@
       "answer": ["a"],
       "explanation": { "en": "CES only publishes events; a consumer such as a Function calls the model and writes the vector back. An Agent job ([[b]]) has no built-in way to read Event Hubs, the stream group ([[c]]) defines the tables and the destination, and a vector index ([[d]]) never calls a model." },
       "example": { "en": "[EventHubTrigger(\"products\", Connection = \"EhConn\")] string[] events" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"],
+      "diagram": "d3-embedding-maintenance/ces-fan-out"
     },
     {
       "id": "d3-em-0038",
@@ -667,7 +677,8 @@
       "answer": ["a"],
       "explanation": { "en": "CES skips vector columns, along with json, xml and some other types, and still streams the other columns. So the event contains neither the vector ([[b,c]]) nor a hash ([[d]]); a consumer creates the embedding from the text values." },
       "example": { "en": "Keep the text column in the stream; the consumer computes the vector." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"],
+      "diagram": "d3-embedding-maintenance/ces-fan-out"
     },
     {
       "id": "d3-em-0039",
@@ -803,7 +814,8 @@
       "answer": ["a"],
       "explanation": { "en": "If the function returns after the retention has expired, older changes are gone, so the retention has to be longer than the worst outage. Two days ([[b]]) are too short, column tracking ([[c]]) doesn't extend the history, and the polling interval ([[d]]) controls how often the function checks for changes." },
       "example": { "en": "ALTER DATABASE CURRENT SET CHANGE_TRACKING (CHANGE_RETENTION = 7 DAYS);" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/retention-gap"
     },
     {
       "id": "d3-em-0047",
@@ -837,7 +849,8 @@
       "answer": ["a"],
       "explanation": { "en": "'D' means the row was deleted, so its vectors have to go too. An empty text ([[b]]) gives a useless vector, the row won't come back in the next run ([[c]]), and Change Tracking doesn't store old values to restore ([[d]])." },
       "example": { "en": "WHEN MATCHED AND s.op = 'D' THEN DELETE" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql"],
+      "diagram": "d3-embedding-maintenance/merge-cases"
     },
     {
       "id": "d3-em-0049",

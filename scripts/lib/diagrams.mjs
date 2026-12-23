@@ -52,6 +52,13 @@ function checkStyles(part, bad) {
   for (const child of Object.values(part)) checkStyles(child, bad);
 }
 
+/** Only the summary and the steps render Markdown: a code span in a box shows its backticks. */
+function checkPlainText(part, bad) {
+  if (typeof part === 'string') {
+    if (part.includes('`')) bad(`backticks in text that is shown as it is: "${part}"`);
+  } else if (part && typeof part === 'object') for (const child of Object.values(part)) checkPlainText(child, bad);
+}
+
 function checkParts(d, bad) {
   switch (d.kind) {
     case 'lanes': {
@@ -87,6 +94,7 @@ export function checkDiagram(d, where, err) {
   if (!KINDS.has(d.kind)) return bad(`unknown kind "${d.kind}"`);
   if (!isText(d.title) || !isText(d.summary)) bad('needs a title and a summary');
   checkStyles(d, bad);
+  checkPlainText({ ...d, summary: null, steps: null }, bad);
 
   const ids = partIds(d);
   const known = new Set(ids);

@@ -194,7 +194,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "The three channels: result sets, OUTPUT parameters, RETURN code. Procedures cannot see or modify the caller's locals except through OUTPUT ([[d]]), and PRINT messages go to the client's message stream, not a 'console' return channel usable programmatically ([[e]])." },
       "example": { "en": "DECLARE @rc INT, @id INT; EXEC @rc = Sales.PlaceOrder @CustomerId=7, @Total=10, @OrderId=@id OUTPUT;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/return-data-from-a-stored-procedure"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/stored-procedures/return-data-from-a-stored-procedure"],
+      "diagram": "d1-procs-triggers/three-ways-back"
     },
     {
       "id": "d1-proc-0012",
@@ -308,7 +309,8 @@
       "answer": ["a"],
       "explanation": { "en": "The variable, declared as INT before, stands between EXEC and the procedure. INTO isn't part of EXEC ([[b]]), SET can't contain EXEC ([[c]]), and only functions can be called in a SELECT ([[d]])." },
       "example": { "en": "Convention: RETURN 0 for success, non-zero codes for business failures." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql"],
+      "diagram": "d1-procs-triggers/three-ways-back"
     },
     {
       "id": "d1-proc-0019",
@@ -450,7 +452,8 @@
       "answer": ["a"],
       "explanation": { "en": "The dedicated administrator connection doesn't fire logon triggers. A trigger doesn't time out by itself ([[b]]), and a restore ([[c]]) or a new installation ([[d]]) is far too much for one wrong trigger." },
       "example": { "en": "sqlcmd -S admin:MyServer -E then DISABLE TRIGGER trg_Logon ON ALL SERVER;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/logon-triggers"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/triggers/logon-triggers"],
+      "diagram": "d1-procs-triggers/ddl-and-logon"
     },
     {
       "id": "d1-proc-0027",
@@ -809,7 +812,8 @@
       "answer": ["a"],
       "explanation": { "en": "Table variables don't trigger stats-based recompiles (they historically carry minimal statistics — improved by deferred compilation in 2019+ but still coarser), while #temp tables have real statistics that cause recompilations when data changes significantly. ([[b]]) reverses the trade. Global temps ([[c]]) add sharing hazards; permanent per-session staging ([[d]]) adds cleanup/concurrency complexity." },
       "example": { "en": "Rule of thumb: big rowsets + complex joins → #temp (stats matter); small control sets → @table." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"],
+      "diagram": "f-tsql-refresher/temp-table-or-variable"
     },
     {
       "id": "d1-proc-0048",

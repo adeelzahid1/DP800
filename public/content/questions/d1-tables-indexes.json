@@ -279,7 +279,8 @@
       "answer": ["a"],
       "explanation": { "en": "Indexable computed columns must be deterministic and precise (PERSISTED relaxes the precision requirement by storing the value). Computed columns can only reference columns in the same table ([[b]] is backwards). Nullability is irrelevant ([[c]]), and any indexable data type works, not just numerics ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.Orders ADD Year AS YEAR(OrderDate) PERSISTED; CREATE INDEX IX_Orders_Year ON dbo.Orders(Year);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/indexes-on-computed-columns"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/indexes-on-computed-columns"],
+      "diagram": "d1-tables-indexes/computed-column-index"
     },
     {
       "id": "d1-tables-indexes-0018",
@@ -683,7 +684,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "PERSISTED is the T-SQL keyword that physically stores a computed column (MATERIALIZED and STORED belong to other database products). The index then references the column name — you cannot index an inline expression like YEAR(OrderDate) directly, and dot-property syntax does not exist in T-SQL." },
       "example": { "en": "Queries filtering WHERE OrderYear = 2026 can now seek, while the base data stays normalized." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/specify-computed-columns-in-a-table"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/specify-computed-columns-in-a-table"],
+      "diagram": "d1-tables-indexes/computed-column-index"
     },
     {
       "id": "d1-tables-indexes-0040",

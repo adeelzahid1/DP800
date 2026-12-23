@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "The MSSQL extension connects to databases and feeds schema context to Copilot (including the @mssql chat participant); Copilot provides the AI. The other pairings lack either the AI or the database awareness." },
       "example": { "en": "In chat: '@mssql list tables with their row counts' runs against your actual connection." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"],
+      "diagram": "d1-copilot/copilot-setup"
     },
     {
       "id": "d1-cop-0002",
@@ -132,7 +133,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "Ask = Q&A, Edit = applies code changes, Agent = plans and executes multi-step work with tools. Nothing bypasses security: every action runs under your credentials and permissions — which is exactly why least-privilege connections matter more in agent mode, not less." },
       "example": { "en": "Agent mode + sysadmin connection + production database = the risk combination to veto." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"],
+      "diagram": "d1-copilot/three-modes"
     },
     {
       "id": "d1-cop-0009",
@@ -148,7 +150,8 @@
       "answer": ["a"],
       "explanation": { "en": "Concatenated input makes SQL injection possible; a parameter keeps the value separate from the code. QUOTENAME ([[b]]) is for identifiers, doubling quotes ([[c]]) is error-prone and is no replacement for parameters, and low privileges ([[d]]) limit the damage but leave the hole open." },
       "example": { "en": "EXEC sp_executesql N'SELECT * FROM Orders WHERE Name = @n', N'@n NVARCHAR(100)', @n = @input;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql"],
+      "diagram": "d1-copilot/concat-or-parameter"
     },
     {
       "id": "d1-cop-0010",
@@ -164,7 +167,8 @@
       "answer": ["a"],
       "explanation": { "en": "Copilot uses metadata, so suggestions refer to real tables and columns. It doesn't send all rows to the model ([[b]]), plans of earlier queries ([[c]]) aren't what makes a query schema-aware, and databases you aren't working in ([[d]]) aren't part of the context." },
       "example": { "en": "That's why Copilot can name your actual columns without having read your rows." },
-      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
+      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"],
+      "diagram": "d1-copilot/fabric-data-path"
     },
     {
       "id": "d1-cop-0011",
@@ -186,7 +190,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Each governance tool answers one risk: exclusions keep secrets out of context; grounding + review catches fabrications; scoped permissions bound the blast radius; instruction files standardize conventions." },
       "example": { "en": "Expect scenario questions pairing exactly these risks and mitigations." },
-      "sources": ["https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization"]
+      "sources": ["https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization"],
+      "diagram": "d1-copilot/risk-to-control"
     },
     {
       "id": "d1-cop-0012",
@@ -267,7 +272,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Tenant settings support security-group scoping; Microsoft documents that Fabric Copilot data isn't used to train the underlying models; usage consumes capacity units. The no-training guarantee is the recurring privacy anchor." },
       "example": { "en": "Pilot pattern: enable for a 'Copilot-Pilot' security group before tenant-wide rollout." },
-      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
+      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"],
+      "diagram": "d1-copilot/fabric-data-path"
     },
     {
       "id": "d1-cop-0017",
@@ -283,7 +289,8 @@
       "answer": ["a"],
       "explanation": { "en": "The participant adds the context of your connection, so the SQL refers to real tables. It isn't a model trained on your data ([[b]]), you decide whether a suggestion is run ([[c]]), and the connection is what makes the difference ([[d]])." },
       "example": { "en": "'@mssql write a query joining customers to their open orders' → uses your actual column names." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/github-copilot/overview"],
+      "diagram": "d1-copilot/copilot-setup"
     },
     {
       "id": "d1-cop-0018",
@@ -444,7 +451,8 @@
       "answer": ["a"],
       "explanation": { "en": "Copilot in Fabric calls models hosted by Microsoft; customers configure the governance, not the infrastructure. You don't deploy a model yourself ([[b]]), the database engine doesn't host it ([[c]]; local ONNX models in SQL Server 2025 are for embeddings), and nothing runs in the browser ([[d]])." },
       "example": { "en": "Processing location is why the cross-geo tenant setting exists." },
-      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"]
+      "sources": ["https://learn.microsoft.com/en-us/fabric/fundamentals/copilot-privacy-security"],
+      "diagram": "d1-copilot/fabric-data-path"
     },
     {
       "id": "d1-cop-0027",

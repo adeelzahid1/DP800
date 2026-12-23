@@ -275,6 +275,63 @@
           "on": ["c.r2.c3:ok", "c.r3.c3:ok"]
         }
       ]
+    },
+    {
+      "id": "cte-runs-again",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "A CTE used three times", "roman": "CTE teen baar use hui" },
+      "summary": { "en": "A CTE is **a name for a query**, not a stored result.", "roman": "CTE **query ka naam** hai, save kiya nateeja nahi." },
+      "height": 236,
+      "nodes": [
+        { "id": "zl", "x": 81, "y": 118, "label": "WITH Totals AS (…)", "w": 154, "h": 228, "shape": "zone", "tone": "warn" },
+        { "id": "zr", "x": 239, "y": 118, "label": "INTO #Totals", "w": 154, "h": 228, "shape": "zone", "tone": "ok" },
+        { "id": "o1", "x": 81, "y": 58, "label": "Orders", "w": 120, "h": 36, "shape": "db" },
+        { "id": "o2", "x": 239, "y": 58, "label": "Orders", "w": 120, "h": 36, "shape": "db" },
+        { "id": "a", "x": 32, "y": 130, "label": { "en": "run 1", "roman": "run 1" }, "w": 44, "h": 30, "shape": "box", "tone": "warn" },
+        { "id": "b", "x": 81, "y": 130, "label": { "en": "run 2", "roman": "run 2" }, "w": 44, "h": 30, "shape": "box", "tone": "warn" },
+        { "id": "c", "x": 130, "y": 130, "label": { "en": "run 3", "roman": "run 3" }, "w": 44, "h": 30, "shape": "box", "tone": "warn" },
+        { "id": "t", "x": 239, "y": 130, "label": "#Totals", "w": 126, "h": 32, "tone": "ok" },
+        { "id": "q1", "x": 81, "y": 202, "label": { "en": "Outer query", "roman": "Outer query" }, "w": 120, "h": 30 },
+        { "id": "q2", "x": 239, "y": 202, "label": { "en": "Outer query", "roman": "Outer query" }, "w": 120, "h": 30 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "o1", "to": "a" },
+        { "id": "e2", "from": "o1", "to": "b" },
+        { "id": "e3", "from": "o1", "to": "c" },
+        { "id": "e4", "from": "a", "to": "q1" },
+        { "id": "e5", "from": "b", "to": "q1" },
+        { "id": "e6", "from": "c", "to": "q1" },
+        { "id": "f1", "from": "o2", "to": "t", "label": { "en": "once", "roman": "ek baar" } },
+        { "id": "f2", "from": "t", "to": "q2", "label": { "en": "3 reads", "roman": "3 reads" } }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The outer query uses the CTE three times. Its text is pasted in three times, like a view.",
+            "roman": "Outer query CTE ko teen baar use karti hai. Us ka text teen baar lagta hai, view ki tarah."
+          },
+          "on": ["zl", "q1", "e4", "e5", "e6", "a", "b", "c"]
+        },
+        {
+          "text": { "en": "So the expensive part can run three times.", "roman": "Is liye mehnga hissa teen baar chal sakta hai." },
+          "on": ["e1", "e2", "e3", "o1", "a:err", "b:err", "c:err"]
+        },
+        {
+          "text": {
+            "en": "A temporary table is filled once. It also has statistics and can have an index.",
+            "roman": "Temporary table ek baar bharti hai. Us ke statistics bhi hote hain aur index bhi ban sakta hai."
+          },
+          "on": ["zr", "o2", "f1", "t"]
+        },
+        {
+          "text": {
+            "en": "Later statements can use `#Totals` as well. A CTE lives for one statement only.",
+            "roman": "Baad ki statements bhi `#Totals` use kar sakti hain. CTE sirf ek statement tak rehti hai."
+          },
+          "on": ["f2", "q2"]
+        }
+      ]
     }
   ]
 }

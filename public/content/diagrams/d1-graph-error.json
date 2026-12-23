@@ -253,6 +253,72 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "error-template",
+      "section": 4,
+      "kind": "nest",
+      "title": { "en": "The template to know by heart", "roman": "Woh template jo zabani yaad ho" },
+      "summary": {
+        "en": "**Two SETs, one TRY, one CATCH**, and `THROW` at the end.",
+        "roman": "**Do SET, ek TRY, ek CATCH**, aur aakhir mein `THROW`."
+      },
+      "dir": "col",
+      "boxes": [
+        { "id": "n", "label": "SET NOCOUNT ON;", "note": "SET XACT_ABORT ON;", "tone": "primary" },
+        {
+          "id": "t",
+          "label": "BEGIN TRY",
+          "tone": "ok",
+          "dir": "col",
+          "children": [
+            { "id": "t1", "label": "BEGIN TRANSACTION" },
+            { "id": "t2", "label": { "en": "your statements", "roman": "aap ki statements" } },
+            { "id": "t3", "label": "COMMIT" }
+          ]
+        },
+        {
+          "id": "c",
+          "label": "BEGIN CATCH",
+          "tone": "err",
+          "dir": "col",
+          "children": [
+            { "id": "c1", "label": "IF XACT_STATE() <> 0 ROLLBACK;" },
+            { "id": "c2", "label": { "en": "write to a log table", "roman": "log table mein likhein" } },
+            { "id": "c3", "label": "THROW;" }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`XACT_ABORT ON`: a runtime error cannot leave half a transaction behind.",
+            "roman": "`XACT_ABORT ON`: runtime error aadhi transaction peeche nahi chhor sakta."
+          },
+          "on": ["n"]
+        },
+        {
+          "text": {
+            "en": "Everything that belongs together stands between `BEGIN TRANSACTION` and `COMMIT`.",
+            "roman": "Jo cheezein saath hain woh `BEGIN TRANSACTION` aur `COMMIT` ke darmiyan hoti hain."
+          },
+          "on": ["t", "t1", "t2", "t3"]
+        },
+        {
+          "text": {
+            "en": "First undo, then log. A row logged before the `ROLLBACK` would be undone too.",
+            "roman": "Pehle undo, phir log. `ROLLBACK` se pehle likhi log row bhi undo ho jati."
+          },
+          "on": ["c", "c1", "c2"]
+        },
+        {
+          "text": {
+            "en": "`THROW;` passes the original error on. An empty `CATCH` hides it from everybody.",
+            "roman": "`THROW;` asal error aage bhejta hai. Khaali `CATCH` usay sab se chhupa deta hai."
+          },
+          "on": ["c3"]
+        }
+      ]
     }
   ]
 }

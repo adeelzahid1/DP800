@@ -215,6 +215,50 @@
           "on": ["t.r3:warn"]
         }
       ]
+    },
+    {
+      "id": "json-checks",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Three checks for JSON in a text column", "roman": "Text column ke JSON ke teen checks" },
+      "summary": { "en": "Valid JSON is **not yet** the JSON you want.", "roman": "Valid JSON **abhi woh** JSON nahi jo aap chahte hain." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Value", "roman": "Value" }, "ISJSON", "ISJSON (…, OBJECT)", "Total >= 0"],
+          "rows": [["hello", "0", "0", "–"], ["[1,2,3]", "1", "0", "–"], ["{\"total\":-5}", "1", "1", "FALSE"], ["{\"total\":99}", "1", "1", "TRUE"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`ISJSON(Payload) = 1` stops text that is no JSON at all.",
+            "roman": "`ISJSON(Payload) = 1` us text ko rokta hai jo JSON hai hi nahi."
+          },
+          "on": ["t.r1.c2:err"]
+        },
+        {
+          "text": {
+            "en": "An array is valid JSON too. With `OBJECT` only an object passes.",
+            "roman": "Array bhi valid JSON hai. `OBJECT` ke saath sirf object pass hota hai."
+          },
+          "on": ["t.r2.c2:ok", "t.r2.c3:err"]
+        },
+        {
+          "text": {
+            "en": "Business rules need a computed column over `JSON_VALUE` and a `CHECK` on it.",
+            "roman": "Business rules ko `JSON_VALUE` par computed column aur us par `CHECK` chahiye."
+          },
+          "on": ["t.r3.c4:err"]
+        },
+        {
+          "text": {
+            "en": "The native `json` type does the first check by itself. The other two are still your job.",
+            "roman": "Native `json` type pehla check khud karta hai. Baqi do ab bhi aap ka kaam hain."
+          },
+          "on": ["t.r4:ok", "t.c2:ok"]
+        }
+      ]
     }
   ]
 }

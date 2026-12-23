@@ -24,6 +24,8 @@
     <a routerLink="/notebook" routerLinkActive="active" [title]="navTitle(3)" aria-keyshortcuts="Alt+4">{{ locale.t('nav.notebook') }}</a>
     <a routerLink="/flashcards" routerLinkActive="active" [title]="navTitle(4)" aria-keyshortcuts="Alt+5">{{ locale.t('nav.flashcards') }}</a>
     <a routerLink="/cheatsheet" routerLinkActive="active" [title]="navTitle(5)" aria-keyshortcuts="Alt+6">{{ locale.t('nav.cheatsheet') }}</a>
+    <!-- No Alt+number of its own: 9 and 0 switch theme and language. -->
+    <a routerLink="/diagrams" routerLinkActive="active">{{ locale.t('nav.diagrams') }}</a>
     <a routerLink="/mock" routerLinkActive="active" [title]="navTitle(6)" aria-keyshortcuts="Alt+7">{{ locale.t('nav.mock') }}</a>
     <a routerLink="/search" routerLinkActive="active" [title]="navTitle(7)" aria-keyshortcuts="Alt+8">{{ locale.t('nav.search') }}</a>
   </nav>

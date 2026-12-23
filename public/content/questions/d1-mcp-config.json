@@ -48,7 +48,8 @@
       "answer": ["a"],
       "explanation": { "en": "A .mcp.json file in the workspace root (or .vscode/mcp.json in the editor format) comes with the repository. The user profile ([[b]]) is for personal servers, sys.configurations ([[c]]) shows server options of SQL Server, and package.json ([[d]]) lists npm packages." },
       "example": { "en": "A committed workspace MCP config = team-consistent tooling, reviewable like all other config." },
-      "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
+      "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"],
+      "diagram": "d1-mcp-config/config-files"
     },
     {
       "id": "d1-mcp-0004",
@@ -161,7 +162,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "The servers key is VS Code's editor format, kept in .vscode/mcp.json (the SQL MCP Server quickstart uses it; the Copilot harness's workspace-root .mcp.json uses mcpServers instead). dab start --mcp-stdio role:<role> lets VS Code launch SQL MCP Server as a child process acting as that role, so least privilege comes from granting the role only read in dab-config.json. web.config and appsettings.json are .NET app configs, and --fast-mode / --sysadmin aren't dab options." },
       "example": { "en": "dab add Products --source dbo.Products --permissions \"reader:read\" — an agent running as role:reader then gets read_records but no create, update or delete tools." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/quickstart-visual-studio-code", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/data-manipulation-language-tools", "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/quickstart-visual-studio-code", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/data-manipulation-language-tools", "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"],
+      "diagram": "d1-mcp-config/seven-tools"
     },
     {
       "id": "d1-mcp-0010",
@@ -250,7 +252,8 @@
       "answer": ["a"],
       "explanation": { "en": "Registering a server in the configuration file is how you connect an agent to such an endpoint. REST and GraphQL ([[b]]) are configured in dab-config.json, model connections ([[c]]) use credentials in the database, and pipelines ([[d]]) deploy the schema." },
       "example": { "en": "Blueprint mapping keeps study effort aligned with what's actually assessed." },
-      "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
+      "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"],
+      "diagram": "d1-mcp-config/exam-map"
     },
     {
       "id": "d1-mcp-0015",
@@ -360,7 +363,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "Give the server the least privilege, and ask for confirmation where damage is possible: writes and deletes. Full control and a shared admin login make a mistake expensive, and confirming only read-only or metadata calls protects the wrong side." },
       "example": { "en": "This checklist answers nearly any 'what should the team change?' MCP scenario." },
-      "sources": ["https://code.visualstudio.com/docs/agents/run/approvals", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"]
+      "sources": ["https://code.visualstudio.com/docs/agents/run/approvals", "https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/overview"],
+      "diagram": "d1-mcp-config/lethal-trifecta"
     },
     {
       "id": "d1-mcp-0021",
@@ -642,7 +646,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Four artifacts, four scopes: availability (MCP server config), behavior (instructions), engine (model), and which tools the agent may call (tool selection). The study guide's configuration bullets map one-to-one onto this table." },
       "example": { "en": "Configuration questions almost always reduce to 'which artifact controls that?'" },
-      "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration", "https://code.visualstudio.com/docs/agents/run/tools"]
+      "sources": ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration", "https://code.visualstudio.com/docs/agents/run/tools"],
+      "diagram": "d1-mcp-config/exam-map"
     },
     {
       "id": "d1-mcp-0038",
@@ -658,7 +663,8 @@
       "answer": ["a"],
       "explanation": { "en": "The log and a manual start show why the process fails; then check the environment values and the connection. A process that doesn't start hasn't reached the database yet ([[b,c]]), and turning off the firewall ([[d]]) creates a security problem without explaining the error." },
       "example": { "en": "Running the configured command by hand (e.g. dab start --mcp-stdio --config dab-config.json) surfaces the real error message." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/quickstart-visual-studio-code", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/mcp/quickstart-visual-studio-code", "https://code.visualstudio.com/docs/agent-customization/mcp-servers"],
+      "diagram": "d1-mcp-config/config-files"
     },
     {
       "id": "d1-mcp-0039",
@@ -770,7 +776,8 @@
       "answer": ["a"],
       "explanation": { "en": "With a shared login, all queries come from the same account. Identities per user, or a session log of the host that is matched with the audit, show the person. Auditing already records the statement ([[b]]), the time ([[c]]) and the login ([[d]])." },
       "example": { "en": "Same reasoning the exam applies to app service accounts in Domain 2 auditing scenarios." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"],
+      "diagram": "d1-mcp-config/who-did-it"
     },
     {
       "id": "d1-mcp-0046",
@@ -834,7 +841,8 @@
       "answer": ["a"],
       "explanation": { "en": "A narrow tool contains reviewed logic and leaves no room for arbitrary SQL. Writing its own query ([[b]]) is what run_sql allows, the server still needs a connection ([[c]]), and the length of the description ([[d]]) isn't the reason." },
       "example": { "en": "Mirrors the stored-procedure-over-ad-hoc-SQL security pattern from Domain 1 programmability." },
-      "sources": ["https://modelcontextprotocol.io/introduction"]
+      "sources": ["https://modelcontextprotocol.io/introduction"],
+      "diagram": "d1-mcp-config/narrow-or-generic"
     },
     {
       "id": "d1-mcp-0050",

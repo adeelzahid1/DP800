@@ -358,6 +358,428 @@
           "on": ["d"]
         }
       ]
+    },
+    {
+      "id": "change-tracking-job",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "One run of a Change Tracking job", "roman": "Change Tracking job ka ek chakkar" },
+      "summary": {
+        "en": "Change Tracking says **which** rows changed. The job fetches the text and calls the model.",
+        "roman": "Change Tracking batata hai **kaun si** rows badlin. Text lana aur model ko bulana job ka kaam hai."
+      },
+      "actors": [
+        { "id": "j", "label": "Job", "tone": "primary" },
+        { "id": "s", "label": "Sync\ntable" },
+        { "id": "c", "label": "Change\nTracking", "tone": "accent" },
+        { "id": "m", "label": "Model", "tone": "warn" }
+      ],
+      "events": [
+        { "id": "e1", "from": "j", "to": "s", "label": { "en": "last version?", "roman": "last version?" } },
+        { "id": "e2", "from": "s", "to": "j", "label": "41", "reply": true },
+        { "id": "e3", "from": "j", "to": "c", "label": { "en": "changes since 41?", "roman": "41 ke baad kya badla?" } },
+        { "id": "e4", "from": "c", "to": "j", "label": { "en": "IDs 7 and 12", "roman": "IDs 7 aur 12" }, "reply": true },
+        { "id": "e5", "from": "j", "to": "m", "label": { "en": "current text of 7 and 12", "roman": "7 aur 12 ka maujooda text" } },
+        { "id": "e6", "from": "m", "to": "j", "label": { "en": "2 vectors", "roman": "2 vectors" }, "reply": true },
+        { "id": "e7", "from": "j", "to": "s", "label": { "en": "LastVersion = 45", "roman": "LastVersion = 45" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The job keeps the last version it has processed in a small table. A temp table would forget it.",
+            "roman": "Job apna aakhri process kiya version ek chhoti table mein rakhti hai. Temp table isay bhool jati."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "`CHANGETABLE` returns only keys and the operation, no old or new text.",
+            "roman": "`CHANGETABLE` sirf keys aur operation deta hai, purana ya naya text nahi."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": { "en": "So the job reads the current text and embeds it.", "roman": "Is liye job maujooda text parhti hai aur embed karti hai." },
+          "on": ["e5", "e6"]
+        },
+        {
+          "text": {
+            "en": "Only after success does it store the new version. After a crash the next run repeats the same changes.",
+            "roman": "Naya version sirf kamyabi ke baad save hota hai. Crash ho jaye to agla run wahi changes dohrata hai."
+          },
+          "on": ["e7"]
+        }
+      ]
+    },
+    {
+      "id": "retention-gap",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "The job sleeps longer than the memory lasts", "roman": "Job yaaddasht se zyada der soti hai" },
+      "summary": {
+        "en": "`CHANGE_RETENTION` must be **longer than the longest pause** of the job.",
+        "roman": "`CHANGE_RETENTION` job ke **sab se lambe waqfe se zyada** hona chahiye."
+      },
+      "height": 194,
+      "nodes": [
+        { "id": "a", "x": 54, "y": 30, "label": { "en": "Job stops", "roman": "Job rukti hai" }, "w": 92, "h": 32 },
+        { "id": "b", "x": 262, "y": 30, "label": { "en": "Job is back", "roman": "Job wapas" }, "w": 100, "h": 32 },
+        {
+          "id": "l",
+          "x": 99,
+          "y": 98,
+          "label": { "en": "Days 1 to 3", "roman": "Din 1 se 3" },
+          "w": 182,
+          "h": 44,
+          "note": { "en": "cleaned up, never read", "roman": "saaf ho gaye, kabhi parhe nahi" },
+          "tone": "err"
+        },
+        {
+          "id": "k",
+          "x": 254,
+          "y": 98,
+          "label": { "en": "Days 4 and 5", "roman": "Din 4 aur 5" },
+          "w": 116,
+          "h": 44,
+          "note": { "en": "still there", "roman": "abhi maujood" },
+          "tone": "ok"
+        },
+        {
+          "id": "f",
+          "x": 160,
+          "y": 166,
+          "label": "CHANGE_RETENTION = 7 DAYS",
+          "w": 300,
+          "h": 40,
+          "note": { "en": "keeps all five days", "roman": "paanchon din rakhta hai" },
+          "tone": "primary"
+        }
+      ],
+      "edges": [{ "id": "p", "from": "a", "to": "b", "label": { "en": "5 days", "roman": "5 din" }, "dashed": true }],
+      "steps": [
+        {
+          "text": {
+            "en": "Maintenance stops the refresh job for 5 days. Users go on changing rows.",
+            "roman": "Maintenance refresh job ko 5 din rokti hai. Users rows badalte rehte hain."
+          },
+          "on": ["a", "p", "b"]
+        },
+        {
+          "text": {
+            "en": "The retention is 2 days. Older changes are cleaned up, whether they were read or not.",
+            "roman": "Retention 2 din hai. Us se purani changes saaf ho jati hain, chahe parhi gayi hon ya nahi."
+          },
+          "on": ["l", "k"]
+        },
+        {
+          "text": {
+            "en": "These rows keep old embeddings, and nobody sees an error in the search.",
+            "roman": "Un rows ki embeddings purani rehti hain, aur search mein kisi ko error nahi dikhta."
+          },
+          "on": ["l:err"]
+        },
+        {
+          "text": {
+            "en": "Set the retention above the longest pause. `CHANGE_TRACKING_MIN_VALID_VERSION` tells you if you have fallen behind.",
+            "roman": "Retention ko sab se lambe waqfe se upar rakhein. `CHANGE_TRACKING_MIN_VALID_VERSION` batata hai ke aap peeche reh gaye ya nahi."
+          },
+          "on": ["f"]
+        }
+      ]
+    },
+    {
+      "id": "ces-fan-out",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "Change event streaming: one stream, many readers", "roman": "Change event streaming: ek stream, kai readers" },
+      "summary": {
+        "en": "CES **only publishes**. A consumer has to call the model.",
+        "roman": "CES **sirf publish** karta hai. Model ko bulana consumer ka kaam hai."
+      },
+      "height": 214,
+      "nodes": [
+        { "id": "t", "x": 49, "y": 64, "label": "dbo.Products", "w": 88, "h": 44, "shape": "db" },
+        { "id": "h", "x": 156, "y": 64, "label": "Event Hubs", "w": 76, "h": 40, "tone": "accent" },
+        {
+          "id": "f",
+          "x": 268,
+          "y": 32,
+          "label": "Function",
+          "w": 98,
+          "h": 42,
+          "note": { "en": "calls the model", "roman": "model ko bulata hai" },
+          "tone": "primary"
+        },
+        {
+          "id": "c",
+          "x": 268,
+          "y": 96,
+          "label": { "en": "Other reader", "roman": "Doosra reader" },
+          "w": 98,
+          "h": 42,
+          "note": { "en": "reads the same", "roman": "wahi parhta hai" }
+        },
+        {
+          "id": "v",
+          "x": 82,
+          "y": 176,
+          "label": { "en": "vector columns", "roman": "vector columns" },
+          "w": 148,
+          "h": 44,
+          "note": { "en": "not in the event", "roman": "event mein nahi" },
+          "tone": "warn"
+        },
+        {
+          "id": "o",
+          "x": 238,
+          "y": 176,
+          "label": { "en": "existing rows", "roman": "maujooda rows" },
+          "w": 148,
+          "h": 44,
+          "note": { "en": "no snapshot", "roman": "snapshot nahi" },
+          "tone": "warn"
+        }
+      ],
+      "edges": [{ "id": "e1", "from": "t", "to": "h" }, { "id": "e2", "from": "h", "to": "f" }, { "id": "e3", "from": "h", "to": "c" }],
+      "steps": [
+        {
+          "text": {
+            "en": "Inserts, updates and deletes flow from the log to Event Hubs. The user's transaction gets no extra work.",
+            "roman": "Inserts, updates aur deletes log se Event Hubs tak jate hain. User ki transaction par izafi kaam nahi parta."
+          },
+          "on": ["t", "e1", "h"]
+        },
+        {
+          "text": {
+            "en": "A Function with an Event Hubs trigger reads the event, embeds the text and writes the vector.",
+            "roman": "Event Hubs trigger wala Function event parhta hai, text embed karta hai aur vector likhta hai."
+          },
+          "on": ["e2", "f"]
+        },
+        {
+          "text": {
+            "en": "Other consumers can read the same stream at the same time.",
+            "roman": "Doosre consumers usi waqt wahi stream parh sakte hain."
+          },
+          "on": ["e3", "c"]
+        },
+        {
+          "text": {
+            "en": "Two limits: `vector` columns are skipped, and rows that already exist need a separate backfill.",
+            "roman": "Do limits: `vector` columns skip hote hain, aur pehle se maujood rows ka alag backfill chahiye."
+          },
+          "on": ["v", "o"]
+        }
+      ]
+    },
+    {
+      "id": "logic-app",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "Embeddings without code: a Logic App", "roman": "Code ke baghair embeddings: Logic App" },
+      "summary": {
+        "en": "**Trigger, call, write back, tell.** Every box is a connector.",
+        "roman": "**Trigger, call, wapas likhna, batana.** Har box ek connector hai."
+      },
+      "nodes": [
+        { "id": "t", "label": "SQL trigger", "note": { "en": "modified (V2)", "roman": "modified (V2)" }, "tone": "primary" },
+        { "id": "h", "label": "HTTP", "note": { "en": "embedding call", "roman": "embedding call" }, "tone": "accent" },
+        { "id": "u", "label": { "en": "Write", "roman": "Likhna" }, "note": { "en": "embeddings table", "roman": "embeddings table" }, "tone": "ok" },
+        { "id": "n", "label": "Teams", "note": { "en": "tell the team", "roman": "team ko batana" } }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "\"When an item is modified (V2)\" fires on inserts and updates. The table needs a `ROWVERSION` column.",
+            "roman": "\"When an item is modified (V2)\" inserts aur updates par chalta hai. Table mein `ROWVERSION` column chahiye."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "\"When an item is created (V2)\" fires only for new rows. It needs an `IDENTITY` column.",
+            "roman": "\"When an item is created (V2)\" sirf nayi rows par chalta hai. Isay `IDENTITY` column chahiye."
+          },
+          "on": ["t:warn"]
+        },
+        {
+          "text": { "en": "The next action calls the embedding endpoint.", "roman": "Agla action embedding endpoint ko call karta hai." },
+          "on": ["h"]
+        },
+        {
+          "text": {
+            "en": "Write the vector to a separate table. An update of the same row would start the trigger again.",
+            "roman": "Vector alag table mein likhein. Usi row ka update trigger ko dobara chala deta."
+          },
+          "on": ["u"]
+        },
+        {
+          "text": {
+            "en": "Approvals or messages are just one more box. That is the strength of Logic Apps.",
+            "roman": "Approvals ya messages bas ek aur box hain. Yahi Logic Apps ki taqat hai."
+          },
+          "on": ["n"]
+        }
+      ]
+    },
+    {
+      "id": "merge-cases",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Four kinds of change, one MERGE", "roman": "Chaar qism ki change, ek MERGE" },
+      "summary": { "en": "Only **new or changed text** costs a model call.", "roman": "Model call sirf **naye ya badle hue text** par lagti hai." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [
+            { "en": "Change", "roman": "Change" },
+            { "en": "Text hash", "roman": "Text hash" },
+            { "en": "What the job does", "roman": "Job kya karti hai" }
+          ],
+          "rows": [
+            [{ "en": "I: new product", "roman": "I: naya product" }, { "en": "none yet", "roman": "abhi nahi" }, "embed + INSERT"],
+            [{ "en": "U: new description", "roman": "U: nayi description" }, { "en": "different", "roman": "mukhtalif" }, "embed + UPDATE"],
+            [{ "en": "U: new price", "roman": "U: nayi price" }, { "en": "the same", "roman": "wahi" }, { "en": "nothing", "roman": "kuch nahi" }],
+            [{ "en": "D: product is gone", "roman": "D: product khatam" }, { "en": "no text (NULL)", "roman": "text nahi (NULL)" }, "DELETE"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`I`: there is no embedding yet. Embed the text and insert a row.",
+            "roman": "`I`: abhi embedding nahi. Text embed karein aur row insert karein."
+          },
+          "on": ["t.r1:primary"]
+        },
+        {
+          "text": {
+            "en": "`U` with another hash: the text has really changed. Embed again.",
+            "roman": "`U` aur hash mukhtalif: text waqai badla hai. Dobara embed karein."
+          },
+          "on": ["t.r2:primary"]
+        },
+        {
+          "text": {
+            "en": "`U` with the same hash: only the price changed. No call, no cost.",
+            "roman": "`U` aur hash wahi: sirf price badli. Na call, na kharcha."
+          },
+          "on": ["t.r3:ok"]
+        },
+        {
+          "text": {
+            "en": "`D`: the join finds no product and returns NULLs. Delete the embedding, never embed an empty text.",
+            "roman": "`D`: join ko product nahi milta aur NULLs aate hain. Embedding delete karein, khaali text kabhi embed na karein."
+          },
+          "on": ["t.r4:err"]
+        }
+      ]
+    },
+    {
+      "id": "orphan-chunks",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "Product deleted, chunks still talking", "roman": "Product delete hua, chunks abhi bolte hain" },
+      "summary": {
+        "en": "Chunks are **rows of their own**. Delete them together with the parent.",
+        "roman": "Chunks **apni alag rows** hain. Inhein parent ke saath delete karein."
+      },
+      "height": 236,
+      "nodes": [
+        {
+          "id": "zl",
+          "x": 81,
+          "y": 118,
+          "label": { "en": "No CASCADE", "roman": "CASCADE nahi" },
+          "w": 154,
+          "h": 228,
+          "shape": "zone",
+          "tone": "err"
+        },
+        { "id": "zr", "x": 239, "y": 118, "label": "ON DELETE CASCADE", "w": 154, "h": 228, "shape": "zone", "tone": "ok" },
+        {
+          "id": "p1",
+          "x": 81,
+          "y": 54,
+          "label": "Product 42",
+          "w": 126,
+          "h": 32,
+          "note": { "en": "deleted", "roman": "delete ho gaya" },
+          "tone": "err"
+        },
+        {
+          "id": "p2",
+          "x": 239,
+          "y": 54,
+          "label": "Product 42",
+          "w": 126,
+          "h": 32,
+          "note": { "en": "deleted", "roman": "delete ho gaya" },
+          "tone": "err"
+        },
+        { "id": "a1", "x": 48, "y": 122, "label": "chunk 1", "w": 58, "h": 30, "tone": "warn" },
+        { "id": "b1", "x": 114, "y": 122, "label": "chunk 2", "w": 58, "h": 30, "tone": "warn" },
+        { "id": "a2", "x": 206, "y": 122, "label": "chunk 1", "w": 58, "h": 30, "tone": "err" },
+        { "id": "b2", "x": 272, "y": 122, "label": "chunk 2", "w": 58, "h": 30, "tone": "err" },
+        {
+          "id": "r1",
+          "x": 81,
+          "y": 194,
+          "label": { "en": "Search still finds it", "roman": "Search ko milta hai" },
+          "w": 138,
+          "h": 48,
+          "note": { "en": "a dead product", "roman": "mara hua product" },
+          "tone": "err"
+        },
+        {
+          "id": "r2",
+          "x": 239,
+          "y": 194,
+          "label": { "en": "Nothing left", "roman": "Kuch nahi bacha" },
+          "w": 138,
+          "h": 48,
+          "note": { "en": "chunks deleted too", "roman": "chunks bhi delete" },
+          "tone": "ok"
+        }
+      ],
+      "edges": [
+        { "id": "l1", "from": "p1", "to": "a1", "dashed": true, "arrow": "none" },
+        { "id": "l2", "from": "p1", "to": "b1", "dashed": true, "arrow": "none" },
+        { "id": "l3", "from": "a1", "to": "r1" },
+        { "id": "l4", "from": "b1", "to": "r1" },
+        { "id": "m1", "from": "p2", "to": "a2", "tone": "err" },
+        { "id": "m2", "from": "p2", "to": "b2", "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Product 42 is deleted. Its chunks sit in another table.",
+            "roman": "Product 42 delete hota hai. Us ke chunks doosri table mein hain."
+          },
+          "on": ["zl", "p1", "l1", "l2", "a1", "b1"]
+        },
+        {
+          "text": {
+            "en": "The vector index knows nothing about parents. The search still returns these chunks.",
+            "roman": "Vector index parents ko nahi jaanta. Search abhi bhi yeh chunks deti hai."
+          },
+          "on": ["l3", "l4", "r1"]
+        },
+        {
+          "text": {
+            "en": "A foreign key with `ON DELETE CASCADE` deletes them in the same statement.",
+            "roman": "`ON DELETE CASCADE` wali foreign key inhein usi statement mein delete karti hai."
+          },
+          "on": ["zr", "p2", "m1", "m2", "a2", "b2", "r2"]
+        },
+        {
+          "text": {
+            "en": "In a Function: on `Delete` remove the rows by key. No model call is needed.",
+            "roman": "Function mein: `Delete` par rows ko key se hatayein. Model call ki zaroorat nahi."
+          },
+          "on": ["r2:ok"]
+        }
+      ]
     }
   ]
 }

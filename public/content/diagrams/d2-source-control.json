@@ -208,6 +208,61 @@
           "on": ["p"]
         }
       ]
+    },
+    {
+      "id": "commit-or-ignore",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Into Git or not?", "roman": "Git mein ya nahi?" },
+      "summary": {
+        "en": "Commit **what people write**. Ignore **what the build makes**. Secrets never.",
+        "roman": "**Jo log likhte hain** commit karein. **Jo build banata hai** ignore karein. Secrets kabhi nahi."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "File", "roman": "File" }, "Git?", { "en": "Because", "roman": "Wajah" }],
+          "rows": [
+            [".sqlproj, *.sql", { "en": "yes", "roman": "haan" }, { "en": "this is your source", "roman": "yeh aap ka source hai" }],
+            [".refactorlog", { "en": "yes", "roman": "haan" }, { "en": "knows the renames", "roman": "renames yaad rakhta hai" }],
+            [
+              { "en": "publish profile", "roman": "publish profile" },
+              { "en": "yes", "roman": "haan" },
+              { "en": "if there is no password in it", "roman": "agar password na ho" }
+            ],
+            ["bin/, obj/, .dacpac", { "en": "no", "roman": "nahi" }, { "en": "the pipeline builds them", "roman": "pipeline banati hai" }],
+            ["*.user", { "en": "no", "roman": "nahi" }, { "en": "your own settings", "roman": "aap ki apni settings" }],
+            [{ "en": "password, key", "roman": "password, key" }, { "en": "never", "roman": "kabhi nahi" }, "Key Vault, OIDC"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "All object files and the deployment scripts are source code.",
+            "roman": "Sab object files aur deployment scripts source code hain."
+          },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "Without the `.refactorlog` a rename becomes \"drop the old column, add a new one\", and the data is gone.",
+            "roman": "`.refactorlog` ke baghair rename \"purana column drop, naya add\" ban jata hai, aur data chala jata hai."
+          },
+          "on": ["t.r2:ok"]
+        },
+        {
+          "text": { "en": "The build creates `bin` and `obj` again every time.", "roman": "Build `bin` aur `obj` har baar dobara banata hai." },
+          "on": ["t.r4:warn", "t.r5:warn"]
+        },
+        {
+          "text": {
+            "en": "A password in Git stays in the history, even if you delete the file.",
+            "roman": "Git mein password history mein rehta hai, chahe file delete kar dein."
+          },
+          "on": ["t.r6:err", "t.r3.c3:warn"]
+        }
+      ]
     }
   ]
 }

@@ -369,6 +369,307 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "threshold-or-topn",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "\"The best 3\" or \"everything close enough\"", "roman": "\"Behtareen 3\" ya \"jo bhi kaafi qareeb ho\"" },
+      "summary": {
+        "en": "A **fixed number** is a job for `TOP`. A **distance limit** is a job for exact search.",
+        "roman": "**Muqarrar tadaad** `TOP` ka kaam hai. **Distance ki had** exact search ka kaam hai."
+      },
+      "height": 176,
+      "shapes": [
+        { "id": "ax", "d": "M14 88 H306" },
+        { "id": "top", "d": "M52 58 v-10 h116 v10", "tone": "warn" },
+        { "id": "lim", "d": "M20 122 v10 h180 v-10", "tone": "ok" },
+        { "id": "cut", "d": "M200 66 V122", "tone": "ok", "dashed": true }
+      ],
+      "nodes": [
+        { "id": "p1", "x": 68, "y": 88, "label": "0.08", "shape": "dot", "side": "b", "tone": "primary" },
+        { "id": "p2", "x": 110, "y": 88, "label": "0.15", "shape": "dot", "side": "b", "tone": "primary" },
+        { "id": "p3", "x": 152, "y": 88, "label": "0.22", "shape": "dot", "side": "b", "tone": "primary" },
+        { "id": "p4", "x": 182, "y": 88, "label": "0.27", "shape": "dot", "side": "b", "tone": "primary" },
+        { "id": "p5", "x": 290, "y": 88, "label": "0.45", "shape": "dot", "side": "b" },
+        {
+          "id": "t1",
+          "x": 110,
+          "y": 32,
+          "label": { "en": "TOP (3): stops at three", "roman": "TOP (3): teen par rukta hai" },
+          "w": 180,
+          "h": 18,
+          "shape": "text",
+          "tone": "warn"
+        },
+        {
+          "id": "t2",
+          "x": 110,
+          "y": 152,
+          "label": { "en": "distance < 0.3: all four", "roman": "distance < 0.3: chaaron" },
+          "w": 200,
+          "h": 18,
+          "shape": "text",
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Five products, sorted by their distance to the question.", "roman": "Paanch products, sawal se distance ke hisaab se." },
+          "on": ["ax", "p1", "p2", "p3", "p4", "p5"]
+        },
+        {
+          "text": {
+            "en": "`TOP (3)` takes three rows. The fourth is just as good, but it is lost.",
+            "roman": "`TOP (3)` teen rows leta hai. Chauthi bhi utni hi achi hai, lekin reh jati hai."
+          },
+          "on": ["top", "t1", "p4:err"]
+        },
+        {
+          "text": {
+            "en": "`WHERE VECTOR_DISTANCE(…) < 0.3` returns every row inside the limit.",
+            "roman": "`WHERE VECTOR_DISTANCE(…) < 0.3` had ke andar ki har row deta hai."
+          },
+          "on": ["cut", "lim", "t2", "p1:ok", "p2:ok", "p3:ok", "p4:ok"]
+        },
+        {
+          "text": {
+            "en": "This is exact search: no index is used, so filter the rows first.",
+            "roman": "Yeh exact search hai: koi index use nahi hota, is liye pehle rows filter karein."
+          },
+          "on": ["p5:err", "cut"]
+        }
+      ]
+    },
+    {
+      "id": "unit-vectors",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Unit vectors: cosine and dot agree", "roman": "Unit vectors: cosine aur dot ek raaye hain" },
+      "summary": {
+        "en": "For vectors of length 1 the values differ, but **the order is the same**.",
+        "roman": "Length 1 wale vectors mein values alag hain, lekin **tarteeb wahi** hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "question = [0.6, 0.8]", "roman": "sawal = [0.6, 0.8]" },
+          "columns": ["Vector", "cosine", "dot", { "en": "Place", "roman": "Number" }],
+          "rows": [["[0.8, 0.6]", "0.04", "-0.96", "1"], ["[1, 0]", "0.40", "-0.60", "2"], ["[0, -1]", "1.80", "0.80", "3"]]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "All vectors here have the length 1.", "roman": "Yahan sab vectors ki length 1 hai." }, "on": ["t.c1"] },
+        {
+          "text": {
+            "en": "SQL returns the negative dot product. So smaller means closer, as with cosine.",
+            "roman": "SQL negative dot product deta hai. Is liye chhota matlab qareeb, cosine ki tarah."
+          },
+          "on": ["t.c3:accent"]
+        },
+        { "text": { "en": "Both columns lead to the same order.", "roman": "Dono columns se wahi tarteeb banti hai." }, "on": ["t.c4:ok"] },
+        {
+          "text": {
+            "en": "Choose one metric and use it in the index and in every query.",
+            "roman": "Ek metric chunein aur wahi index aur har query mein use karein."
+          },
+          "on": ["t.c2:primary", "t.c3:primary"]
+        }
+      ]
+    },
+    {
+      "id": "measure-dont-guess",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "Is the index good enough? Measure it", "roman": "Kya index kaafi acha hai? Naapein" },
+      "summary": {
+        "en": "Exact search is the **answer key** for approximate search.",
+        "roman": "Exact search approximate search ki **answer key** hai."
+      },
+      "nodes": [
+        { "id": "q", "label": { "en": "Sample queries", "roman": "Sample queries" }, "note": { "en": "real ones", "roman": "asal wali" } },
+        { "id": "e", "label": { "en": "Exact", "roman": "Exact" }, "note": "VECTOR_\nDISTANCE", "tone": "primary" },
+        { "id": "a", "label": { "en": "Approximate", "roman": "Approximate" }, "note": "VECTOR_\nSEARCH", "tone": "accent" },
+        { "id": "r", "label": "Recall@k", "note": { "en": "+ latency", "roman": "+ latency" }, "tone": "warn" },
+        {
+          "id": "d",
+          "label": { "en": "Decide", "roman": "Faisla" },
+          "note": { "en": "keep or change", "roman": "rakhein ya badlein" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Take queries that users really ask.", "roman": "Woh queries lein jo users waqai poochte hain." }, "on": ["q"] },
+        { "text": { "en": "Run each one exactly. This list is the truth.", "roman": "Har query exact chalayein. Yeh list sach hai." }, "on": ["e"] },
+        {
+          "text": {
+            "en": "Run it again with the index and count how many of the same rows come back.",
+            "roman": "Phir index ke saath chalayein aur ginein ke wahi rows kitni wapas aayin."
+          },
+          "on": ["a", "r"]
+        },
+        {
+          "text": {
+            "en": "Decide with recall, latency and resource use together. Test again after large data changes.",
+            "roman": "Recall, latency aur resource use teenon dekh kar faisla karein. Data bohat badle to dobara test karein."
+          },
+          "on": ["d"]
+        }
+      ]
+    },
+    {
+      "id": "error-to-fix",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Read the error, know the fix", "roman": "Error parhein, hal jaan lein" },
+      "summary": {
+        "en": "Most errors are about **`TOP`, `ORDER BY` or `METRIC`**.",
+        "roman": "Zyada tar errors **`TOP`, `ORDER BY` ya `METRIC`** ke hain."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "You see", "roman": "Aap ko dikhta hai" }, { "en": "Reason", "roman": "Wajah" }, { "en": "Fix", "roman": "Hal" }],
+          "rows": [
+            ["Msg 42274", "TOP_N", "TOP (N) WITH APPROXIMATE"],
+            ["Msg 42248", { "en": "no ORDER BY", "roman": "ORDER BY nahi" }, "ORDER BY r.distance"],
+            ["Msg 42271", { "en": "extra sort column", "roman": "izafi sort column" }, { "en": "sort outside", "roman": "bahar sort karein" }],
+            [
+              { "en": "Warning, slow", "roman": "Warning, slow" },
+              { "en": "other METRIC", "roman": "doosra METRIC" },
+              { "en": "same as the index", "roman": "index wala hi" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`TOP_N` is the old syntax. The latest index version rejects every value.",
+            "roman": "`TOP_N` purani syntax hai. Latest index version har value reject karta hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "Without `ORDER BY` nobody knows what \"the nearest\" means.",
+            "roman": "`ORDER BY` ke baghair \"sab se qareeb\" ka koi matlab nahi."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "Sort only by the distance. More columns belong into an outer query.",
+            "roman": "Sirf distance par sort karein. Baqi columns outer query mein aate hain."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": {
+            "en": "The last one is no error: the query runs, but without the index.",
+            "roman": "Aakhri wala error nahi: query chalti hai, lekin index ke baghair."
+          },
+          "on": ["t.r4:warn"]
+        }
+      ]
+    },
+    {
+      "id": "search-per-row",
+      "section": 2,
+      "kind": "nest",
+      "title": { "en": "One search for every order", "roman": "Har order ke liye ek search" },
+      "summary": {
+        "en": "With `CROSS APPLY` the `TOP` goes **inside** the applied subquery.",
+        "roman": "`CROSS APPLY` mein `TOP` subquery ke **andar** jata hai."
+      },
+      "boxes": [
+        {
+          "id": "o",
+          "label": "FROM Orders AS o",
+          "note": { "en": "100 orders", "roman": "100 orders" },
+          "children": [
+            {
+              "id": "c",
+              "label": "CROSS APPLY ( … )",
+              "note": { "en": "runs once per order", "roman": "har order par ek baar" },
+              "tone": "primary",
+              "dir": "col",
+              "children": [
+                { "id": "t", "label": "SELECT TOP (10) WITH APPROXIMATE", "tone": "ok" },
+                { "id": "v", "label": "VECTOR_SEARCH", "note": "SIMILAR_TO = o.pref_vector", "tone": "accent" },
+                { "id": "s", "label": "ORDER BY r.distance", "tone": "ok" }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Every order has its own preference vector.", "roman": "Har order ka apna preference vector hai." }, "on": ["o"] },
+        {
+          "text": {
+            "en": "The subquery runs once per order and passes this vector to `SIMILAR_TO`.",
+            "roman": "Subquery har order par ek baar chalti hai aur yeh vector `SIMILAR_TO` ko deti hai."
+          },
+          "on": ["c", "v"]
+        },
+        {
+          "text": {
+            "en": "`TOP (10)` and `ORDER BY` stand inside. So each order gets its own 10 products.",
+            "roman": "`TOP (10)` aur `ORDER BY` andar hain. Is liye har order ko apne 10 products milte hain."
+          },
+          "on": ["t", "s"]
+        },
+        {
+          "text": {
+            "en": "An outer `TOP … WITH APPROXIMATE` over all searches fails: SQL cannot merge them into one sorted list.",
+            "roman": "Sab searches par bahar wala `TOP … WITH APPROXIMATE` fail hota hai: SQL inhein ek sorted list mein nahi mila sakta."
+          },
+          "on": ["o:err"]
+        }
+      ]
+    },
+    {
+      "id": "ef-core-to-sql",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "EF Core: which line gives which search?", "roman": "EF Core: kaun si line kaun si search deti hai?" },
+      "summary": {
+        "en": "Only **`WithApproximate()`** at the end makes the search approximate.",
+        "roman": "Sirf aakhir mein **`WithApproximate()`** search ko approximate banata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["LINQ", "T-SQL", { "en": "Search", "roman": "Search" }],
+          "rows": [
+            ["OrderBy(\nVectorDistance(…))\n.Take(5)", "TOP (5) …\nVECTOR_DISTANCE", { "en": "exact", "roman": "exact" }],
+            ["VectorSearch(…)\n.OrderBy(…)\n.Take(5)", "TOP (5) …\nVECTOR_SEARCH", { "en": "exact", "roman": "exact" }],
+            [
+              "VectorSearch(…)\n.OrderBy(…)\n.Take(5)\n.WithApproximate()",
+              "TOP (5) WITH\nAPPROXIMATE …\nVECTOR_SEARCH",
+              { "en": "approximate", "roman": "approximate" }
+            ]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        { "text": { "en": "`VectorDistance` compares with every row.", "roman": "`VectorDistance` har row se compare karta hai." }, "on": ["t.r1"] },
+        {
+          "text": {
+            "en": "`VectorSearch` alone is still an exact search. This is the trap.",
+            "roman": "Akela `VectorSearch` phir bhi exact search hai. Yahi trap hai."
+          },
+          "on": ["t.r2:warn"]
+        },
+        {
+          "text": {
+            "en": "`WithApproximate()` after `Take` adds `WITH APPROXIMATE`. Now the vector index can work.",
+            "roman": "`Take` ke baad `WithApproximate()` `WITH APPROXIMATE` lagata hai. Ab vector index kaam kar sakta hai."
+          },
+          "on": ["t.r3:ok"]
+        }
+      ]
     }
   ]
 }

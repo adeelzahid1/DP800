@@ -365,6 +365,316 @@
           "on": ["c1", "c2", "c3", "d"]
         }
       ]
+    },
+    {
+      "id": "one-or-two-vectors",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "One article, two vectors", "roman": "Ek article, do vectors" },
+      "summary": {
+        "en": "Users search a field **in its own way**? Give it its own vector.",
+        "roman": "Users kisi field ko **apne tareeqe se** search karte hain? Usay apna vector dein."
+      },
+      "height": 214,
+      "nodes": [
+        {
+          "id": "q1",
+          "x": 82,
+          "y": 30,
+          "label": { "en": "\"article about X\"", "roman": "\"article about X\"" },
+          "w": 148,
+          "h": 36,
+          "note": { "en": "asks for a title", "roman": "title poochta hai" }
+        },
+        {
+          "id": "q2",
+          "x": 238,
+          "y": 30,
+          "label": { "en": "\"what explains Y\"", "roman": "\"what explains Y\"" },
+          "w": 148,
+          "h": 36,
+          "note": { "en": "asks for content", "roman": "content poochta hai" }
+        },
+        { "id": "v1", "x": 82, "y": 108, "label": "title_vector", "w": 148, "h": 34, "tone": "primary" },
+        { "id": "v2", "x": 238, "y": 108, "label": "content_vector", "w": 148, "h": 34, "tone": "accent" },
+        { "id": "a", "x": 160, "y": 184, "label": "wikipedia_articles", "w": 200, "h": 40, "shape": "db", "note": "Title, Content" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "q1", "to": "v1" },
+        { "id": "e2", "from": "q2", "to": "v2" },
+        { "id": "e3", "from": "a", "to": "v1", "dashed": true, "arrow": "none" },
+        { "id": "e4", "from": "a", "to": "v2", "dashed": true, "arrow": "none" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The table has two text columns. Each one is embedded on its own.",
+            "roman": "Table mein do text columns hain. Har ek alag embed hota hai."
+          },
+          "on": ["a", "e3", "e4", "v1", "v2"]
+        },
+        {
+          "text": {
+            "en": "A question about a title is compared with `title_vector`: short text against short text.",
+            "roman": "Title ka sawal `title_vector` se milaya jata hai: chhota text chhote text ke saath."
+          },
+          "on": ["q1", "e1", "v1:ok"]
+        },
+        {
+          "text": {
+            "en": "A question about the content is compared with `content_vector`.",
+            "roman": "Content ka sawal `content_vector` se milaya jata hai."
+          },
+          "on": ["q2", "e2", "v2:ok"]
+        },
+        {
+          "text": {
+            "en": "The price: twice as many embedding calls and twice the space.",
+            "roman": "Qeemat: do guna embedding calls aur do guni jagah."
+          },
+          "on": ["v1:warn", "v2:warn"]
+        }
+      ]
+    },
+    {
+      "id": "redact-first",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "Personal data: clean it before the call", "roman": "Personal data: call se pehle saaf karein" },
+      "summary": {
+        "en": "Embedding **sends the text** to the model. Protect it before, not after.",
+        "roman": "Embedding **text ko model tak bhejti** hai. Hifazat pehle karein, baad mein nahi."
+      },
+      "nodes": [
+        { "id": "n", "label": "CaseNotes", "note": "\"call 555-010-1234\"", "tone": "err" },
+        { "id": "r", "label": "Redact", "note": "REGEXP_\nREPLACE", "tone": "warn" },
+        { "id": "c", "label": { "en": "Clean text", "roman": "Saaf text" }, "note": "\"call [PHONE]\"", "tone": "ok" },
+        {
+          "id": "m",
+          "label": { "en": "Model endpoint", "roman": "Model endpoint" },
+          "note": { "en": "outside your database", "roman": "database se bahar" },
+          "tone": "accent"
+        },
+        { "id": "v", "label": "Vector", "tone": "primary" }
+      ],
+      "steps": [
+        { "text": { "en": "The notes contain phone and ID numbers.", "roman": "Notes mein phone aur ID numbers hain." }, "on": ["n"] },
+        {
+          "text": {
+            "en": "Take them out before the call. They add no meaning to the search anyway.",
+            "roman": "Inhein call se pehle nikal dein. Search ke liye yeh waise bhi koi matlab nahi dete."
+          },
+          "on": ["r", "c"]
+        },
+        { "text": { "en": "Now only clean text leaves the database.", "roman": "Ab database se sirf saaf text bahar jata hai." }, "on": ["m", "v"] },
+        {
+          "text": {
+            "en": "Dynamic data masking does not help here: a privileged job still reads the real text. Encrypting the vector later is too late as well.",
+            "roman": "Dynamic data masking yahan madad nahi karti: privileged job asal text hi parhti hai. Vector ko baad mein encrypt karna bhi der hai."
+          },
+          "on": ["n", "m:err"]
+        }
+      ]
+    },
+    {
+      "id": "chunk-context",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "A chunk that lost its subject", "roman": "Chunk jis ka mauzu kho gaya" },
+      "summary": { "en": "Put the **title or heading** in front of every chunk.", "roman": "Har chunk ke aage **title ya heading** lagayein." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [
+            "",
+            { "en": "Embedded text", "roman": "Embed kiya text" },
+            { "en": "\"When do I renew my passport?\"", "roman": "\"When do I renew my passport?\"" }
+          ],
+          "rows": [
+            [
+              { "en": "Bare chunk", "roman": "Sada chunk" },
+              "\"It must be renewed annually.\"",
+              { "en": "not found: what is \"it\"?", "roman": "nahi mila: \"it\" kya hai?" }
+            ],
+            [
+              { "en": "With heading", "roman": "Heading ke saath" },
+              "\"Passport rules: It must be renewed annually.\"",
+              { "en": "found", "roman": "mil gaya" }
+            ]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "Splitting cut the sentence away from its heading. The word \"it\" points to nothing.",
+            "roman": "Torne se jumla apni heading se alag ho gaya. Lafz \"it\" kisi cheez ki taraf ishara nahi karta."
+          },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": { "en": "With the heading in front, the vector knows the subject.", "roman": "Heading aage ho to vector ko mauzu pata hota hai." },
+          "on": ["t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "In T-SQL: `CONCAT(d.Title, N': ', c.chunk)` inside `AI_GENERATE_EMBEDDINGS`.",
+            "roman": "T-SQL mein: `AI_GENERATE_EMBEDDINGS` ke andar `CONCAT(d.Title, N': ', c.chunk)`."
+          },
+          "on": ["t.r2.c2:accent"]
+        }
+      ]
+    },
+    {
+      "id": "chunk-rows",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "What AI_GENERATE_CHUNKS returns", "roman": "AI_GENERATE_CHUNKS kya wapas deta hai" },
+      "summary": {
+        "en": "320 characters with `CHUNK_SIZE = 100` give **four rows**. The last one is short.",
+        "roman": "320 characters aur `CHUNK_SIZE = 100` se **chaar rows** bante hain. Aakhri chhoti hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["chunk", "chunk_order", "chunk_offset", "chunk_length"],
+          "rows": [
+            [{ "en": "first text…", "roman": "pehla text…" }, "1", { "en": "start of the text", "roman": "text ka shuru" }, "100"],
+            [{ "en": "next text…", "roman": "agla text…" }, "2", { "en": "after 100", "roman": "100 ke baad" }, "100"],
+            [{ "en": "next text…", "roman": "agla text…" }, "3", { "en": "after 200", "roman": "200 ke baad" }, "100"],
+            [{ "en": "the rest", "roman": "baqi" }, "4", { "en": "after 300", "roman": "300 ke baad" }, "20"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The function cuts every 100 characters. It does not look at words or sentences.",
+            "roman": "Function har 100 characters par kaatta hai. Woh alfaz ya jumle nahi dekhta."
+          },
+          "on": ["t.r1", "t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "The rest becomes a short chunk of 20. Sizes are not balanced.",
+            "roman": "Baqi text 20 ka chhota chunk ban jata hai. Sizes barabar nahi kiye jate."
+          },
+          "on": ["t.r4:warn"]
+        },
+        {
+          "text": {
+            "en": "`chunk_order` is the place in the list. `chunk_offset` is the place in the source text.",
+            "roman": "`chunk_order` list mein jagah hai. `chunk_offset` asal text mein jagah hai."
+          },
+          "on": ["t.c2:primary", "t.c3:accent"]
+        },
+        {
+          "text": {
+            "en": "There is no vector here. Embeddings come from `AI_GENERATE_EMBEDDINGS`.",
+            "roman": "Yahan koi vector nahi. Embeddings `AI_GENERATE_EMBEDDINGS` se aati hain."
+          },
+          "on": ["t.c1"]
+        }
+      ]
+    },
+    {
+      "id": "new-chunk-rule",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "CHUNK_SIZE changes: start over", "roman": "CHUNK_SIZE badla: dobara shuru karein" },
+      "summary": {
+        "en": "A new chunk rule means **new chunks and new embeddings** for the document.",
+        "roman": "Naya chunk rule matlab document ke **naye chunks aur nayi embeddings**."
+      },
+      "nodes": [
+        { "id": "o", "label": { "en": "Old chunks", "roman": "Purane chunks" }, "note": "2,000", "tone": "err" },
+        { "id": "d", "label": "DELETE", "note": { "en": "for this document", "roman": "is document ke" }, "tone": "warn" },
+        { "id": "c", "label": { "en": "Chunk again", "roman": "Dobara chunk" }, "note": "CHUNK_SIZE = 800", "tone": "primary" },
+        {
+          "id": "e",
+          "label": { "en": "Embed again", "roman": "Dobara embed" },
+          "note": { "en": "every new chunk", "roman": "har naya chunk" },
+          "tone": "accent"
+        },
+        {
+          "id": "s",
+          "label": { "en": "Same size", "roman": "Ek hi size" },
+          "note": { "en": "fair ranking", "roman": "munsifana ranking" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "You change the size from 2,000 to 800 characters.", "roman": "Aap size 2,000 se 800 characters karte hain." },
+          "on": ["o"]
+        },
+        {
+          "text": {
+            "en": "Delete the old chunks of the document. Otherwise long and short chunks compete with each other.",
+            "roman": "Document ke purane chunks delete karein. Warna lambe aur chhote chunks aapas mein muqabla karte hain."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "Split the text by the new rule and embed every new chunk.",
+            "roman": "Text ko naye rule se torein aur har naya chunk embed karein."
+          },
+          "on": ["c", "e"]
+        },
+        {
+          "text": {
+            "en": "Rebuilding only the vector index is not enough: it does not change the chunks.",
+            "roman": "Sirf vector index rebuild karna kaafi nahi: us se chunks nahi badalte."
+          },
+          "on": ["s"]
+        }
+      ]
+    },
+    {
+      "id": "documents-to-gigabytes",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "From documents to gigabytes", "roman": "Documents se gigabytes tak" },
+      "summary": { "en": "documents × chunks × dimensions × **bytes**", "roman": "documents × chunks × dimensions × **bytes**" },
+      "nodes": [
+        { "id": "d", "label": "100,000", "note": "documents" },
+        { "id": "c", "label": "500,000", "note": { "en": "chunks (× 5)", "roman": "chunks (× 5)" }, "tone": "primary" },
+        { "id": "v", "label": "6,144 bytes", "note": "1,536 × 4", "tone": "accent" },
+        { "id": "g", "label": "≈ 3 GB", "note": "float32", "tone": "warn" },
+        { "id": "h", "label": "≈ 1.5 GB", "note": "float16", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "100,000 documents with 5 chunks each are 500,000 vectors. Chunks count, not documents.",
+            "roman": "100,000 documents, har ek ke 5 chunks, yaani 500,000 vectors. Chunks ginein, documents nahi."
+          },
+          "on": ["d", "c"]
+        },
+        {
+          "text": {
+            "en": "One `VECTOR(1536)` value has 1,536 numbers of 4 bytes: 6,144 bytes.",
+            "roman": "Ek `VECTOR(1536)` value mein 4 bytes ke 1,536 numbers hain: 6,144 bytes."
+          },
+          "on": ["v"]
+        },
+        {
+          "text": {
+            "en": "Together that is about 3 GB, before chunk text and indexes.",
+            "roman": "Kul mila kar taqreeban 3 GB, chunk text aur indexes ke baghair."
+          },
+          "on": ["g"]
+        },
+        {
+          "text": {
+            "en": "With float16 every number takes 2 bytes: half the space.",
+            "roman": "float16 mein har number 2 bytes leta hai: aadhi jagah."
+          },
+          "on": ["h"]
+        }
+      ]
     }
   ]
 }

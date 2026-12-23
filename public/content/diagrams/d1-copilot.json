@@ -247,6 +247,358 @@
           "on": ["loop"]
         }
       ]
+    },
+    {
+      "id": "copilot-setup",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "From GitHub account to @mssql", "roman": "GitHub account se @mssql tak" },
+      "summary": {
+        "en": "**Copilot** brings the AI, the **MSSQL extension** brings your schema.",
+        "roman": "**Copilot** AI laata hai, **MSSQL extension** aap ka schema."
+      },
+      "nodes": [
+        { "id": "g", "label": "GitHub", "note": { "en": "account + Copilot plan", "roman": "account + Copilot plan" } },
+        {
+          "id": "c",
+          "label": { "en": "Copilot extension", "roman": "Copilot extension" },
+          "note": { "en": "in VS Code", "roman": "VS Code mein" },
+          "tone": "accent"
+        },
+        {
+          "id": "m",
+          "label": { "en": "MSSQL extension", "roman": "MSSQL extension" },
+          "note": { "en": "in VS Code", "roman": "VS Code mein" },
+          "tone": "primary"
+        },
+        {
+          "id": "d",
+          "label": { "en": "Connect", "roman": "Connect" },
+          "note": { "en": "to a dev database", "roman": "dev database se" },
+          "tone": "primary"
+        },
+        { "id": "q", "label": "@mssql", "note": { "en": "knows your tables", "roman": "aap ki tables jaanta hai" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "You need a GitHub account with a Copilot plan. The free plan has limits.",
+            "roman": "GitHub account aur Copilot plan chahiye. Free plan ki limits hain."
+          },
+          "on": ["g"]
+        },
+        {
+          "text": {
+            "en": "The Copilot extension alone writes SQL, but it guesses the names of your tables.",
+            "roman": "Akela Copilot extension SQL likhta hai, lekin tables ke naam andaze se likhta hai."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "The MSSQL extension is connected to your database and gives Copilot the schema.",
+            "roman": "MSSQL extension aap ke database se connected hota hai aur Copilot ko schema deta hai."
+          },
+          "on": ["m", "d"]
+        },
+        {
+          "text": {
+            "en": "Now `@mssql` answers with real table and column names.",
+            "roman": "Ab `@mssql` asal table aur column names ke saath jawab deta hai."
+          },
+          "on": ["q"]
+        }
+      ]
+    },
+    {
+      "id": "three-modes",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Ask, edit, agent", "roman": "Ask, edit, agent" },
+      "summary": {
+        "en": "The more Copilot **does itself**, the fewer rights the connection should have.",
+        "roman": "Copilot jitna zyada **khud karta hai**, connection ke rights utne kam hone chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "Ask", "Edit", "Agent"],
+          "rows": [
+            [
+              { "en": "Answers questions", "roman": "Sawal ka jawab" },
+              { "en": "yes", "roman": "haan" },
+              { "en": "yes", "roman": "haan" },
+              { "en": "yes", "roman": "haan" }
+            ],
+            [
+              { "en": "Changes files", "roman": "Files badalta hai" },
+              { "en": "no", "roman": "nahi" },
+              { "en": "yes", "roman": "haan" },
+              { "en": "yes", "roman": "haan" }
+            ],
+            [
+              { "en": "Runs tools", "roman": "Tools chalata hai" },
+              { "en": "no", "roman": "nahi" },
+              { "en": "no", "roman": "nahi" },
+              { "en": "yes", "roman": "haan" }
+            ],
+            [
+              { "en": "Acts with", "roman": "Kis ke rights" },
+              { "en": "–", "roman": "–" },
+              { "en": "–", "roman": "–" },
+              { "en": "your permissions", "roman": "aap ki permissions" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Ask mode explains and suggests. It changes nothing.",
+            "roman": "Ask mode samjhata aur suggest karta hai. Kuch badalta nahi."
+          },
+          "on": ["t.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "Edit mode changes the files you choose. You review the changes.",
+            "roman": "Edit mode aap ki chuni hui files badalta hai. Changes aap review karte hain."
+          },
+          "on": ["t.c3:primary"]
+        },
+        {
+          "text": {
+            "en": "Agent mode plans several steps and runs tools on its own.",
+            "roman": "Agent mode kai steps plan karta hai aur tools khud chalata hai."
+          },
+          "on": ["t.c4:warn"]
+        },
+        {
+          "text": {
+            "en": "It never gets past your permissions, but it can use all of them. Do not connect it to production as an administrator.",
+            "roman": "Woh aap ki permissions se aage nahi jata, lekin sab use kar sakta hai. Isay production se administrator bana kar connect na karein."
+          },
+          "on": ["t.r4.c4:err"]
+        }
+      ]
+    },
+    {
+      "id": "fabric-data-path",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Copilot in Fabric: what goes where", "roman": "Copilot in Fabric: kya kahan jata hai" },
+      "summary": {
+        "en": "**Schema goes out, rows stay.** The model runs in the Microsoft cloud.",
+        "roman": "**Schema jata hai, rows rehti hain.** Model Microsoft cloud mein chalta hai."
+      },
+      "height": 250,
+      "nodes": [
+        {
+          "id": "zf",
+          "x": 82,
+          "y": 108,
+          "label": { "en": "Your Fabric capacity", "roman": "Aap ki Fabric capacity" },
+          "w": 158,
+          "h": 208,
+          "shape": "zone",
+          "tone": "primary"
+        },
+        { "id": "zm", "x": 244, "y": 108, "label": "Microsoft cloud", "w": 144, "h": 208, "shape": "zone", "tone": "accent" },
+        { "id": "q", "x": 82, "y": 56, "label": { "en": "Your question", "roman": "Aap ka sawal" }, "w": 130, "h": 32 },
+        {
+          "id": "s",
+          "x": 82,
+          "y": 112,
+          "label": "Schema",
+          "w": 130,
+          "h": 40,
+          "note": { "en": "tables, columns", "roman": "tables, columns" },
+          "tone": "ok"
+        },
+        {
+          "id": "r",
+          "x": 82,
+          "y": 176,
+          "label": { "en": "Rows", "roman": "Rows" },
+          "w": 130,
+          "h": 40,
+          "note": { "en": "stay here", "roman": "yahin rehti hain" },
+          "tone": "warn"
+        },
+        {
+          "id": "m",
+          "x": 244,
+          "y": 84,
+          "label": { "en": "Model", "roman": "Model" },
+          "w": 116,
+          "h": 48,
+          "note": { "en": "run by Microsoft", "roman": "Microsoft chalata hai" },
+          "tone": "accent"
+        },
+        {
+          "id": "n",
+          "x": 244,
+          "y": 176,
+          "label": { "en": "Training", "roman": "Training" },
+          "w": 116,
+          "h": 40,
+          "note": { "en": "not with your data", "roman": "aap ke data se nahi" },
+          "tone": "err"
+        },
+        {
+          "id": "b",
+          "x": 160,
+          "y": 234,
+          "label": { "en": "billed to your capacity", "roman": "bill aap ki capacity par" },
+          "w": 300,
+          "h": 24,
+          "shape": "text"
+        }
+      ],
+      "edges": [{ "id": "e1", "from": "q", "to": "m" }, { "id": "e2", "from": "s", "to": "m" }],
+      "steps": [
+        {
+          "text": {
+            "en": "Copilot sends your question and the schema: names and types of tables and columns.",
+            "roman": "Copilot aap ka sawal aur schema bhejta hai: tables aur columns ke naam aur types."
+          },
+          "on": ["zf", "q", "s", "e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "The model runs in the Microsoft cloud. You do not deploy one yourself.",
+            "roman": "Model Microsoft cloud mein chalta hai. Aap khud koi deploy nahi karte."
+          },
+          "on": ["zm", "m"]
+        },
+        {
+          "text": {
+            "en": "Rows are not sent, unless you put them into the prompt.",
+            "roman": "Rows nahi jaatin, jab tak aap khud prompt mein na daalein."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "Your prompts do not train the model. The usage is billed to your Fabric capacity.",
+            "roman": "Aap ke prompts se model train nahi hota. Usage ka bill aap ki Fabric capacity par aata hai."
+          },
+          "on": ["n", "b"]
+        }
+      ]
+    },
+    {
+      "id": "concat-or-parameter",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "The suggestion a reviewer must reject", "roman": "Woh suggestion jo reviewer reject kare" },
+      "summary": {
+        "en": "A **parameter** stays a value. Concatenated text becomes **code**.",
+        "roman": "**Parameter** value hi rehta hai. Jora hua text **code** ban jata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "input: ' OR 1=1 --", "roman": "input: ' OR 1=1 --" },
+          "columns": ["", { "en": "What SQL runs", "roman": "SQL kya chalata hai" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["EXEC('… Name = ''' + @input + '''')", "… Name = '' OR 1=1 --'", { "en": "all orders", "roman": "sab orders" }],
+            ["sp_executesql … @n = @input", "… Name = @n", { "en": "no order", "roman": "koi order nahi" }]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "Copilot has suggested the first line. It works in every normal test.",
+            "roman": "Copilot ne pehli line suggest ki. Har aam test mein yeh chalti hai."
+          },
+          "on": ["t.r1.c1"]
+        },
+        {
+          "text": {
+            "en": "With this input the quotation mark ends the value, and the rest runs as code.",
+            "roman": "Is input se quotation mark value khatam kar deta hai, aur baqi code ban kar chalta hai."
+          },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": {
+            "en": "With `sp_executesql` the whole input is one value. No customer has this name.",
+            "roman": "`sp_executesql` mein poora input ek value hai. Is naam ka koi customer nahi."
+          },
+          "on": ["t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "`QUOTENAME` is for names of objects, not for values.",
+            "roman": "`QUOTENAME` objects ke naamon ke liye hai, values ke liye nahi."
+          },
+          "on": ["t.r2.c1:ok"]
+        }
+      ]
+    },
+    {
+      "id": "risk-to-control",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Every risk has its own control", "roman": "Har khatre ka apna control" },
+      "summary": { "en": "In the exam, match **the risk to its control**.", "roman": "Exam mein **khatre ko us ke control** se milayein." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Risk", "roman": "Khatra" }, { "en": "Control", "roman": "Control" }],
+          "rows": [
+            [
+              { "en": "secrets reach Copilot", "roman": "secrets Copilot tak pohanchein" },
+              { "en": "content exclusion", "roman": "content exclusion" }
+            ],
+            [
+              { "en": "columns that do not exist", "roman": "columns jo hain hi nahi" },
+              { "en": "schema + human review", "roman": "schema + insani review" }
+            ],
+            [
+              { "en": "agent damages production", "roman": "agent production kharab kare" },
+              { "en": "least privilege, confirmation", "roman": "least privilege, confirmation" }
+            ],
+            [
+              { "en": "every developer gets another style", "roman": "har developer ko alag style" },
+              { "en": "instruction files", "roman": "instruction files" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Exclude files with connection strings. What is not in the context cannot leak.",
+            "roman": "Connection strings wali files exclude karein. Jo context mein nahi woh leak nahi ho sakta."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "With the schema Copilot invents less. A person still has to read and test the SQL.",
+            "roman": "Schema ho to Copilot kam cheezein banata hai. SQL phir bhi insaan ko parhna aur test karna hai."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "Use a connection with few rights and confirm every action that destroys something.",
+            "roman": "Kam rights wala connection lein aur har destructive action confirm karein."
+          },
+          "on": ["t.r3:warn"]
+        },
+        {
+          "text": {
+            "en": "Style rules belong into the repository, where everybody gets them.",
+            "roman": "Style rules repository mein rakhein, jahan sab ko milte hain."
+          },
+          "on": ["t.r4"]
+        }
+      ]
     }
   ]
 }

@@ -1,11 +1,12 @@
 // Minimal static file server for previewing the built SPA.
 // Usage: node scripts/serve-dist.mjs [rootDir=dist/dp800/browser] [port=4300]
+// The PORT environment variable wins, for tools that pick a free port.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const root = resolve(process.argv[2] ?? 'dist/dp800/browser');
-const port = Number(process.argv[3] ?? 4300);
+const port = Number(process.env.PORT || process.argv[3] || 4300);
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',

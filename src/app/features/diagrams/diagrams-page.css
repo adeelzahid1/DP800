@@ -1,0 +1,135 @@
+:host {
+  display: block;
+}
+
+.dim {
+  color: var(--text-dim);
+  margin: 0 0 12px;
+}
+
+.crumbs {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.head h1 {
+  font-size: 1.5rem;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* list */
+
+.tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tools input {
+  flex: 1 1 200px;
+  max-width: 340px;
+}
+
+.catalog {
+  columns: 340px;
+  column-gap: 14px;
+}
+
+.topic {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+
+.topic h2 {
+  font-size: 1rem;
+}
+
+.topic h2 a {
+  color: var(--text);
+}
+
+.topic ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.topic li {
+  padding: 3px 0;
+}
+
+.topic li a {
+  text-decoration: none;
+}
+
+.topic li a:hover {
+  text-decoration: underline;
+}
+
+/* one lesson */
+
+.group h2 {
+  font-size: 1.1rem;
+  margin: 1.2em 0 0;
+}
+
+.group h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.group h2 a:hover {
+  text-decoration: underline;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 0 16px;
+  align-items: start;
+}
+
+.anchor {
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-h, 70px) + 4px);
+}
+
+.anchor:focus {
+  outline: none;
+}
+
+.subnav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.subnav .btn {
+  max-width: 48%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

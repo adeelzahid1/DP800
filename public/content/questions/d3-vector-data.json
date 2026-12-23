@@ -123,7 +123,8 @@
       "answer": ["a"],
       "explanation": { "en": "Conversion from a JSON array requires exactly the declared number of elements. SQL never pads ([[b]]), resizes ([[c]]) or silently replaces a vector with NULL ([[d]])." },
       "example": { "en": "DECLARE @v VECTOR(3) = '[1, 2, 0]'; -- explicit padding if intended" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/same-dimensions"
     },
     {
       "id": "d3-vd-0008",
@@ -156,7 +157,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Only NULL/NOT NULL constraints are supported; keys, CHECK, DEFAULT and UNIQUE aren't. A vector column can be an included column of a B-tree index, though it can't be a key column." },
       "example": { "en": "CREATE INDEX ix ON dbo.Items(Category) INCLUDE (Embedding);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/vector-column-rules"
     },
     {
       "id": "d3-vd-0010",
@@ -172,7 +174,8 @@
       "answer": ["a"],
       "explanation": { "en": "B-tree and columnstore keys on vector columns aren't supported, because sort order doesn't apply to vectors. So the statement doesn't work ([[b,d]]), and VECTOR_DISTANCE never uses an index anyway. A vector can be an included column, but that doesn't make similarity search faster ([[c]])." },
       "example": { "en": "CREATE VECTOR INDEX vix ON dbo.Docs(Embedding) WITH (METRIC = 'cosine');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/vector-column-rules"
     },
     {
       "id": "d3-vd-0011",
@@ -220,7 +223,8 @@
       "answer": ["a"],
       "explanation": { "en": "Comparison, arithmetic and concatenation operators aren't supported on vectors, neither on the bytes ([[b]]) nor on the JSON text ([[d]]), and normalizing ([[c]]) doesn't change that. Look for a distance of 0, or compare a hash of the source text." },
       "example": { "en": "WHERE VECTOR_DISTANCE('euclidean', e1.Embedding, e2.Embedding) = 0" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/vector-column-rules"
     },
     {
       "id": "d3-vd-0014",
@@ -236,7 +240,8 @@
       "answer": ["a"],
       "explanation": { "en": "Microsoft.Data.SqlClient 6.1 introduced SqlVector and native vector transport over TDS. The legacy System.Data.SqlClient ([[b]]) and version 5.2 ([[c]]) don't have it, and ODBC Driver 17 ([[d]]) doesn't support native vectors either." },
       "example": { "en": "command.Parameters.Add(\"@v\", SqlDbTypeExtensions.Vector).Value = new SqlVector<float>(values);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/binary-or-json"
     },
     {
       "id": "d3-vd-0015",
@@ -252,7 +257,8 @@
       "answer": ["a"],
       "explanation": { "en": "For clients without the TDS enhancements, SQL exposes vectors as varchar(max) JSON for backward compatibility, so an application can parse the text. It doesn't send raw bytes ([[b]]), raise an error ([[c]]) or drop the value ([[d]])." },
       "example": { "en": "JsonSerializer.Deserialize<float[]>(reader.GetString(0))" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-vector-data/binary-or-json"
     },
     {
       "id": "d3-vd-0016",
@@ -425,7 +431,8 @@
       "answer": ["a"],
       "explanation": { "en": "Distance requires matching dimensions (and base type); a mismatch means the query was embedded with another model or another dimensions setting. Normalizing ([[b]]) changes the magnitude, not the number of elements. An index ([[c]]) or the order of the arguments ([[d]]) doesn't make different sizes comparable." },
       "example": { "en": "Use the same external model (and dimensions parameter) for indexing and querying." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"],
+      "diagram": "d3-vector-data/same-dimensions"
     },
     {
       "id": "d3-vd-0026",
@@ -486,7 +493,8 @@
       "answer": ["a"],
       "explanation": { "en": "Like other indexes, creating a vector index requires ALTER on the table. SELECT reads data, EXECUTE on a model calls AI functions, and CONTROL SERVER is excessive." },
       "example": { "en": "GRANT ALTER ON dbo.Articles TO [search_admin];" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-vector-data/index-checklist"
     },
     {
       "id": "d3-vd-0029",
@@ -620,7 +628,8 @@
       "answer": ["a"],
       "explanation": { "en": "VECTOR_SEARCH (and CREATE VECTOR INDEX) work on base tables; views and temporary tables aren't supported." },
       "example": { "en": "TABLE = dbo.ProductEmbeddings AS e" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-vector-data/index-checklist"
     },
     {
       "id": "d3-vd-0037",

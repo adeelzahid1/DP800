@@ -238,6 +238,312 @@
           "on": ["g"]
         }
       ]
+    },
+    {
+      "id": "cosine-scale",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Cosine distance: from 0 to 2", "roman": "Cosine distance: 0 se 2 tak" },
+      "summary": {
+        "en": "Only the **angle** counts. Same direction is 0, opposite direction is 2.",
+        "roman": "Sirf **angle** ginta hai. Ek hi simt 0 hai, ulti simt 2."
+      },
+      "height": 150,
+      "nodes": [
+        { "id": "o1", "x": 28, "y": 92, "shape": "dot" },
+        { "id": "a1", "x": 60, "y": 68, "shape": "dot", "tone": "ok" },
+        { "id": "b1", "x": 92, "y": 44, "shape": "dot", "tone": "ok" },
+        { "id": "o2", "x": 136, "y": 92, "shape": "dot" },
+        { "id": "a2", "x": 136, "y": 36, "shape": "dot", "tone": "warn" },
+        { "id": "b2", "x": 192, "y": 92, "shape": "dot", "tone": "warn" },
+        { "id": "o3", "x": 264, "y": 68, "shape": "dot" },
+        { "id": "a3", "x": 224, "y": 68, "shape": "dot", "tone": "err" },
+        { "id": "b3", "x": 304, "y": 68, "shape": "dot", "tone": "err" },
+        {
+          "id": "t1",
+          "x": 58,
+          "y": 128,
+          "label": { "en": "0\nsame direction", "roman": "0\nek hi simt" },
+          "w": 96,
+          "h": 34,
+          "shape": "text",
+          "tone": "ok"
+        },
+        {
+          "id": "t2",
+          "x": 162,
+          "y": 128,
+          "label": { "en": "1\nright angle", "roman": "1\nright angle" },
+          "w": 96,
+          "h": 34,
+          "shape": "text",
+          "tone": "warn"
+        },
+        {
+          "id": "t3",
+          "x": 264,
+          "y": 128,
+          "label": { "en": "2\nopposite", "roman": "2\nulti simt" },
+          "w": 96,
+          "h": 34,
+          "shape": "text",
+          "tone": "err"
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "o1", "to": "a1", "tone": "ok" },
+        { "id": "f1", "from": "a1", "to": "b1", "tone": "ok" },
+        { "id": "e2", "from": "o2", "to": "a2", "tone": "warn" },
+        { "id": "f2", "from": "o2", "to": "b2", "tone": "warn" },
+        { "id": "e3", "from": "o3", "to": "a3", "tone": "err" },
+        { "id": "f3", "from": "o3", "to": "b3", "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Two texts with the same meaning point the same way. The distance is 0, even if one arrow is longer.",
+            "roman": "Ek hi matlab ke do texts ek hi taraf ishara karte hain. Distance 0 hai, chahe ek arrow lamba ho."
+          },
+          "on": ["o1", "a1", "b1", "e1", "f1", "t1"]
+        },
+        {
+          "text": {
+            "en": "At a right angle the distance is 1. The two directions have nothing in common.",
+            "roman": "Right angle par distance 1 hai. Dono simton mein kuch mushtarak nahi."
+          },
+          "on": ["o2", "a2", "b2", "e2", "f2", "t2"]
+        },
+        {
+          "text": { "en": "Opposite directions give 2, the largest value.", "roman": "Ulti simt 2 deti hai, yaani sab se bari value." },
+          "on": ["o3", "a3", "b3", "e3", "f3", "t3"]
+        },
+        {
+          "text": {
+            "en": "So sort by distance in ascending order: the smallest value is the best match.",
+            "roman": "Is liye distance ko ascending sort karein: sab se chhoti value sab se acha match hai."
+          },
+          "on": ["t1:ok", "t2", "t3"]
+        }
+      ]
+    },
+    {
+      "id": "one-vector-or-many",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Why a 50-page manual is split", "roman": "50 pages ka manual kyun torte hain" },
+      "summary": {
+        "en": "One vector can stand for **one topic**. Give every topic its own chunk.",
+        "roman": "Ek vector **ek topic** ke liye theek hai. Har topic ko apna chunk dein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "\"How long is the warranty?\"", "roman": "\"How long is the warranty?\"" },
+          "columns": [
+            { "en": "Embedded text", "roman": "Embed kiya text" },
+            { "en": "What the vector says", "roman": "Vector kya kehta hai" },
+            { "en": "Match", "roman": "Match" }
+          ],
+          "rows": [
+            [
+              { "en": "whole manual, 50 pages", "roman": "poora manual, 50 pages" },
+              { "en": "a bit of everything", "roman": "thora thora sab kuch" },
+              { "en": "weak", "roman": "kamzor" }
+            ],
+            [{ "en": "chunk \"Cleaning\"", "roman": "chunk \"Cleaning\"" }, "cleaning", { "en": "none", "roman": "nahi" }],
+            [{ "en": "chunk \"Warranty\"", "roman": "chunk \"Warranty\"" }, "warranty", { "en": "strong", "roman": "mazboot" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "One vector for the whole manual mixes safety, cleaning, repair and warranty. It is close to nothing in particular.",
+            "roman": "Poore manual ka ek vector safety, cleaning, repair aur warranty ko mila deta hai. Woh kisi ek cheez ke qareeb nahi hota."
+          },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": {
+            "en": "And the model has an input limit. A long text may not fit at all.",
+            "roman": "Aur model ki input limit hai. Lamba text shayad fit hi na ho."
+          },
+          "on": ["t.r1.c1:err"]
+        },
+        {
+          "text": {
+            "en": "Split by section, each vector has one clear topic.",
+            "roman": "Section ke hisaab se torein to har vector ka ek saaf topic hota hai."
+          },
+          "on": ["t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "The question lands exactly on the warranty chunk, and only this chunk goes into the prompt.",
+            "roman": "Sawal seedha warranty wale chunk par jata hai, aur prompt mein sirf yahi chunk jata hai."
+          },
+          "on": ["t.r3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "ai-big-picture",
+      "section": 4,
+      "kind": "graph",
+      "title": { "en": "The whole AI pipeline on one page", "roman": "Poori AI pipeline ek page par" },
+      "summary": {
+        "en": "Left: **prepare once**. Right: runs for **every question**. Both sides use the same embedding model.",
+        "roman": "Left: **ek baar tayyari**. Right: **har sawal** par chalta hai. Dono taraf wahi embedding model."
+      },
+      "height": 340,
+      "nodes": [
+        { "id": "L", "x": 80, "y": 170, "label": { "en": "Prepare", "roman": "Tayyari" }, "w": 154, "h": 332, "shape": "zone", "tone": "primary" },
+        { "id": "R", "x": 240, "y": 170, "label": { "en": "Ask", "roman": "Sawal" }, "w": 154, "h": 332, "shape": "zone", "tone": "accent" },
+        { "id": "d", "x": 80, "y": 46, "label": { "en": "Your texts", "roman": "Aap ke texts" }, "w": 138, "h": 34, "shape": "db" },
+        { "id": "c", "x": 80, "y": 108, "label": "Chunks", "w": 138, "h": 38, "note": "AI_GENERATE_CHUNKS", "tone": "primary" },
+        { "id": "v", "x": 80, "y": 172, "label": "Vectors", "w": 138, "h": 48, "note": "AI_GENERATE_\nEMBEDDINGS", "tone": "primary" },
+        { "id": "i", "x": 80, "y": 240, "label": "Vector index", "w": 138, "h": 38, "note": "DiskANN", "tone": "primary" },
+        { "id": "q", "x": 240, "y": 46, "label": { "en": "Question", "roman": "Sawal" }, "w": 138, "h": 30 },
+        {
+          "id": "e",
+          "x": 240,
+          "y": 108,
+          "label": { "en": "Query vector", "roman": "Query vector" },
+          "w": 138,
+          "h": 38,
+          "note": { "en": "same model!", "roman": "wahi model!" },
+          "tone": "accent"
+        },
+        {
+          "id": "s",
+          "x": 240,
+          "y": 240,
+          "label": "VECTOR_SEARCH",
+          "w": 138,
+          "h": 38,
+          "note": { "en": "nearest chunks", "roman": "qareeb tareen chunks" },
+          "tone": "accent"
+        },
+        {
+          "id": "p",
+          "x": 240,
+          "y": 285,
+          "label": { "en": "Prompt with context", "roman": "Context wala prompt" },
+          "w": 138,
+          "h": 26,
+          "tone": "warn"
+        },
+        {
+          "id": "a",
+          "x": 240,
+          "y": 320,
+          "label": { "en": "LLM writes the answer", "roman": "LLM jawab likhta hai" },
+          "w": 138,
+          "h": 24,
+          "tone": "ok"
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "d", "to": "c" },
+        { "id": "e2", "from": "c", "to": "v" },
+        { "id": "e3", "from": "v", "to": "i" },
+        { "id": "e4", "from": "q", "to": "e" },
+        { "id": "e5", "from": "e", "to": "s" },
+        { "id": "e6", "from": "i", "to": "s" },
+        { "id": "e7", "from": "s", "to": "p" },
+        { "id": "e8", "from": "p", "to": "a" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Before anyone asks: long texts are split into chunks.",
+            "roman": "Kisi ke poochne se pehle: lambe texts chunks mein tootte hain."
+          },
+          "on": ["d", "e1", "c"]
+        },
+        {
+          "text": {
+            "en": "Every chunk becomes a vector. An index makes millions of them quick to search.",
+            "roman": "Har chunk vector banta hai. Index lakhon vectors mein search tez kar deta hai."
+          },
+          "on": ["e2", "v", "e3", "i"]
+        },
+        {
+          "text": {
+            "en": "A question arrives. It becomes a vector too, with the same model as the chunks.",
+            "roman": "Sawal aata hai. Woh bhi vector banta hai, usi model se jis se chunks bane."
+          },
+          "on": ["q", "e4", "e", "v:warn"]
+        },
+        {
+          "text": {
+            "en": "The search returns the chunks whose meaning is closest.",
+            "roman": "Search woh chunks deti hai jin ka matlab sab se qareeb hai."
+          },
+          "on": ["e5", "e6", "s", "i"]
+        },
+        {
+          "text": {
+            "en": "These chunks and the question form the prompt. The LLM answers from them and not from memory.",
+            "roman": "Yeh chunks aur sawal mil kar prompt bante hain. LLM inhi se jawab deta hai, yaaddasht se nahi."
+          },
+          "on": ["e7", "p", "e8", "a"]
+        }
+      ]
+    },
+    {
+      "id": "words-in-order",
+      "section": 5,
+      "kind": "flow",
+      "title": { "en": "The vocabulary, in the order you meet it", "roman": "Alfaz, usi tarteeb mein jis mein aate hain" },
+      "summary": {
+        "en": "Follow one text on its way and every term has **its place**.",
+        "roman": "Ek text ke raaste par chalein to har lafz ki **apni jagah** hai."
+      },
+      "nodes": [
+        { "id": "t", "label": "Token", "note": { "en": "about 4 characters", "roman": "taqreeban 4 characters" } },
+        { "id": "m", "label": "Model endpoint", "note": "HTTPS URL", "tone": "accent" },
+        { "id": "d", "label": "Dimensions", "note": { "en": "e.g. 1536 numbers", "roman": "jaise 1536 numbers" }, "tone": "primary" },
+        { "id": "r", "label": "Recall", "note": { "en": "true neighbors found", "roman": "asal parosi jo mile" }, "tone": "warn" },
+        { "id": "h", "label": "Hybrid search", "note": { "en": "keywords + vectors", "roman": "keywords + vectors" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Models read tokens, not words. Limits and costs are counted in tokens.",
+            "roman": "Models tokens parhte hain, alfaz nahi. Limits aur kharcha tokens mein gina jata hai."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "The text goes to the URL where the model is hosted: Azure OpenAI, OpenAI, Ollama or a local ONNX runtime.",
+            "roman": "Text us URL par jata hai jahan model host hai: Azure OpenAI, OpenAI, Ollama ya local ONNX runtime."
+          },
+          "on": ["m"]
+        },
+        {
+          "text": {
+            "en": "Back comes a vector. Its length is the number of dimensions.",
+            "roman": "Wapas ek vector aata hai. Uski lambai dimensions ki tadaad hai."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "Semantic search compares vectors. Recall tells how many true neighbors an approximate search finds.",
+            "roman": "Semantic search vectors ko milati hai. Recall batata hai ke approximate search ne kitne asal parosi dhoonde."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "Hybrid search adds the keyword results. RRF merges the two lists.",
+            "roman": "Hybrid search keyword ke nateeje bhi jorti hai. RRF dono lists ko milata hai."
+          },
+          "on": ["h"]
+        }
+      ]
     }
   ]
 }

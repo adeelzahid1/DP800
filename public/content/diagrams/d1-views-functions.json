@@ -250,6 +250,71 @@
         },
         { "text": { "en": "Only when a single SELECT cannot build the rows.", "roman": "Sirf tab jab ek SELECT rows na bana sake." }, "on": ["else"] }
       ]
+    },
+    {
+      "id": "scalar-udf-inlining",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "A scalar function: called or inlined", "roman": "Scalar function: call ya inline" },
+      "summary": { "en": "Inlining turns **1,000 calls into one plan**.", "roman": "Inlining **1,000 calls ko ek plan** bana deti hai." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Called", "roman": "Call" }, { "en": "Inlined", "roman": "Inline" }],
+          "rows": [
+            [
+              { "en": "Compatibility level", "roman": "Compatibility level" },
+              { "en": "below 150", "roman": "150 se kam" },
+              { "en": "150 or higher", "roman": "150 ya zyada" }
+            ],
+            [
+              { "en": "1,000 rows", "roman": "1,000 rows" },
+              { "en": "1,000 calls", "roman": "1,000 calls" },
+              { "en": "one plan", "roman": "ek plan" }
+            ],
+            [
+              { "en": "The optimizer sees", "roman": "Optimizer ko dikhta hai" },
+              { "en": "a black box", "roman": "black box" },
+              { "en": "the real expression", "roman": "asal expression" }
+            ],
+            [
+              { "en": "Changes data?", "roman": "Data badalta hai?" },
+              { "en": "never", "roman": "kabhi nahi" },
+              { "en": "never", "roman": "kabhi nahi" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The old way: SQL calls the function for every single row.",
+            "roman": "Purana tareeqa: SQL function ko har row ke liye call karta hai."
+          },
+          "on": ["t.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "With inlining the body becomes a part of the query. The same code gets fast without a change.",
+            "roman": "Inlining mein function ka body query ka hissa ban jata hai. Wahi code baghair change ke tez ho jata hai."
+          },
+          "on": ["t.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "It is blocked by recursion, by some uses of `GETDATE()`, and when a computed column uses the function.",
+            "roman": "Yeh ruk jati hai: recursion se, `GETDATE()` ke kuch uses se, aur jab computed column function use kare."
+          },
+          "on": ["t.r2.c2:err"]
+        },
+        {
+          "text": {
+            "en": "`is_inlineable` in `sys.sql_modules` tells you if it is possible.",
+            "roman": "`sys.sql_modules` mein `is_inlineable` batata hai ke yeh mumkin hai ya nahi."
+          },
+          "on": ["t.r1.c3:primary"]
+        }
+      ]
     }
   ]
 }

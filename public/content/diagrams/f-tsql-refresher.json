@@ -281,6 +281,108 @@
           "on": ["e1:ok"]
         }
       ]
+    },
+    {
+      "id": "null-logic",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "NULL: neither true nor false", "roman": "NULL: na true, na false" },
+      "summary": {
+        "en": "`WHERE` keeps only **TRUE**. UNKNOWN is thrown away like FALSE.",
+        "roman": "`WHERE` sirf **TRUE** rakhta hai. UNKNOWN bhi FALSE ki tarah nikal jata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["Price", "Price <> 10", "Price IS NULL", "Price IS NULL OR Price <> 10"],
+          "rows": [["5", "TRUE", "FALSE", "TRUE"], ["10", "FALSE", "FALSE", "FALSE"], ["NULL", "UNKNOWN", "TRUE", "TRUE"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "5 is not 10: the row stays. 10 is 10: the row goes.",
+            "roman": "5, 10 nahi hai: row rehti hai. 10, 10 hai: row nikal jati hai."
+          },
+          "on": ["t.r1.c2:ok", "t.r2.c2:err"]
+        },
+        {
+          "text": {
+            "en": "NULL means \"not known\". SQL cannot say that it differs from 10, so the row disappears too.",
+            "roman": "NULL ka matlab \"pata nahi\". SQL nahi keh sakta ke yeh 10 se alag hai, is liye yeh row bhi ghayab hoti hai."
+          },
+          "on": ["t.r3.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "Only `IS NULL` asks for NULL. `= NULL` is never true.",
+            "roman": "NULL ko sirf `IS NULL` poochta hai. `= NULL` kabhi true nahi hota."
+          },
+          "on": ["t.r3.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Do you want the rows without a price as well? Then say so with `OR`.",
+            "roman": "Baghair price wali rows bhi chahiye? To `OR` se likhein."
+          },
+          "on": ["t.c4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "temp-table-or-variable",
+      "section": 7,
+      "kind": "table",
+      "title": { "en": "#temp table or @table variable?", "roman": "#temp table ya @table variable?" },
+      "summary": { "en": "**Many rows: `#temp`. A handful: `@table`.**", "roman": "**Bohat rows: `#temp`. Thori si: `@table`.**" },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "CREATE TABLE #t", "DECLARE @t TABLE"],
+          "rows": [
+            [{ "en": "Statistics", "roman": "Statistics" }, { "en": "yes", "roman": "haan" }, { "en": "almost none", "roman": "taqreeban nahi" }],
+            [
+              { "en": "The optimizer", "roman": "Optimizer" },
+              { "en": "knows the data", "roman": "data jaanta hai" },
+              { "en": "has to guess", "roman": "andaza lagata hai" }
+            ],
+            [
+              { "en": "Recompiles", "roman": "Recompiles" },
+              { "en": "when the data changes a lot", "roman": "data bohat badle to" },
+              { "en": "not because of statistics", "roman": "statistics ki wajah se nahi" }
+            ],
+            [
+              { "en": "Good for", "roman": "Kis ke liye" },
+              { "en": "many rows and joins", "roman": "bohat rows aur joins" },
+              { "en": "a few rows", "roman": "thori rows" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A temp table has real statistics and can have indexes.",
+            "roman": "Temp table ke asal statistics hote hain aur indexes ban sakte hain."
+          },
+          "on": ["t.c2:primary"]
+        },
+        {
+          "text": {
+            "en": "A table variable is light, but the optimizer knows little about its content.",
+            "roman": "Table variable halka hai, lekin optimizer us ke data ke bare mein kam jaanta hai."
+          },
+          "on": ["t.c3:accent"]
+        },
+        {
+          "text": {
+            "en": "Statistics have a price: large changes lead to a recompile.",
+            "roman": "Statistics ki qeemat hai: bari changes se recompile hota hai."
+          },
+          "on": ["t.r3.c2:warn"]
+        },
+        { "text": { "en": "So look at the number of rows first.", "roman": "Is liye pehle rows ki tadaad dekhein." }, "on": ["t.r4:ok"] }
+      ]
     }
   ]
 }

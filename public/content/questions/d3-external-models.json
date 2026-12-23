@@ -59,7 +59,8 @@
       "answer": ["a", "b", "c", "d"],
       "explanation": { "en": "The documented API formats are Azure OpenAI, OpenAI, Ollama and ONNX Runtime (local). Hugging Face Hub and TensorFlow Serving aren't accepted formats (you can still run a Hugging Face ONNX model through ONNX Runtime)." },
       "example": { "en": "API_FORMAT = 'Ollama' for a local development model." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/api-formats"
     },
     {
       "id": "d3-xm-0004",
@@ -75,7 +76,8 @@
       "answer": ["a"],
       "explanation": { "en": "Azure OpenAI embeddings use the deployments/{deployment-id}/embeddings path with an api-version. Chat completions ([[b]]) is the endpoint for chat models, /v1/embeddings ([[c]]) is the OpenAI format, and /api/embed ([[d]]) is the Ollama format." },
       "example": { "en": "https://contoso-ai.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-02-01" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/api-formats"
     },
     {
       "id": "d3-xm-0005",
@@ -115,7 +117,8 @@
       "answerMap": { "b1": "c1", "b2": "c2" },
       "explanation": { "en": "For managed identity, IDENTITY is 'Managed Identity' and the secret names the resource to get a token for (Cognitive Services) in resourceid. HTTPEndpointHeaders with an api-key is key-based authentication, a shared access signature is for storage-style endpoints, and a tenant isn't part of the secret." },
       "example": { "en": "Grant the server's identity an Azure OpenAI role on the resource so token calls succeed." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/identity-or-key"
     },
     {
       "id": "d3-xm-0007",
@@ -131,7 +134,8 @@
       "answer": ["a"],
       "explanation": { "en": "HTTPEndpointHeaders credentials send the secret, for example {\"api-key\":\"…\"}, as request headers. Managed Identity ([[b]]) works without a key, a key in the URL ([[c]]) ends up in logs and metadata, and PARAMETERS ([[d]]) are added to the request body and are visible in metadata. Prefer managed identity in production." },
       "example": { "en": "For OpenAI (not Azure), the header secret is {\"Bearer\":\"YOUR_OPENAI_KEY\"}." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/identity-or-key"
     },
     {
       "id": "d3-xm-0008",
@@ -197,7 +201,8 @@
       "answer": ["a"],
       "explanation": { "en": "ALTER EXTERNAL MODEL … SET (…) changes LOCATION, API_FORMAT, MODEL, CREDENTIAL or PARAMETERS. Catalog views can't be updated, MODIFY isn't the syntax, and sp_rename only renames objects. Remember to update LOCATION if the deployment name changes, and re-embed stored data." },
       "example": { "en": "ALTER EXTERNAL MODEL myAImodel SET (LOCATION = '…/deployments/text-embedding-3-large/embeddings?api-version=…', MODEL = 'text-embedding-3-large');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-external-model-transact-sql"],
+      "diagram": "d3-external-models/model-life"
     },
     {
       "id": "d3-xm-0012",
@@ -213,7 +218,8 @@
       "answer": ["a"],
       "explanation": { "en": "A schema-bound view blocks dropping the objects it references, including external models, so the dependency goes first. The credential ([[b]]), permissions ([[c]]) and refreshed metadata ([[d]]) don't remove the binding." },
       "example": { "en": "ALTER VIEW dbo.vSearch AS … USE MODEL NewEmbedder …; DROP EXTERNAL MODEL OldEmbedder;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/model-life"
     },
     {
       "id": "d3-xm-0013",
@@ -263,7 +269,8 @@
       "answer": ["a"],
       "explanation": { "en": "The PARAMETERS JSON in the call is appended to the request, and text-embedding-3 models accept dimensions. A cast between different dimension counts ([[b]]) fails with error 42204, normalizing ([[c]]) keeps the number of elements, and chunking ([[d]]) splits text, not vectors." },
       "example": { "en": "DECLARE @p JSON = N'{\"dimensions\":768}';" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-external-models/call-overrides"
     },
     {
       "id": "d3-xm-0016",
@@ -364,7 +371,8 @@
       "answer": ["a"],
       "explanation": { "en": "Input limits drive chunking: each chunk must fit the model, and focused chunks also improve retrieval. Oversized inputs fail, titles alone lose content, and token limits can't be raised with parameters." },
       "example": { "en": "CROSS APPLY AI_GENERATE_CHUNKS(SOURCE = body, CHUNK_TYPE = FIXED, CHUNK_SIZE = 2000, OVERLAP = 10)" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/embeddings"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/embeddings"],
+      "diagram": "f-vectors-basics/one-vector-or-many"
     },
     {
       "id": "d3-xm-0022",
@@ -380,7 +388,8 @@
       "answer": ["a"],
       "explanation": { "en": "Structured outputs enforce your JSON Schema. The older JSON mode ([[b]]) guarantees valid JSON but not your schema, a schema in the prompt ([[c]]) is a request rather than a guarantee, and a token limit ([[d]]) can cut the answer off." },
       "example": { "en": "\"response_format\": { \"type\": \"json_schema\", \"json_schema\": { \"name\": \"Ticket\", \"strict\": true, \"schema\": { … } } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"],
+      "diagram": "d3-external-models/structured-output"
     },
     {
       "id": "d3-xm-0023",
@@ -397,7 +406,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "Strict structured outputs require all fields in required (emulate optional fields with a null union) and additionalProperties: false. maxLength isn't supported, and the root can't be anyOf." },
       "example": { "en": "\"priority\": { \"type\": [\"string\", \"null\"] } with priority still listed as required" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"],
+      "diagram": "d3-external-models/structured-output"
     },
     {
       "id": "d3-xm-0024",
@@ -557,7 +567,8 @@
       "answer": ["a"],
       "explanation": { "en": "LOCATION is the model folder. The folder with the DLL files ([[b]]) goes in LOCAL_RUNTIME_PATH. The model isn't read from the web ([[c]]) or from a table ([[d]]) when the function runs." },
       "example": { "en": "Grant the MSSQLLaunchpad account access to the folder." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d3-external-models/api-formats"
     },
     {
       "id": "d3-xm-0033",
@@ -638,7 +649,8 @@
       "answer": ["a"],
       "explanation": { "en": "The function returns the vector as a JSON array, which converts to the vector type for storage and search. It doesn't summarize text ([[b]]) or extract keywords ([[c]]), and unlike a hash ([[d]]), an embedding places similar texts near each other." },
       "example": { "en": "UPDATE t SET embedding = AI_GENERATE_EMBEDDINGS(t.description USE MODEL m) FROM dbo.Products AS t;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "f-vectors-basics/words-in-order"
     },
     {
       "id": "d3-xm-0038",
@@ -845,7 +857,8 @@
       "answer": ["a"],
       "explanation": { "en": "Chat calls go through sp_invoke_external_rest_endpoint, and structured outputs return JSON that JSON_VALUE and OPENJSON can read reliably. LIKE on free text ([[b]]) breaks when the wording changes, a vector doesn't contain a label ([[c]]), and EMBEDDINGS is the only model type ([[d]])." },
       "example": { "en": "SELECT JSON_VALUE(@response, '$.result.choices[0].message.content')" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs", "https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs", "https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/parse-twice"
     },
     {
       "id": "d3-xm-0050",

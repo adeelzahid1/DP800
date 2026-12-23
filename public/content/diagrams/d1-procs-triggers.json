@@ -226,6 +226,107 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "three-ways-back",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "Three ways back to the caller", "roman": "Caller tak wapsi ke teen raaste" },
+      "summary": { "en": "**Rows, `OUTPUT` values and one number.**", "roman": "**Rows, `OUTPUT` values aur ek number.**" },
+      "actors": [
+        { "id": "c", "label": { "en": "Caller", "roman": "Caller" }, "tone": "primary" },
+        { "id": "p", "label": "dbo.PlaceOrder", "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "c", "to": "p", "label": "EXEC @rc = dbo.PlaceOrder …" },
+        { "id": "e2", "from": "p", "to": "c", "label": { "en": "rows of a SELECT", "roman": "SELECT ki rows" }, "reply": true },
+        { "id": "e3", "from": "p", "to": "c", "label": "@OrderId = 501", "reply": true, "tone": "ok" },
+        { "id": "e4", "from": "p", "to": "c", "label": "RETURN 0", "reply": true, "tone": "warn" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The return variable stands between `EXEC` and the name. An `OUTPUT` parameter needs the word `OUTPUT` in the call too.",
+            "roman": "Return variable `EXEC` aur naam ke darmiyan aata hai. `OUTPUT` parameter ko call mein bhi lafz `OUTPUT` chahiye."
+          },
+          "on": ["e1"]
+        },
+        { "text": { "en": "A `SELECT` inside sends a whole result set.", "roman": "Andar ka `SELECT` poora result set bhejta hai." }, "on": ["e2"] },
+        {
+          "text": {
+            "en": "`OUTPUT` parameters are for single values, like the new id.",
+            "roman": "`OUTPUT` parameters ek ek value ke liye hain, jaise nayi id."
+          },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "`RETURN` is one integer for the status. 0 means success. Do not use it for data.",
+            "roman": "`RETURN` status ke liye ek integer hai. 0 matlab kamyabi. Isay data ke liye use na karein."
+          },
+          "on": ["e4"]
+        }
+      ]
+    },
+    {
+      "id": "ddl-and-logon",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Triggers that do not watch rows", "roman": "Woh triggers jo rows nahi dekhte" },
+      "summary": {
+        "en": "A **DDL trigger** watches the schema, a **logon trigger** watches the door.",
+        "roman": "**DDL trigger** schema dekhta hai, **logon trigger** darwaza."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "DDL trigger", "Logon trigger"],
+          "rows": [
+            [{ "en": "Fires on", "roman": "Kab chalta hai" }, "CREATE, ALTER, DROP", { "en": "a new session", "roman": "nayi session" }],
+            [
+              { "en": "Typical use", "roman": "Aam use" },
+              { "en": "block DROP TABLE", "roman": "DROP TABLE rokna" },
+              { "en": "limit login times", "roman": "login ka waqt limit" }
+            ],
+            [{ "en": "Details from", "roman": "Details kahan se" }, "EVENTDATA()", "EVENTDATA()"],
+            [
+              { "en": "A bug in it", "roman": "Is mein bug" },
+              { "en": "blocks deployments", "roman": "deployments rok deta hai" },
+              { "en": "locks everybody out", "roman": "sab ko bahar kar deta hai" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A DDL trigger can stop or record changes to the schema.",
+            "roman": "DDL trigger schema ki changes rok ya note kar sakta hai."
+          },
+          "on": ["t.c2:primary"]
+        },
+        {
+          "text": {
+            "en": "A logon trigger runs before the user gets a session.",
+            "roman": "Logon trigger user ko session milne se pehle chalta hai."
+          },
+          "on": ["t.c3:accent"]
+        },
+        {
+          "text": {
+            "en": "An error in a logon trigger is dangerous: nobody can sign in, not even to repair it.",
+            "roman": "Logon trigger mein error khatarnak hai: koi sign in nahi kar sakta, theek karne ke liye bhi nahi."
+          },
+          "on": ["t.r4.c3:err"]
+        },
+        {
+          "text": {
+            "en": "The way out: connect with the dedicated administrator connection (DAC) and disable the trigger.",
+            "roman": "Hal: dedicated administrator connection (DAC) se connect karein aur trigger disable karein."
+          },
+          "on": ["t.r4.c3:ok"]
+        }
+      ]
     }
   ]
 }

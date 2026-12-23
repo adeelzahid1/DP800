@@ -278,7 +278,8 @@
       "answer": ["a"],
       "explanation": { "en": "A comparison with SESSION_CONTEXT and an index that starts with TenantId make a seek possible. Only inline functions are accepted as predicates ([[b]]), without the policy ([[c]]) each tenant sees all data, and NOLOCK ([[d]]) doesn't reduce the work." },
       "example": { "en": "Index pattern: (TenantId, OrderDate) so the predicate becomes a seek prefix." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"],
+      "diagram": "d2-masking-rls/cheap-predicate"
     },
     {
       "id": "d2-mask-0016",
@@ -443,7 +444,8 @@
       "answer": ["a"],
       "explanation": { "en": "It's expanded like a view, so indexes can be used. A predicate can't write ([[b]]), it returns one column, usually just 1 ([[c]]), and scalar functions aren't deprecated, just not accepted here ([[d]])." },
       "example": { "en": "Same reason inline TVFs beat multi-statement TVFs in general." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"],
+      "diagram": "d2-masking-rls/cheap-predicate"
     },
     {
       "id": "d2-mask-0025",
@@ -730,7 +732,8 @@
       "answer": ["a"],
       "explanation": { "en": "They solve different problems and are often used together. Encryption isn't needed for it ([[b]]), they don't conflict ([[c]]), and a policy filters rows but doesn't mask values ([[d]])." },
       "example": { "en": "A regional analyst sees only EU customers (RLS), with emails masked (DDM)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"],
+      "diagram": "d2-masking-rls/rls-mask-or-encrypt"
     },
     {
       "id": "d2-mask-0042",

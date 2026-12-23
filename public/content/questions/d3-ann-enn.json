@@ -177,7 +177,8 @@
       "answer": ["a"],
       "explanation": { "en": "For normalized vectors, the dot product equals cosine similarity, so the rankings match. A query uses the index only if both have the same metric ([[b]]). SQL returns the negative dot product, so a smaller value still means closer ([[c]]), and cosine works for vectors of any length ([[d]])." },
       "example": { "en": "METRIC = 'dot' in both CREATE VECTOR INDEX and VECTOR_SEARCH." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"],
+      "diagram": "d3-ann-enn/unit-vectors"
     },
     {
       "id": "d3-ae-0011",
@@ -239,7 +240,8 @@
       "answer": ["a"],
       "explanation": { "en": "TOP_N is deprecated and works only with earlier-version indexes; with the latest version any TOP_N raises this error, whatever its value ([[b]]). ORDER BY r.distance is needed in the new syntax too, but adding it doesn't make TOP_N valid ([[c]]), and parallelism has nothing to do with it ([[d]])." },
       "example": { "en": "Msg 42274: Vector search with version 3 index does not support explicit TOP_N parameter." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/error-to-fix"
     },
     {
       "id": "d3-ae-0014",
@@ -306,7 +308,8 @@
       "answer": ["a"],
       "explanation": { "en": "The APPROXIMATE clause is only valid together with VECTOR_SEARCH, and it isn't silently ignored ([[c]]). VECTOR_DISTANCE is always exact and never uses a vector index ([[b]]). Ordering by it is normal in exact queries ([[d]])." },
       "example": { "en": "Rewrite with FROM VECTOR_SEARCH(TABLE = dbo.Docs AS t, …)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/error-to-fix"
     },
     {
       "id": "d3-ae-0018",
@@ -425,7 +428,8 @@
       "answer": ["a"],
       "explanation": { "en": "An approximate plan can't merge many independent searches into one ordered stream; with TOP … WITH APPROXIMATE inside the applied subquery, one bounded search runs per order. OUTER APPLY has the same restriction ([[b]]), TOP_N is deprecated and leaves the outer clause as it was ([[c]]), and a join can't pass each order's vector to the function ([[d]])." },
       "example": { "en": "FROM Orders o CROSS APPLY (SELECT TOP (10) WITH APPROXIMATE p.title, r.distance FROM VECTOR_SEARCH(TABLE = Products AS p, …, SIMILAR_TO = o.pref_vector, …) AS r ORDER BY r.distance) AS vs" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/search-per-row"
     },
     {
       "id": "d3-ae-0025",
@@ -490,7 +494,8 @@
       "answer": ["a"],
       "explanation": { "en": "An exact query with VECTOR_DISTANCE in WHERE returns every row that meets the threshold. The others limit the number of rows: TOP_N must be a positive integer ([[b]]), PERCENT counts rows, not distance ([[c]]), and TOP (10) stops at ten rows even if more qualify ([[d]])." },
       "example": { "en": "Tune the threshold by inspecting distances on real queries." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"],
+      "diagram": "d3-ann-enn/threshold-or-topn"
     },
     {
       "id": "d3-ae-0029",
@@ -590,7 +595,8 @@
       "answer": ["a"],
       "explanation": { "en": "WithApproximate() after Take adds WITH APPROXIMATE to the TOP clause of a VECTOR_SEARCH query. VectorDistance ([[b]]) translates to an exact VECTOR_DISTANCE, VectorSearch without WithApproximate() ([[c]]) also runs as an exact search, and descending distance ([[d]]) isn't allowed with WITH APPROXIMATE." },
       "example": { "en": "Map the property as SqlVector<float> with column type vector(1536)." },
-      "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"]
+      "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"],
+      "diagram": "d3-ann-enn/ef-core-to-sql"
     },
     {
       "id": "d3-ae-0035",
@@ -629,7 +635,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "These are the documented expected behaviors of VECTOR_SEARCH with the latest syntax and index matching rules." },
       "example": { "en": "SELECT * FROM (SELECT TOP (50) WITH APPROXIMATE … ORDER BY r.distance) v ORDER BY distance, title;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/error-to-fix"
     },
     {
       "id": "d3-ae-0037",
@@ -678,7 +685,8 @@
       "answer": ["a"],
       "explanation": { "en": "Evaluation is empirical: quality and performance on your own data and queries, with a metric that matches the model's training ([[c]]). Distances from different metrics are on different scales, so they can't be compared ([[b]]), and size alone doesn't show accuracy ([[d]])." },
       "example": { "en": "Benchmark cosine vs dot on a 500-query sample with ENN ground truth." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/04-prepare-sql-vector-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/04-prepare-sql-vector-search"],
+      "diagram": "f-vectors-basics/cosine-scale"
     },
     {
       "id": "d3-ae-0040",

@@ -31,7 +31,8 @@
       "answer": ["a"],
       "explanation": { "en": "REGEXP_LIKE needs compatibility level 170, while the other scalar regex functions work at each level. Regular expressions aren't a preview feature ([[b]]), they're native and don't use CLR ([[c]]), and they aren't limited to one edition ([[d]])." },
       "example": { "en": "ALTER DATABASE MyDb SET COMPATIBILITY_LEVEL = 170;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-availability"
     },
     {
       "id": "d1-regex-0003",
@@ -264,7 +265,8 @@
       "answer": ["a"],
       "explanation": { "en": "A Turkish collation has its own case rules for the dotted and dotless i, which LIKE uses and REGEXP functions don't. It isn't the reverse ([[b]]), regex ignores case only with the flag i ([[c]]), and it supports Unicode text ([[d]])." },
       "example": { "en": "The docs' example F contrasts SARGable vs non-SARGable Turkish scenarios for exactly this reason." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-availability"
     },
     {
       "id": "d1-regex-0016",
@@ -279,7 +281,8 @@
       "answerMap": { "s1": "no", "s2": "yes", "s3": "yes" },
       "explanation": { "en": "Regex arrived with SQL Server 2025 / Azure SQL / Fabric — 2022 and earlier have none. REGEXP_LIKE alone carries the compat-170 requirement; its siblings work at all levels." },
       "example": { "en": "Version/compat questions on new features are near-guaranteed for a brand-new exam." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-availability"
     },
     {
       "id": "d1-regex-0017",

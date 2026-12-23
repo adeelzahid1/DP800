@@ -444,7 +444,8 @@
       "answer": ["a"],
       "explanation": { "en": "Roles are also easier to review. Users can get permissions directly ([[b]]), a DENY works for roles too ([[c]]), and the speed of queries is the same ([[d]])." },
       "example": { "en": "With Entra, map an Entra group to a database role for central membership management." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"],
+      "diagram": "d2-permissions-auditing/least-privilege"
     },
     {
       "id": "d2-perm-0026",
@@ -493,7 +494,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "no" },
       "explanation": { "en": "Separate identities give attribution and isolation; procedure-based access narrows what apps can do. Shared admin logins and CONTROL for reporting tools violate least privilege." },
       "example": { "en": "Reporting: SELECT on a reporting schema or views — never CONTROL." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/securing-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/securing-sql-server"],
+      "diagram": "d2-permissions-auditing/least-privilege"
     },
     {
       "id": "d2-perm-0029",
@@ -799,7 +801,8 @@
       "answer": ["a"],
       "explanation": { "en": "It allows SELECT on all tables and views; a GRANT on a few tables is even better. db_ddladmin ([[b]]) changes the schema, db_accessadmin ([[c]]) adds users, and db_securityadmin ([[d]]) manages permissions." },
       "example": { "en": "Prefer GRANT SELECT ON SCHEMA::Api if the app needs only one schema." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"],
+      "diagram": "d2-permissions-auditing/least-privilege"
     },
     {
       "id": "d2-perm-0047",

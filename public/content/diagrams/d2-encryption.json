@@ -289,6 +289,67 @@
         },
         { "text": { "en": "That is about rows, not about encryption.", "roman": "Yeh rows ka maamla hai, encryption ka nahi." }, "on": ["else"] }
       ]
+    },
+    {
+      "id": "what-breaks",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "What still works with Always Encrypted?", "roman": "Always Encrypted ke saath kya chalta hai?" },
+      "summary": {
+        "en": "The server sees **only ciphertext**. What needs the real value does not work there.",
+        "roman": "Server ko **sirf ciphertext** dikhta hai. Jisay asal value chahiye woh wahan nahi chalta."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "You try", "roman": "Aap karte hain" }, "Deterministic", "Randomized"],
+          "rows": [
+            ["WHERE Ssn = @ssn", { "en": "yes", "roman": "haan" }, { "en": "no", "roman": "nahi" }],
+            [{ "en": "index on Ssn", "roman": "Ssn par index" }, { "en": "yes", "roman": "haan" }, { "en": "no", "roman": "nahi" }],
+            ["Ssn LIKE '123%'", { "en": "no", "roman": "nahi" }, { "en": "no", "roman": "nahi" }],
+            [{ "en": "CHECK on the content", "roman": "content par CHECK" }, { "en": "no", "roman": "nahi" }, { "en": "no", "roman": "nahi" }],
+            ["SET Ssn = '123-45-6789'", { "en": "error", "roman": "error" }, { "en": "error", "roman": "error" }],
+            ["SET Ssn = @ssn", { "en": "yes", "roman": "haan" }, { "en": "yes", "roman": "haan" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Deterministic: equal values give equal ciphertext. So equality and an index work.",
+            "roman": "Deterministic: barabar values ka ciphertext barabar hota hai. Is liye equality aur index chalte hain."
+          },
+          "on": ["t.r1.c2:ok", "t.r2.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "Randomized: equal values look different. Nothing to compare.",
+            "roman": "Randomized: barabar values alag dikhti hain. Milane ko kuch nahi."
+          },
+          "on": ["t.r1.c3:err", "t.r2.c3:err"]
+        },
+        {
+          "text": {
+            "en": "`LIKE`, functions and checks need the plain text, so they fail in both cases.",
+            "roman": "`LIKE`, functions aur checks ko plain text chahiye, is liye dono mein fail hote hain."
+          },
+          "on": ["t.r3:err", "t.r4:err"]
+        },
+        {
+          "text": {
+            "en": "A literal arrives as plain text. A parameter is encrypted by the driver first.",
+            "roman": "Literal plain text mein pohanchta hai. Parameter ko driver pehle encrypt karta hai."
+          },
+          "on": ["t.r5:err", "t.r6:ok"]
+        },
+        {
+          "text": {
+            "en": "For the same reason a client with the keys has to encrypt existing data. The server cannot.",
+            "roman": "Isi wajah se maujooda data ko keys wala client encrypt karta hai. Server nahi kar sakta."
+          },
+          "on": ["t.c1"]
+        }
+      ]
     }
   ]
 }

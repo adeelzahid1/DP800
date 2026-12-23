@@ -92,7 +92,8 @@
       "answer": ["a"],
       "explanation": { "en": "Generating an embedding sends the source text to the model endpoint, so take sensitive values out first; they add no meaning to the search anyway. Dynamic data masking ([[b]]) changes what unprivileged users see, not what a privileged job reads. An unreadable vector ([[c]]) or an encrypted one ([[d]]) doesn't change what was sent." },
       "example": { "en": "REGEXP_REPLACE(CaseNotes, '\\d{3}-\\d{3}-\\d{4}', '[PHONE]')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/redact-first"
     },
     {
       "id": "d3-ed-0006",
@@ -208,7 +209,8 @@
       "answer": ["a", "b", "c", "d"],
       "explanation": { "en": "The function returns the chunk text, its order, its offset and its length; chunk_set_id is optional (ENABLE_CHUNK_SET_ID = 1). It doesn't generate embeddings or count tokens." },
       "example": { "en": "SELECT c.chunk_order, c.chunk_length, c.chunk FROM … CROSS APPLY AI_GENERATE_CHUNKS(…) AS c;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-rows"
     },
     {
       "id": "d3-ed-0013",
@@ -269,7 +271,8 @@
       "answer": ["a"],
       "explanation": { "en": "Fixed chunking cuts every 100 characters: 100 + 100 + 100 + 20. The final chunk is shorter (chunk_length shows 20); sizes aren't rebalanced or merged." },
       "example": { "en": "The docs' 319-character example with CHUNK_SIZE = 50 returns 7 chunks, the last 19 characters long." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-rows"
     },
     {
       "id": "d3-ed-0016",
@@ -453,7 +456,8 @@
       "answer": ["a"],
       "explanation": { "en": "chunk_offset is the start position of the chunk in the source. The position among the chunks ([[b]]) is chunk_order, the number of characters ([[c]]) is chunk_length, and the overlap ([[d]]) isn't returned." },
       "example": { "en": "Store ChunkOffset to highlight the matched passage in the original document." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-rows"
     },
     {
       "id": "d3-ed-0027",
@@ -485,7 +489,8 @@
       "answer": ["a"],
       "explanation": { "en": "A separate embedding per field lets each search use the best representation, as in the Microsoft sample with title_vector and content_vector. An ID adds no meaning, and the content can't be searched ([[b]]). Content alone ([[c]]) weakens title searches, and the metric isn't a property of a column ([[d]])." },
       "example": { "en": "VECTOR_SEARCH(TABLE = dbo.wikipedia_articles AS t, COLUMN = content_vector, …)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"],
+      "diagram": "d3-embedding-design/one-or-two-vectors"
     },
     {
       "id": "d3-ed-0029",
@@ -626,7 +631,8 @@
       "answer": ["a"],
       "explanation": { "en": "Old chunks of 2,000 characters would compete with new ones of 800, which makes results inconsistent ([[c]]). Rebuilding the index ([[b]]) or embedding the same text again ([[d]]) doesn't change the size of the chunks." },
       "example": { "en": "DELETE FROM dbo.DocumentChunks WHERE DocumentId = @id; INSERT … CROSS APPLY AI_GENERATE_CHUNKS(…, CHUNK_SIZE = 800) …" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/new-chunk-rule"
     },
     {
       "id": "d3-ed-0037",
@@ -681,7 +687,8 @@
       "answer": ["a"],
       "explanation": { "en": "100,000 × 5 = 500,000 vectors × 1,536 dimensions × 4 bytes ≈ 3.07 GB, before the chunk text and indexes. 600 MB ([[b]]) is the result for one chunk per document, 1.5 GB ([[c]]) would be float16, and 6 GB ([[d]]) would be 8 bytes per dimension." },
       "example": { "en": "Halve it with float16, or reduce dimensions if quality allows." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-embedding-design/documents-to-gigabytes"
     },
     {
       "id": "d3-ed-0040",
@@ -747,7 +754,8 @@
       "answer": ["a"],
       "explanation": { "en": "Clause-level chunks match clause-level questions and make exact citations possible. One vector for 30–80 pages ([[b]]) blurs dozens of topics and exceeds the token limit, metadata inside the vector ([[c]]) doesn't filter reliably, and titles ([[d]]) don't say what a clause contains." },
       "example": { "en": "WHERE c.Jurisdiction = 'DE' AND c.SignedDate >= '2025-01-01'" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-context"
     },
     {
       "id": "d3-ed-0044",

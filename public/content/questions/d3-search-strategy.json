@@ -24,7 +24,8 @@
       "answer": ["a"],
       "explanation": { "en": "When users know the exact words or codes, keyword search is precise and fast. Embeddings capture meaning ([[b]]) and can blur nearly identical codes such as XR-500 and XR-550 ([[c]]). LIKE with a leading wildcard ([[d]]) scans the table and doesn't rank." },
       "example": { "en": "WHERE CONTAINS(Name, '\"XR-500\"')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/same-question-two-engines"
     },
     {
       "id": "d3-ss-0002",
@@ -74,7 +75,8 @@
       "answer": ["a"],
       "explanation": { "en": "Exact strings and numbers are a keyword task; a phrase query finds them precisely. Vectors ([[b]]) may return tickets about similar but different errors, and weighting them higher ([[c]]) makes that worse. A thesaurus ([[d]]) adds synonyms, which an exact message doesn't need." },
       "example": { "en": "CONTAINS(Body, '\"Error 40613\"')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/same-question-two-engines"
     },
     {
       "id": "d3-ss-0005",
@@ -158,7 +160,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "Full-text needs a full-text index; vector search needs stored embeddings (and the same model for queries). A columnstore index ([[c]]) is for analytics, the text length ([[d]]) says nothing about content, and a JSON index ([[e]]) is for JSON documents." },
       "example": { "en": "CREATE FULLTEXT INDEX …; ALTER TABLE … ADD DescriptionVector VECTOR(1536);" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/what-each-needs"
     },
     {
       "id": "d3-ss-0010",
@@ -186,7 +189,8 @@
       "answerMap": { "b1": "c1", "b2": "c1", "b3": "c1" },
       "explanation": { "en": "LANGUAGE takes an LCID such as 1033 (English, US) or a supported name; 0 means neutral (no language-specific stemming). The unique key is named with KEY INDEX. CHANGE_TRACKING AUTO propagates changes automatically (asynchronously); MANUAL needs explicit population, OFF needs full repopulation." },
       "example": { "en": "SELECT * FROM sys.fulltext_indexes;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"],
+      "diagram": "d3-search-strategy/population-modes"
     },
     {
       "id": "d3-ss-0011",
@@ -236,7 +240,8 @@
       "answer": ["a"],
       "explanation": { "en": "Both use the full-text index. CONTAINS gives precise control (terms, phrases, prefixes, proximity, Boolean); FREETEXT breaks text into words and matches inflectional forms and thesaurus expansions. Neither uses embeddings ([[b]]), both need the index ([[c]]), and both are predicates without a score ([[d]])." },
       "example": { "en": "FREETEXT(Name, 'riding bikes') also finds 'ride' and 'biking'." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/contains-or-freetext"
     },
     {
       "id": "d3-ss-0014",
@@ -252,7 +257,8 @@
       "answer": ["a"],
       "explanation": { "en": "The rowset functions CONTAINSTABLE and FREETEXTTABLE return [KEY] and [RANK]. [KEY] is for joining and [RANK] for sorting, not the reverse ([[c]]). CONTAINS ([[b]]) and FREETEXT ([[d]]) are Boolean predicates without a score or a word count." },
       "example": { "en": "JOIN FREETEXTTABLE(dbo.Products, Description, @q) AS ft ON p.ProductID = ft.[KEY] ORDER BY ft.[RANK] DESC" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"],
+      "diagram": "d3-search-strategy/key-and-rank"
     },
     {
       "id": "d3-ss-0015",
@@ -268,7 +274,8 @@
       "answer": ["a"],
       "explanation": { "en": "RANK expresses relative relevance within a result set, so it can't be compared across queries ([[b]]) or with vector distances; that's why hybrid search fuses positions. It isn't a percentage of matched words ([[c]]), and a higher value is better, unlike a position ([[d]])." },
       "example": { "en": "Convert to positions with ROW_NUMBER() OVER (ORDER BY ft.[RANK] DESC) before RRF." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"],
+      "diagram": "d3-search-strategy/key-and-rank"
     },
     {
       "id": "d3-ss-0016",
@@ -351,7 +358,8 @@
       "answer": ["a"],
       "explanation": { "en": "Full-text doesn't know abbreviations unless a thesaurus defines them (used by FREETEXT and FORMSOF(THESAURUS, …)); embeddings may relate them too. A stoplist ([[b]]) would stop MTB from being indexed, MTB* ([[c]]) only matches words that start with those letters, and inflection ([[d]]) covers tenses and plurals." },
       "example": { "en": "Thesaurus expansion: <expansion><sub>MTB</sub><sub>mountain bike</sub></expansion>" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/poor-results"
     },
     {
       "id": "d3-ss-0021",
@@ -456,7 +464,8 @@
       "answer": ["a"],
       "explanation": { "en": "MANUAL change tracking records changes but applies them only when you start an update population, for example on a schedule. Rebuilding the key index ([[b]]), updating statistics ([[c]]) or choosing a stoplist ([[d]]) isn't how tracked changes are applied." },
       "example": { "en": "Schedule ALTER FULLTEXT INDEX … START UPDATE POPULATION off-peak." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-fulltext-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-fulltext-index-transact-sql"],
+      "diagram": "d3-search-strategy/population-modes"
     },
     {
       "id": "d3-ss-0027",
@@ -488,7 +497,8 @@
       "answer": ["a"],
       "explanation": { "en": "Full-text matches words, not meaning; concept-style queries need semantic search. More words ([[b]]) still have to appear in the descriptions, and a fresh index ([[c]]) or another word breaker ([[d]]) doesn't connect \"rainy commutes\" with \"waterproof\"." },
       "example": { "en": "Hybrid keeps keyword precision for named products and adds semantic recall." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/poor-results"
     },
     {
       "id": "d3-ss-0029",
@@ -504,7 +514,8 @@
       "answer": ["a"],
       "explanation": { "en": "Semantic similarity may rank a related product above the one named in the query (for example, the wrong model number). Requiring every word ([[b]]) is keyword behavior, vector search ranks by distance without full-text ([[c]]), and multilingual models match across languages ([[d]])." },
       "example": { "en": "Query 'XR-500' may surface XR-550 or other coolers." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-search-strategy/same-question-two-engines"
     },
     {
       "id": "d3-ss-0030",
@@ -772,7 +783,8 @@
       "answer": ["a"],
       "explanation": { "en": "[KEY] holds the unique key value (for example ProductID), which you join back to the base table. It doesn't show the matched word ([[b]]) or the position ([[c]]; sort by [RANK] for that), and the internal document ID ([[d]]) stays inside the index." },
       "example": { "en": "ON p.ProductID = ft.[KEY]" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"],
+      "diagram": "d3-search-strategy/key-and-rank"
     },
     {
       "id": "d3-ss-0046",
@@ -844,7 +856,8 @@
       "answer": ["a"],
       "explanation": { "en": "Vector search compares stored vectors with a query vector, and a model has to generate both (for example an external model used by AI_GENERATE_EMBEDDINGS). Full-text words ([[b]]) aren't vectors, a vector index ([[c]]) needs embeddings that already exist, and change tracking with population ([[d]]) belongs to full-text." },
       "example": { "en": "Then create a vector index for large tables." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/what-each-needs"
     },
     {
       "id": "d3-ss-0050",

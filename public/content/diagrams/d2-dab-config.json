@@ -278,6 +278,60 @@
           "on": ["e5", "e6"]
         }
       ]
+    },
+    {
+      "id": "runtime-defaults",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "DAB defaults, and what to change", "roman": "DAB ke defaults, aur kya badalna hai" },
+      "summary": {
+        "en": "The exam asks for the **defaults**: production, 100, 100,000, cache off.",
+        "roman": "Exam **defaults** poochta hai: production, 100, 100,000, cache off."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Setting", "roman": "Setting" }, "Default", { "en": "Change it to", "roman": "Kab badlein" }],
+          "rows": [
+            ["host.mode", "production", { "en": "development: Swagger, GraphQL IDE", "roman": "development: Swagger, GraphQL IDE" }],
+            ["rest.path / graphql.path", "/api / /graphql", ""],
+            ["graphql.allow-introspection", "true", { "en": "false hides the schema", "roman": "false schema chhupata hai" }],
+            ["pagination", "100 / 100,000", { "en": "a smaller maximum", "roman": "chhota maximum" }],
+            ["cache.enabled", "false", { "en": "true for data read often", "roman": "aksar parhe data ke liye true" }],
+            ["cache.ttl-seconds", "5", { "en": "longer for stable data", "roman": "kam badalne wale data ke liye zyada" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`development` is for your own machine. It shows tools and more details in the logs.",
+            "roman": "`development` aap ki apni machine ke liye hai. Tools aur logs mein zyada details dikhata hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "Introspection is on by default. In production, turn it off, so clients cannot download the schema.",
+            "roman": "Introspection default mein on hai. Production mein band karein, taake clients schema download na kar sakein."
+          },
+          "on": ["t.r3:warn"]
+        },
+        {
+          "text": {
+            "en": "A page has 100 rows if the client does not ask, and never more than 100,000.",
+            "roman": "Client na bataye to page mein 100 rows hoti hain, aur 100,000 se zyada kabhi nahi."
+          },
+          "on": ["t.r4:primary"]
+        },
+        {
+          "text": {
+            "en": "The cache is off. If you turn it on, an entry lives for 5 seconds.",
+            "roman": "Cache off hai. On karein to entry 5 seconds rehti hai."
+          },
+          "on": ["t.r5:accent", "t.r6:accent"]
+        }
+      ]
     }
   ]
 }

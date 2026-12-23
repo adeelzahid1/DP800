@@ -25,13 +25,16 @@ import { LanesView } from './lanes-view';
 import { NestView } from './nest-view';
 import { TableView } from './table-view';
 
+let nextId = 0;
+
 /** The diagram has to stay in view this long before it starts by itself. */
 const AUTOPLAY_DELAY = 700;
 
 /**
  * A diagram with its player. It plays once by itself when it scrolls into view
  * (never with reduced motion), then shows the whole picture with the takeaway;
- * the learner can play, pause and step through it at any time.
+ * the learner can play, pause and step through it at any time, or open the
+ * written explanation with every step at once.
  */
 @Component({
   selector: 'app-diagram',
@@ -69,13 +72,25 @@ const AUTOPLAY_DELAY = 700;
         }
       </div>
 
-      <!-- Every text keeps its place in the same cell, so the page doesn't jump between steps. -->
-      <div class="captions" aria-hidden="true">
-        <div class="caption" [class.on]="step() === -1"><app-rich-text [text]="d.summary" /></div>
-        @for (s of d.steps; track $index; let i = $index) {
-          <div class="caption" [class.on]="step() === i"><app-rich-text [text]="s.text" /></div>
-        }
-      </div>
+      @if (explained()) {
+        <!-- The whole explanation at once; the step on screen is marked. -->
+        <div class="explain" [id]="explainId">
+          <div class="takeaway" [class.on]="step() === -1"><app-rich-text [text]="d.summary" /></div>
+          <ol>
+            @for (s of d.steps; track $index; let i = $index) {
+              <li [class.on]="step() === i"><app-rich-text [text]="s.text" /></li>
+            }
+          </ol>
+        </div>
+      } @else {
+        <!-- Every text keeps its place in the same cell, so the page doesn't jump between steps. -->
+        <div class="captions" aria-hidden="true">
+          <div class="caption" [class.on]="step() === -1"><app-rich-text [text]="d.summary" /></div>
+          @for (s of d.steps; track $index; let i = $index) {
+            <div class="caption" [class.on]="step() === i"><app-rich-text [text]="s.text" /></div>
+          }
+        </div>
+      }
 
       <div class="controls">
         <button type="button" class="btn btn-sm play" (click)="playing() ? pause() : play()">
@@ -93,6 +108,15 @@ const AUTOPLAY_DELAY = 700;
           <span class="count">{{ stepLabel() }}</span>
           <button type="button" class="link" (click)="showAll()">{{ locale.t('diagram.all') }}</button>
         }
+        <button
+          type="button"
+          class="link explain-btn"
+          [attr.aria-expanded]="explained()"
+          [attr.aria-controls]="explained() ? explainId : null"
+          (click)="explained.set(!explained())"
+        >
+          {{ explained() ? locale.t('diagram.hideExplain') : locale.t('diagram.explain') }}
+        </button>
       </div>
     </figure>
   `,
@@ -111,6 +135,13 @@ const AUTOPLAY_DELAY = 700;
     .caption { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
     .caption.on { visibility: visible; opacity: 1; transition: opacity 0.3s; }
     .captions ::ng-deep .rich-text p { margin: 0; }
+    .explain { margin-top: 12px; padding: 8px 10px; background: var(--bg-sunken); border-radius: 8px; font-size: 0.9rem; }
+    .explain ::ng-deep .rich-text p { margin: 0; }
+    .explain ol { margin: 6px 0 0; padding-left: 1.7em; }
+    .explain li, .takeaway { padding: 3px 6px; border-radius: 6px; transition: background-color 0.3s; }
+    .explain li::marker { font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .explain .on { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+    .explain-btn { margin-left: auto; }
     .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; min-height: 34px; }
     .play { min-width: 92px; justify-content: center; }
     .dots { display: inline-flex; gap: 5px; margin: 0 4px; }
@@ -124,6 +155,8 @@ const AUTOPLAY_DELAY = 700;
 })
 export class Diagram {
   readonly diagram = input.required<DiagramData>();
+  /** Start with the written explanation (all steps as a list) instead of one caption at a time. */
+  readonly explain = input(false);
 
   protected readonly locale = inject(LocaleService);
   private readonly state = inject(DiagramState);
@@ -132,6 +165,8 @@ export class Diagram {
 
   protected readonly step = this.state.step;
   protected readonly playing = computed(() => this.active.current() === this);
+  protected readonly explained = linkedSignal(() => this.explain());
+  protected readonly explainId = `dg-explain-${nextId++}`;
   protected readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private readonly inView = signal(false);

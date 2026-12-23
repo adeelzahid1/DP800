@@ -66,7 +66,8 @@
       "answer": ["a"],
       "explanation": { "en": "Otherwise each insert would have to search all partitions for duplicates. PRIMARY KEY (EventDate, EventId) works. The dates don't have to be unique ([[b]]), the key can be clustered ([[c]]), and it can have more columns ([[d]])." },
       "example": { "en": "CONSTRAINT PK_Events PRIMARY KEY (EventDate, EventId) — the standard composite pattern." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"],
+      "diagram": "d1-partitioning/key-needs-partition-column"
     },
     {
       "id": "d1-part-0005",
@@ -278,7 +279,8 @@
       "answer": ["a"],
       "explanation": { "en": "Each partition of the table then has its own piece of the index, which SWITCH requires. The key can be different ([[b]]), one common filegroup isn't enough ([[c]]), and the fill factor ([[d]]) is a storage setting." },
       "example": { "en": "Indexes created on a partitioned table default to aligned (they inherit the scheme) unless you specify otherwise." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"],
+      "diagram": "d1-partitioning/key-needs-partition-column"
     },
     {
       "id": "d1-part-0017",
@@ -294,7 +296,8 @@
       "answer": ["a"],
       "explanation": { "en": "The index covers the whole table, so a partition can't be handed over alone; disable or drop it before the SWITCH. Queries on the date still skip partitions ([[b]]), and backups ([[c]]) and statistics ([[d]]) work as before." },
       "example": { "en": "Trade-off: global uniqueness on Email vs. sliding-window SWITCH — scenario questions make you pick." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes"],
+      "diagram": "d1-partitioning/key-needs-partition-column"
     },
     {
       "id": "d1-part-0018",
@@ -491,7 +494,8 @@
       "answer": ["a"],
       "explanation": { "en": "After a load, only the new partition is scanned, and the result is merged. The rows still have to be read ([[b]]), the histogram keeps its limit of 200 steps ([[c]]), and statistics without an index ([[d]]) are possible anyway." },
       "example": { "en": "UPDATE STATISTICS dbo.Fact (S1) WITH RESAMPLE ON PARTITIONS (36);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql"],
+      "diagram": "d1-partitioning/partition-maintenance"
     },
     {
       "id": "d1-part-0029",
@@ -737,7 +741,8 @@
       "answer": ["a"],
       "explanation": { "en": "DATA_COMPRESSION can be set per partition, for example COLUMNSTORE_ARCHIVE for old months. Masking ([[b]]) and row-level security ([[c]]) decide who sees data and save no space, and a history table ([[d]]) stores more, not less." },
       "example": { "en": "ALTER TABLE Fact REBUILD PARTITION = 3 WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/data-compression/data-compression"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/data-compression/data-compression"],
+      "diagram": "d1-partitioning/partition-maintenance"
     },
     {
       "id": "d1-part-0044",
@@ -831,7 +836,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "REBUILD PARTITION = n is the partition-scoped syntax, and ONLINE = ON keeps the slice available during the rebuild (supported for single-partition rebuilds in modern versions). SEGMENT/RANGE aren't rebuild keywords; CONCURRENT/NOLOCK aren't index options." },
       "example": { "en": "Rebuild only the fragmented newest partition in a short nightly window." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql"],
+      "diagram": "d1-partitioning/partition-maintenance"
     },
     {
       "id": "d1-part-0049",

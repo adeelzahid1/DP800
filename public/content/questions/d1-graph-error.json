@@ -697,7 +697,8 @@
       "answer": ["a"],
       "explanation": { "en": "XACT_ABORT ON makes runtime errors doom-and-rollback the transaction — removing half-committed ambiguity. IMPLICIT_TRANSACTIONS ([[b]]) changes when transactions START (a different, often problematic behavior). ARITHABORT OFF ([[c]]) loosens arithmetic error handling. SET ROLLBACK ([[d]]) doesn't exist." },
       "example": { "en": "Template header: SET NOCOUNT ON; SET XACT_ABORT ON;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"],
+      "diagram": "d1-graph-error/error-template"
     },
     {
       "id": "d1-graph-0042",

@@ -243,7 +243,8 @@
       "answerMap": { "b1": "c1", "b2": "c2" },
       "explanation": { "en": "With GET, the parameters are in the query string, and with POST in the JSON body. The form /name/value is for primary keys, $filter doesn't work with procedures, and DAB doesn't read parameters from headers." },
       "example": { "en": "GET /api/GetBooksByAuthor?author=asimov" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"],
+      "diagram": "d2-dab-endpoints/procedure-endpoint"
     },
     {
       "id": "d2-dabe-0015",
@@ -260,7 +261,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "DAB returns only the first result set and doesn't apply $filter/$orderby/$first or relationships to procedures (it also can't read one by key and has no parameter-level authorization). Procedures do accept parameters, and entity permissions (execute per role) still apply." },
       "example": { "en": "Return a single, shaped result set — implement paging inside the procedure with @PageSize/@Page parameters if needed." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"],
+      "diagram": "d2-dab-endpoints/procedure-endpoint"
     },
     {
       "id": "d2-dabe-0016",
@@ -276,7 +278,8 @@
       "answer": ["a"],
       "explanation": { "en": "DAB asks SQL Server for the columns of the first result, and that isn't possible with a temporary table. A global one ([[b]]) has the same problem, a procedure isn't a view ([[c]]), and more rights ([[d]]) don't make the columns known." },
       "example": { "en": "SELECT * FROM sys.dm_exec_describe_first_result_set(N'EXEC dbo.MonthlyReport', NULL, 0); -- test the shape" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures", "https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-describe-first-result-set-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures", "https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-describe-first-result-set-transact-sql"],
+      "diagram": "d2-dab-endpoints/procedure-endpoint"
     },
     {
       "id": "d2-dabe-0017",

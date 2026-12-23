@@ -198,6 +198,135 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "sdk-style-globbing",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Old project, SDK-style project", "roman": "Purana project, SDK-style project" },
+      "summary": {
+        "en": "SDK-style: **what is in the folder is in the project**.",
+        "roman": "SDK-style: **jo folder mein hai woh project mein hai**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Original", "roman": "Purana" }, "SDK-style"],
+          "rows": [
+            [
+              { "en": "New .sql file", "roman": "Nayi .sql file" },
+              { "en": "add it to the .sqlproj", "roman": ".sqlproj mein likhna" },
+              { "en": "nothing to do", "roman": "kuch nahi karna" }
+            ],
+            [
+              { "en": "Two developers, two files", "roman": "Do developers, do files" },
+              { "en": "merge conflict", "roman": "merge conflict" },
+              { "en": "no conflict", "roman": "conflict nahi" }
+            ],
+            [{ "en": "Builds on", "roman": "Kahan build hota hai" }, "Windows", "Windows, Linux, macOS"],
+            [
+              { "en": "References", "roman": "References" },
+              { "en": "files on a path", "roman": "path par files" },
+              { "en": "NuGet packages", "roman": "NuGet packages" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The original project file lists every object. Everybody edits the same file.",
+            "roman": "Purani project file mein har object likha hota hai. Sab log wahi file edit karte hain."
+          },
+          "on": ["t.r1.c2:warn", "t.r2.c2:err"]
+        },
+        {
+          "text": {
+            "en": "An SDK-style project includes all `.sql` files in the folder by itself.",
+            "roman": "SDK-style project folder ki sab `.sql` files khud shamil karta hai."
+          },
+          "on": ["t.r1.c3:ok", "t.r2.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "`dotnet build` runs on every system, so also in a Linux pipeline.",
+            "roman": "`dotnet build` har system par chalta hai, yaani Linux pipeline mein bhi."
+          },
+          "on": ["t.r3.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "One exception: SQLCLR objects still need the .NET Framework.",
+            "roman": "Ek istisna: SQLCLR objects ko ab bhi .NET Framework chahiye."
+          },
+          "on": ["t.r3.c2:warn"]
+        }
+      ]
+    },
+    {
+      "id": "reference-types",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "\"Unresolved reference\": which one is missing?", "roman": "\"Unresolved reference\": kaun sa ghayab hai?" },
+      "summary": {
+        "en": "A reference tells the build about objects **outside this project**.",
+        "roman": "Reference build ko **is project se bahar** ke objects ke bare mein batata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [
+            { "en": "The object is in", "roman": "Object kahan hai" },
+            { "en": "Reference", "roman": "Reference" },
+            { "en": "In the code", "roman": "Code mein" }
+          ],
+          "rows": [
+            ["master, msdb", { "en": "NuGet package (dacpac)", "roman": "NuGet package (dacpac)" }, "sys.objects"],
+            [
+              { "en": "the same database", "roman": "wahi database" },
+              { "en": "other project or .dacpac", "roman": "doosra project ya .dacpac" },
+              "dbo.Orders"
+            ],
+            [
+              { "en": "another database", "roman": "doosra database" },
+              { "en": "+ one variable", "roman": "+ ek variable" },
+              "[$(SalesDb)].dbo.Orders"
+            ],
+            [
+              { "en": "another server", "roman": "doosra server" },
+              { "en": "+ two variables", "roman": "+ do variables" },
+              "[$(Srv)].[$(SalesDb)].dbo.Orders"
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The build does not connect to a server. So it does not even know `master`.",
+            "roman": "Build kisi server se connect nahi hota. Is liye usay `master` ka bhi pata nahi."
+          },
+          "on": ["t.r1:warn"]
+        },
+        {
+          "text": {
+            "en": "A large schema can be split into several projects that end up in one database.",
+            "roman": "Bara schema kai projects mein bant sakta hai jo ek hi database mein jate hain."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "SalesDev here, SalesProd there: a SQLCMD variable holds the name for each environment.",
+            "roman": "Yahan SalesDev, wahan SalesProd: SQLCMD variable har environment ka naam rakhta hai."
+          },
+          "on": ["t.r3:accent"]
+        },
+        {
+          "text": { "en": "For another server there is a second variable.", "roman": "Doosre server ke liye ek aur variable hota hai." },
+          "on": ["t.r4:accent"]
+        }
+      ]
     }
   ]
 }

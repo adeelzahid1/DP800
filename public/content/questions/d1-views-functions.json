@@ -148,7 +148,8 @@
       "answer": ["a"],
       "explanation": { "en": "Scalar UDF inlining needs compatibility level 150 or higher and turns the function into a part of the query. Machine code ([[b]]) is for natively compiled modules, results aren't cached between calls ([[c]]), and row by row ([[d]]) was the slow way before." },
       "example": { "en": "SELECT is_inlineable FROM sys.sql_modules WHERE object_id = OBJECT_ID('dbo.GetDiscount');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"],
+      "diagram": "d1-views-functions/scalar-udf-inlining"
     },
     {
       "id": "d1-viewfn-0010",
@@ -193,7 +194,8 @@
       "answer": ["a"],
       "explanation": { "en": "Functions have no side effects; for changes use a procedure. They can call other functions ([[b]]), have many parameters ([[c]]), and return dates ([[d]])." },
       "example": { "en": "Need side effects + a return value? That's a stored procedure with OUTPUT parameters." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/user-defined-functions"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/user-defined-functions"],
+      "diagram": "d1-views-functions/scalar-udf-inlining"
     },
     {
       "id": "d1-viewfn-0012",
@@ -489,7 +491,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "yes" },
       "explanation": { "en": "Inlining has a documented blocker list: time-dependent intrinsics in some patterns, recursion, and use in computed columns/check constraints all block it. Parameter count is irrelevant. When inlining matters, check sys.sql_modules.is_inlineable and the plan." },
       "example": { "en": "WITH INLINE = OFF can also disable it explicitly per function." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"],
+      "diagram": "d1-views-functions/scalar-udf-inlining"
     },
     {
       "id": "d1-viewfn-0029",

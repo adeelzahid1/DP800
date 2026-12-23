@@ -57,7 +57,8 @@
       "answer": ["a"],
       "explanation": { "en": "In PATH mode, dots in aliases create nested objects. The keys aren't literal dotted names, and the output is JSON, not XML or CSV." },
       "example": { "en": "Group related fields under one object for clearer context." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"],
+      "diagram": "d3-rag-implementation/dotted-aliases"
     },
     {
       "id": "d3-ri-0004",
@@ -207,7 +208,8 @@
       "answer": ["a"],
       "explanation": { "en": "Temperature (0–2) controls randomness, and a low value gives focused, repeatable answers. A higher value adds variation, not completeness ([[b]]) or accuracy ([[c]]), and negative values aren't valid ([[d]])." },
       "example": { "en": "'temperature': 0.2" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/two-dials"
     },
     {
       "id": "d3-ri-0013",
@@ -223,7 +225,8 @@
       "answer": ["a"],
       "explanation": { "en": "max_tokens limits the output, and with it the cost. Your retrieval query decides how much context you send ([[b]]), the number of answers ([[c]]) is the n parameter, and attempts ([[d]]) are set with @retry_count." },
       "example": { "en": "'max_tokens': 500" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/two-dials"
     },
     {
       "id": "d3-ri-0014",
@@ -301,7 +304,8 @@
       "answer": ["a"],
       "explanation": { "en": "@method defaults to POST; accepted values are GET, POST, PUT, PATCH, DELETE and HEAD." },
       "example": { "en": "Chat completions calls are POSTs." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/call-parameters"
     },
     {
       "id": "d3-ri-0018",
@@ -317,7 +321,8 @@
       "answer": ["a"],
       "explanation": { "en": "@timeout is in seconds, with a default of 30 and a maximum of 230; with @retry_count it's the limit for all attempts together. Raise it, or ask for shorter answers. The maximum isn't 600 ([[b]]), and the default is neither 60 ([[c]]) nor 100 ([[d]])." },
       "example": { "en": "@timeout = 120" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/call-parameters"
     },
     {
       "id": "d3-ri-0019",
@@ -334,7 +339,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Retries cover temporary errors: 408, 429, 500, 502, 503 and 504, using Retry-After when it's present. A missing or wrong credential ([[d]]) and an invalid request ([[e]]) fail again in the same way." },
       "example": { "en": "@retry_count = 3 (allowed 0–10)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/retry-or-fix"
     },
     {
       "id": "d3-ri-0020",
@@ -538,7 +544,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "The procedure requires EXECUTE ANY EXTERNAL ENDPOINT, and using a credential requires REFERENCES on it. External models ([[c]]) aren't involved, CONTROL ([[d]]) gives more rights than needed, and VIEW DATABASE STATE ([[e]]) is for monitoring." },
       "example": { "en": "GRANT REFERENCES ON DATABASE SCOPED CREDENTIAL::[https://aw-openai.openai.azure.com] TO rag_runner;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/three-locks"
     },
     {
       "id": "d3-ri-0032",
@@ -582,7 +589,8 @@
       "answer": ["a"],
       "explanation": { "en": "This role allows inference calls and little else. Cognitive Services Contributor ([[b]]) is for managing the resource and its keys, SQL DB Contributor ([[c]]) manages databases, and Reader ([[d]]) can view the resource but not call the model." },
       "example": { "en": "az role assignment create --role \"Cognitive Services OpenAI User\" --assignee <server-principal-id> --scope <openai-resource-id>" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/three-locks"
     },
     {
       "id": "d3-ri-0034",
@@ -614,7 +622,8 @@
       "answer": ["a"],
       "explanation": { "en": "@headers is a flat JSON document without nested objects ([[b]]). The raw HTTP format ([[c]]) and XML ([[d]]) aren't accepted for this parameter." },
       "example": { "en": "content-type and accept default to application/json; user-agent is always set by SQL." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/call-parameters"
     },
     {
       "id": "d3-ri-0036",
@@ -646,7 +655,8 @@
       "answer": ["a"],
       "explanation": { "en": "The number of concurrent outbound connections is capped by the size of the database; see sys.dm_user_db_resource_governance. A token quota ([[b]]) would return HTTP 429, the limit concerns outbound calls, not user connections ([[c]]), and the size of a payload ([[d]]) has its own limit of 100 MB." },
       "example": { "en": "SELECT primary_group_max_outbound_connection_workers FROM sys.dm_user_db_resource_governance WHERE database_id = DB_ID();" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/two-limits"
     },
     {
       "id": "d3-ri-0038",
@@ -826,7 +836,8 @@
       "answer": ["a"],
       "explanation": { "en": "'length' shows that the token limit cut the answer: raise max_tokens or ask for shorter answers. 'stop' ([[b]]) is a natural end, the return value ([[c]]) is 0 for each 2xx response, and @response is nvarchar(max) ([[d]]), so it isn't cut." },
       "example": { "en": "'max_tokens': 1200" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/two-dials"
     },
     {
       "id": "d3-ri-0048",

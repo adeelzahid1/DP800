@@ -203,6 +203,122 @@
           "on": ["e2:err"]
         }
       ]
+    },
+    {
+      "id": "cheap-predicate",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "A slow and a fast RLS predicate", "roman": "RLS ka slow aur fast predicate" },
+      "summary": {
+        "en": "The predicate runs in **every query** on the table. Keep it cheap.",
+        "roman": "Predicate table ki **har query** mein chalta hai. Isay sasta rakhein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Slow", "roman": "Slow" }, { "en": "Fast", "roman": "Fast" }],
+          "rows": [
+            [{ "en": "Compares with", "roman": "Kis se milata hai" }, "JOIN dbo.UserTenants", "SESSION_\nCONTEXT"],
+            [{ "en": "Index on Orders", "roman": "Orders par index" }, "(OrderDate)", "(TenantId, OrderDate)"],
+            [{ "en": "200M rows", "roman": "200M rows" }, "scan", "seek"],
+            [
+              { "en": "Function", "roman": "Function" },
+              { "en": "multi-statement: not allowed", "roman": "multi-statement: ijazat nahi" },
+              { "en": "inline", "roman": "inline" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A join inside the predicate is repeated for all the rows a query touches.",
+            "roman": "Predicate ke andar join un sab rows par dohraya jata hai jinhein query chhoti hai."
+          },
+          "on": ["t.r1.c2:err"]
+        },
+        {
+          "text": { "en": "A comparison with `SESSION_CONTEXT` is only one value.", "roman": "`SESSION_CONTEXT` se comparison sirf ek value hai." },
+          "on": ["t.r1.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "With an index that starts with `TenantId` SQL jumps right to the rows of the tenant.",
+            "roman": "`TenantId` se shuru hone wale index se SQL seedha tenant ki rows par jata hai."
+          },
+          "on": ["t.r2.c3:ok", "t.r3.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Only an inline function can become a part of the plan. That is why RLS accepts no other kind.",
+            "roman": "Sirf inline function plan ka hissa ban sakta hai. Isi liye RLS koi aur qism nahi leta."
+          },
+          "on": ["t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "rls-mask-or-encrypt",
+      "section": 5,
+      "kind": "decide",
+      "title": { "en": "What exactly do you want to hide?", "roman": "Aap asal mein kya chhupana chahte hain?" },
+      "summary": {
+        "en": "**Rows: RLS. Display: masking. From the DBA: encryption.** They can be combined.",
+        "roman": "**Rows: RLS. Display: masking. DBA se: encryption.** Inhein milaya ja sakta hai."
+      },
+      "rows": [
+        {
+          "id": "r",
+          "ask": { "en": "Some users must not see whole rows?", "roman": "Kuch users ko poori rows nahi dikhni chahiye?" },
+          "yes": "Row-level security",
+          "tone": "primary"
+        },
+        {
+          "id": "m",
+          "ask": { "en": "Only a part of the value on the screen?", "roman": "Screen par value ka sirf hissa?" },
+          "yes": "Dynamic data masking",
+          "tone": "accent"
+        },
+        { "id": "e", "ask": { "en": "Not even the DBA may read it?", "roman": "DBA bhi na parh sake?" }, "yes": "Always Encrypted", "tone": "err" },
+        {
+          "id": "u",
+          "ask": { "en": "One role needs the full value after all?", "roman": "Ek role ko phir bhi poori value chahiye?" },
+          "yes": "GRANT UNMASK",
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "GRANT and DENY are enough", "roman": "GRANT aur DENY kaafi hain" },
+      "steps": [
+        {
+          "text": { "en": "\"A tenant sees only its own orders\" is about rows.", "roman": "\"Tenant sirf apne orders dekhe\" rows ki baat hai." },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "\"The call center sees the last four digits\" is about display. The stored value stays as it is.",
+            "roman": "\"Call center aakhri chaar digits dekhe\" display ki baat hai. Save ki hui value waisi hi rehti hai."
+          },
+          "on": ["m"]
+        },
+        {
+          "text": {
+            "en": "Masking does not stop an administrator. Encryption with keys on the client does.",
+            "roman": "Masking administrator ko nahi rokti. Client par rakhi keys wali encryption rokti hai."
+          },
+          "on": ["e"]
+        },
+        {
+          "text": { "en": "`UNMASK` can be granted for a single column too.", "roman": "`UNMASK` ek column ke liye bhi diya ja sakta hai." },
+          "on": ["u"]
+        },
+        {
+          "text": {
+            "en": "RLS and masking work together on one table: rows are filtered, and what remains is masked.",
+            "roman": "RLS aur masking ek table par saath chalte hain: rows filter hoti hain, aur jo bachta hai woh mask hota hai."
+          },
+          "on": ["else", "r:ok", "m:ok"]
+        }
+      ]
     }
   ]
 }

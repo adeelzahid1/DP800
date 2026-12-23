@@ -296,6 +296,259 @@
         },
         { "text": { "en": "Grant to a role, never to each user.", "roman": "Role ko grant karein, har user ko nahi." }, "on": ["t.c2"] }
       ]
+    },
+    {
+      "id": "structured-output",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "Structured output: an answer SQL can read", "roman": "Structured output: jawab jo SQL parh sake" },
+      "summary": {
+        "en": "A strict **JSON schema** turns free text into columns.",
+        "roman": "Strict **JSON schema** free text ko columns bana deta hai."
+      },
+      "nodes": [
+        {
+          "id": "t",
+          "label": { "en": "Ticket text", "roman": "Ticket ka text" },
+          "note": { "en": "\"The app crashes…\"", "roman": "\"The app crashes…\"" }
+        },
+        { "id": "m", "label": { "en": "Chat model", "roman": "Chat model" }, "note": "json_schema\nstrict: true", "tone": "accent" },
+        { "id": "j", "label": "JSON", "note": "{\"topic\":\"app\",\n\"urgent\":true}", "tone": "primary" },
+        { "id": "o", "label": "OPENJSON", "note": "JSON_VALUE", "tone": "primary" },
+        { "id": "c", "label": { "en": "Columns", "roman": "Columns" }, "note": "Topic, Urgent", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Without a schema the model answers differently every time. Code cannot rely on that.",
+            "roman": "Schema ke baghair model har dafa alag jawab deta hai. Code us par bharosa nahi kar sakta."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "`response_format` carries the schema. With `strict: true` every property must be listed as required, and `additionalProperties` must be `false`.",
+            "roman": "`response_format` schema le jata hai. `strict: true` mein har property required honi chahiye, aur `additionalProperties` ki value `false`."
+          },
+          "on": ["m"]
+        },
+        {
+          "text": {
+            "en": "Now each answer has the same properties with the same types.",
+            "roman": "Ab har jawab mein wahi properties aur wahi types hote hain."
+          },
+          "on": ["j"]
+        },
+        { "text": { "en": "T-SQL reads them like any other JSON.", "roman": "T-SQL inhein kisi bhi JSON ki tarah parhta hai." }, "on": ["o", "c"] }
+      ]
+    },
+    {
+      "id": "api-formats",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Four API formats, four locations", "roman": "Chaar API formats, chaar locations" },
+      "summary": {
+        "en": "`API_FORMAT` says **who answers**, `LOCATION` says **where**.",
+        "roman": "`API_FORMAT` batata hai **kaun jawab dega**, `LOCATION` batata hai **kahan**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["API_FORMAT", "LOCATION"],
+          "rows": [
+            ["Azure OpenAI", "https://{endpoint}/openai/deployments/{deployment}/embeddings?api-version=…"],
+            ["OpenAI", "https://{server}/v1/embeddings"],
+            ["Ollama", "https://localhost:{port}/api/embed"],
+            ["ONNX Runtime", { "en": "a local folder", "roman": "local folder" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Azure OpenAI: the URL names your deployment and the API version.",
+            "roman": "Azure OpenAI: URL mein aap ki deployment aur API version hota hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": { "en": "OpenAI and compatible servers use one fixed path.", "roman": "OpenAI aur us jaise servers ek fixed path use karte hain." },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "Ollama runs on your own machine. The URL still starts with HTTPS.",
+            "roman": "Ollama aap ki apni machine par chalta hai. URL phir bhi HTTPS se shuru hota hai."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": {
+            "en": "ONNX Runtime loads the model from a folder: no network at all. It is in preview, on SQL Server 2025 for Windows.",
+            "roman": "ONNX Runtime model folder se load karta hai: network bilkul nahi. Yeh preview mein hai, SQL Server 2025 for Windows par."
+          },
+          "on": ["t.r4:warn"]
+        }
+      ]
+    },
+    {
+      "id": "identity-or-key",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Managed identity or API key?", "roman": "Managed identity ya API key?" },
+      "summary": {
+        "en": "With a managed identity there is **no secret** that can leak.",
+        "roman": "Managed identity mein **koi secret nahi** jo leak ho sake."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "Managed identity", "API key"],
+          "rows": [
+            ["IDENTITY", "'Managed Identity'", "'HTTPEndpoint\nHeaders'"],
+            ["SECRET", "{\"resourceid\": \"https://cognitiveservices.azure.com\"}", "{\"api-key\": \"…\"}"],
+            [
+              { "en": "Who gets in", "roman": "Kaun andar aata hai" },
+              { "en": "an identity with an Azure role", "roman": "Azure role wali identity" },
+              { "en": "anyone who has the key", "roman": "jis ke paas key ho" }
+            ],
+            [
+              { "en": "Upkeep", "roman": "Dekh bhaal" },
+              { "en": "none", "roman": "koi nahi" },
+              { "en": "change the key regularly", "roman": "key baqaidgi se badlein" }
+            ]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "The credential looks the same. Only `IDENTITY` and `SECRET` differ.",
+            "roman": "Credential ek jaisi dikhti hai. Sirf `IDENTITY` aur `SECRET` alag hain."
+          },
+          "on": ["t.r1", "t.r2"]
+        },
+        {
+          "text": {
+            "en": "For a managed identity the `SECRET` is no secret. It only names the resource the token is for.",
+            "roman": "Managed identity mein `SECRET` koi raaz nahi. Yeh sirf batata hai ke token kis resource ke liye hai."
+          },
+          "on": ["t.r2.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "An API key works from anywhere, for anybody who has it.",
+            "roman": "API key har jagah se chalti hai, jis ke bhi paas ho."
+          },
+          "on": ["t.r3.c3:err", "t.r2.c3:err"]
+        },
+        { "text": { "en": "Exam rule: prefer the managed identity.", "roman": "Exam rule: managed identity ko tarjeeh dein." }, "on": ["t.c2:ok"] }
+      ]
+    },
+    {
+      "id": "model-life",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "The life of an external model", "roman": "External model ki zindagi" },
+      "summary": {
+        "en": "Create, grant, use, change, drop. **Changing the model means re-embedding.**",
+        "roman": "Create, grant, use, change, drop. **Model badalna matlab dobara embed karna.**"
+      },
+      "nodes": [
+        { "id": "c", "label": "CREATE", "note": "EXTERNAL MODEL m", "tone": "primary" },
+        { "id": "g", "label": "GRANT", "note": "EXECUTE ON\nEXTERNAL MODEL::m", "tone": "primary" },
+        { "id": "u", "label": { "en": "Use", "roman": "Use" }, "note": "USE MODEL m", "tone": "ok" },
+        { "id": "a", "label": "ALTER", "note": "SET (MODEL = …)", "tone": "warn" },
+        { "id": "d", "label": "DROP", "note": "EXTERNAL MODEL m", "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The definition stores location, format and credential. `sys.external_models` lists it.",
+            "roman": "Definition mein location, format aur credential hote hain. `sys.external_models` isay dikhata hai."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "Users of AI functions need `EXECUTE` on this model.",
+            "roman": "AI functions use karne walon ko is model par `EXECUTE` chahiye."
+          },
+          "on": ["g"]
+        },
+        {
+          "text": {
+            "en": "Queries only know the name. URL and key stay out of the code.",
+            "roman": "Queries sirf naam jaanti hain. URL aur key code se bahar rehte hain."
+          },
+          "on": ["u"]
+        },
+        {
+          "text": {
+            "en": "Another model means another vector space: embed all rows again and recreate the vector index.",
+            "roman": "Naya model matlab naya vector space: sab rows dobara embed karein aur vector index dobara banayein."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "A view with `SCHEMABINDING` that uses the model blocks the drop. Change or drop the view first.",
+            "roman": "`SCHEMABINDING` wala view jo model use karta hai, drop ko rokta hai. Pehle view badlein ya drop karein."
+          },
+          "on": ["d"]
+        }
+      ]
+    },
+    {
+      "id": "call-overrides",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "PARAMETERS: definition or single call", "roman": "PARAMETERS: definition ya ek call" },
+      "summary": {
+        "en": "What you pass **in the call** wins, but only for that call.",
+        "roman": "Jo aap **call mein** dete hain woh jeetta hai, lekin sirf us call ke liye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Where", "roman": "Kahan" }, "PARAMETERS", { "en": "Valid for", "roman": "Kis ke liye" }],
+          "rows": [
+            ["CREATE EXTERNAL MODEL", "{\"dimensions\": 1024}", { "en": "every call", "roman": "har call" }],
+            [
+              "AI_GENERATE_EMBEDDINGS (… USE MODEL m PARAMETERS @json)",
+              "{\"dimensions\": 768}",
+              { "en": "this call only", "roman": "sirf yeh call" }
+            ],
+            ["ALTER EXTERNAL MODEL", "{\"dimensions\": 768}", { "en": "all later calls", "roman": "aage ki sab calls" }]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "The model definition sets the default: 1024 dimensions.",
+            "roman": "Model definition default tay karti hai: 1024 dimensions."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "One call can ask for something else. Good for an experiment.",
+            "roman": "Ek call kuch aur maang sakti hai. Experiment ke liye acha hai."
+          },
+          "on": ["t.r2:ok"]
+        },
+        { "text": { "en": "`ALTER` changes it for everybody.", "roman": "`ALTER` sab ke liye badal deta hai." }, "on": ["t.r3:warn"] },
+        {
+          "text": {
+            "en": "Careful: a `VECTOR(1024)` column rejects a vector with 768 values.",
+            "roman": "Khayal rakhein: `VECTOR(1024)` column 768 values wala vector qabool nahi karta."
+          },
+          "on": ["t.r2.c2:err", "t.r3.c2:err"]
+        }
+      ]
     }
   ]
 }

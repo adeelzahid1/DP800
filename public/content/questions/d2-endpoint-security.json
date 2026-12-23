@@ -131,7 +131,8 @@
       "answer": ["a"],
       "explanation": { "en": "Arc gives the instance an identity, and 'allow server scoped db credentials' lets a credential use it. The identity also needs a role on the Azure OpenAI resource. An API key ([[b]]) isn't a managed identity, and neither the CLI ([[c]]) nor a VPN ([[d]]) gives the instance one." },
       "example": { "en": "EXEC sp_configure 'allow server scoped db credentials', 1; RECONFIGURE WITH OVERRIDE;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d2-endpoint-security/identity-setup"
     },
     {
       "id": "d2-endp-0009",
@@ -338,7 +339,8 @@
       "answer": ["a"],
       "explanation": { "en": "In DAB 2.0 a role without an entry takes the rights of authenticated, and that one takes those of anonymous. It gets only what anonymous has, so no writing ([[b]]). A missing entry isn't an error ([[c]]), and the role is in the token ([[d]])." },
       "example": { "en": "Check results with dab configure --show-effective-permissions." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/role-inheritance"
     },
     {
       "id": "d2-endp-0020",
@@ -474,7 +476,8 @@
       "answer": ["a"],
       "explanation": { "en": "The MCP tools use the same permissions as REST and GraphQL. All actions ([[b]]) or all entities ([[c]]) are more than the agent needs, and as admin ([[d]]) one wrong prompt could change the whole database." },
       "example": { "en": "Expose a stored procedure like dbo.SearchProducts(@q) as an execute-only tool instead of whole tables." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/mcp-endpoint-gates"
     },
     {
       "id": "d2-endp-0028",
@@ -507,7 +510,8 @@
       "answer": ["a"],
       "explanation": { "en": "Whoever has the key can use it from anywhere. The headers work with each method ([[b]]), the call uses HTTPS ([[c]]), and Azure OpenAI accepts API keys ([[d]]), but a managed identity is safer." },
       "example": { "en": "If keys are unavoidable, rotate them regularly and limit who can ALTER the credential." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-types"
     },
     {
       "id": "d2-endp-0030",
@@ -586,7 +590,8 @@
       "answer": ["a"],
       "explanation": { "en": "The number of outbound connections is limited per database; send fewer calls at once and try again later. Missing access ([[b]]) gives a 401 or 403, an address without HTTPS ([[c]]) is refused with another message, and a deadlock ([[d]]) is error 1205." },
       "example": { "en": "Batch rows into fewer calls (FOR JSON) and use @retry_count for transient errors." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/two-limits"
     },
     {
       "id": "d2-endp-0035",
@@ -608,7 +613,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "The four documented IDENTITY options. Only Managed Identity avoids storing a reusable secret in the credential." },
       "example": { "en": "Azure Functions keys: headers ('x-functions-key') or query string ('code')." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-types"
     },
     {
       "id": "d2-endp-0036",
@@ -706,7 +712,8 @@
       "answer": ["a"],
       "explanation": { "en": "The procedure doesn't follow redirects, which also prevents credentials being forwarded to unexpected hosts." },
       "example": { "en": "Call the final URL directly." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/outbound-reach"
     },
     {
       "id": "d2-endp-0042",
@@ -783,7 +790,8 @@
       "answer": ["a"],
       "explanation": { "en": "With \"restrict outbound networking\", only the listed names can be reached. The other rules decide who can connect to the database ([[b,c,d]]), not what the database can call." },
       "example": { "en": "Allow only contoso-ai.openai.azure.com for the RAG workload." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/outbound-firewall-rule-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/outbound-firewall-rule-overview"],
+      "diagram": "d2-endpoint-security/outbound-reach"
     },
     {
       "id": "d2-endp-0046",

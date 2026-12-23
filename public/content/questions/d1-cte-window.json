@@ -180,7 +180,8 @@
       "answerMap": { "s1": "no", "s2": "yes", "s3": "yes", "s4": "no" },
       "explanation": { "en": "CTEs inline like views — no automatic materialization (reference twice = possibly compute twice). Chaining multiple, forward-referencing CTEs in one WITH is standard. Scope is strictly the single following statement; the next statement cannot see it (use a temp table for cross-statement reuse)." },
       "example": { "en": "Need reuse across statements or guaranteed single evaluation? SELECT ... INTO #tmp first." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"],
+      "diagram": "d1-cte-window/cte-runs-again"
     },
     {
       "id": "d1-ctewin-0011",
@@ -634,7 +635,8 @@
       "answer": ["a"],
       "explanation": { "en": "SQL Server can evaluate a CTE again for each reference; a temporary table is filled once and has statistics and indexes. A view ([[b]]) is expanded in the same way, RECOMPILE ([[c]]) concerns the plan, and MAXDOP ([[d]]) concerns parallelism, not the number of evaluations." },
       "example": { "en": "SELECT ... INTO #base FROM (expensive query); CREATE INDEX ix ON #base(key); then join #base three times." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql"],
+      "diagram": "d1-cte-window/cte-runs-again"
     },
     {
       "id": "d1-ctewin-0037",

@@ -249,6 +249,80 @@
           "on": ["v"]
         }
       ]
+    },
+    {
+      "id": "which-tool",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "Which tool shows me that?", "roman": "Yeh mujhe kaun sa tool dikhayega?" },
+      "summary": {
+        "en": "For single queries almost everything comes from **the Query Store**.",
+        "roman": "Ek ek query ke liye taqreeban sab kuch **Query Store** se aata hai."
+      },
+      "rows": [
+        {
+          "id": "p",
+          "ask": { "en": "Top queries in the Azure portal?", "roman": "Azure portal mein top queries?" },
+          "yes": "Query Performance Insight",
+          "tone": "primary"
+        },
+        {
+          "id": "s",
+          "ask": { "en": "The same in SSMS, on any platform?", "roman": "Yahi SSMS mein, kisi bhi platform par?" },
+          "yes": { "en": "Query Store reports", "roman": "Query Store reports" },
+          "tone": "primary"
+        },
+        {
+          "id": "f",
+          "ask": { "en": "Many databases at a glance?", "roman": "Bohat se databases ek nazar mein?" },
+          "yes": "Database watcher, Azure Monitor",
+          "tone": "accent"
+        },
+        {
+          "id": "i",
+          "ask": { "en": "Unusual slowdowns found for you?", "roman": "Ajeeb slowdowns khud pakre jayein?" },
+          "yes": "Intelligent Insights",
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "Fixes applied for you: automatic tuning", "roman": "Fix khud lage: automatic tuning" },
+      "steps": [
+        {
+          "text": {
+            "en": "Query Performance Insight shows CPU, IO and duration per query. It is empty without an active Query Store.",
+            "roman": "Query Performance Insight har query ka CPU, IO aur duration dikhata hai. Active Query Store ke baghair khaali hai."
+          },
+          "on": ["p"]
+        },
+        {
+          "text": {
+            "en": "SSMS has reports such as Regressed Queries and Top Resource Consuming Queries.",
+            "roman": "SSMS mein Regressed Queries aur Top Resource Consuming Queries jaisi reports hain."
+          },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "For a whole fleet you need metrics from all databases in one place.",
+            "roman": "Poori fleet ke liye sab databases ke metrics ek jagah chahiye."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "Intelligent Insights reports anomalies without a question from you.",
+            "roman": "Intelligent Insights aap ke pooche baghair anomalies batata hai."
+          },
+          "on": ["i"]
+        },
+        {
+          "text": {
+            "en": "Automatic tuning can create indexes and force the last good plan.",
+            "roman": "Automatic tuning index bana sakti hai aur aakhri acha plan force kar sakti hai."
+          },
+          "on": ["else"]
+        }
+      ]
     }
   ]
 }

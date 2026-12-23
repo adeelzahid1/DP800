@@ -349,6 +349,420 @@
         },
         { "text": { "en": "For example `finish_reason` or `total_tokens`.", "roman": "Jaise `finish_reason` ya `total_tokens`." }, "on": ["else"] }
       ]
+    },
+    {
+      "id": "dotted-aliases",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "A dot in the alias makes a level", "roman": "Alias mein dot ek level banata hai" },
+      "summary": {
+        "en": "`FOR JSON PATH`: **you** decide the shape with the aliases.",
+        "roman": "`FOR JSON PATH`: shakl **aap** aliases se tay karte hain."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "In the SELECT", "roman": "SELECT mein" }, "JSON"],
+          "rows": [
+            ["Name AS name", "{ \"name\": \"Trail\" }"],
+            ["Name AS 'product.name'", "{ \"product\": { \"name\": \"Trail\" } }"],
+            ["Name AS 'product.name', Size AS 'product.size'", "{ \"product\": { \"name\": \"Trail\", \"size\": \"M\" } }"]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        { "text": { "en": "A simple alias becomes a simple property.", "roman": "Simple alias simple property banta hai." }, "on": ["t.r1"] },
+        {
+          "text": {
+            "en": "The dot creates an object with a property inside. It is not part of the name.",
+            "roman": "Dot ek object banata hai jis ke andar property hai. Woh naam ka hissa nahi."
+          },
+          "on": ["t.r2:accent"]
+        },
+        {
+          "text": { "en": "Aliases with the same prefix share one object.", "roman": "Ek hi prefix wale aliases ek object mein aate hain." },
+          "on": ["t.r3:ok"]
+        },
+        {
+          "text": {
+            "en": "For the model this groups what belongs together.",
+            "roman": "Model ke liye is se woh cheezein saath rehti hain jo ek doosre ki hain."
+          },
+          "on": ["t.r3.c2:ok"]
+        }
+      ]
+    },
+    {
+      "id": "two-dials",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Two dials of the chat model", "roman": "Chat model ke do dials" },
+      "summary": {
+        "en": "`temperature` is about **variation**, `max_tokens` about **length**.",
+        "roman": "`temperature` **farq** ke liye hai, `max_tokens` **lambai** ke liye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "temperature", "max_tokens"],
+          "rows": [
+            [
+              { "en": "Controls", "roman": "Kya karta hai" },
+              { "en": "randomness", "roman": "randomness" },
+              { "en": "longest answer", "roman": "sab se lamba jawab" }
+            ],
+            [
+              { "en": "Good for RAG", "roman": "RAG ke liye" },
+              { "en": "0.0 to 0.5", "roman": "0.0 se 0.5" },
+              { "en": "e.g. 400", "roman": "jaise 400" }
+            ],
+            [
+              { "en": "Too high", "roman": "Bohat zyada" },
+              { "en": "answers vary", "roman": "jawab badalte hain" },
+              { "en": "more cost", "roman": "zyada kharcha" }
+            ],
+            [{ "en": "Too low", "roman": "Bohat kam" }, "–", { "en": "cut mid-sentence", "roman": "jumla kat jata hai" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`temperature` goes from 0 to 2. For facts keep it low, so the same question gets the same answer.",
+            "roman": "`temperature` 0 se 2 tak hai. Facts ke liye kam rakhein, taake ek hi sawal ka ek hi jawab ho."
+          },
+          "on": ["t.c2:primary"]
+        },
+        {
+          "text": {
+            "en": "A higher value does not make the answer more correct, only more varied.",
+            "roman": "Zyada value jawab ko zyada sahi nahi banati, sirf zyada mukhtalif."
+          },
+          "on": ["t.r3.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "`max_tokens` limits the answer and its cost, not the context you send.",
+            "roman": "`max_tokens` jawab aur us ka kharcha limit karta hai, bheja hua context nahi."
+          },
+          "on": ["t.c3:accent"]
+        },
+        {
+          "text": { "en": "Too low? Then `finish_reason` says `length`.", "roman": "Bohat kam? To `finish_reason` `length` kehta hai." },
+          "on": ["t.r4.c3:err"]
+        }
+      ]
+    },
+    {
+      "id": "call-parameters",
+      "section": 2,
+      "kind": "nest",
+      "title": { "en": "The call and its defaults", "roman": "Call aur us ke defaults" },
+      "summary": { "en": "Remember **POST, 30, 230, 10**.", "roman": "**POST, 30, 230, 10** yaad rakhein." },
+      "boxes": [
+        {
+          "id": "p",
+          "label": "sp_invoke_external_rest_endpoint",
+          "tone": "primary",
+          "dir": "row",
+          "children": [
+            {
+              "id": "w",
+              "label": { "en": "Where and what", "roman": "Kahan aur kya" },
+              "children": [
+                { "id": "u", "label": "@url", "note": { "en": "HTTPS only", "roman": "sirf HTTPS" } },
+                { "id": "m", "label": "@method", "note": { "en": "default POST", "roman": "default POST" } },
+                { "id": "h", "label": "@headers", "note": { "en": "flat JSON", "roman": "flat JSON" } },
+                { "id": "b", "label": "@payload", "note": { "en": "up to 100 MB", "roman": "100 MB tak" } }
+              ]
+            },
+            {
+              "id": "s",
+              "label": { "en": "How safe, how long", "roman": "Kitna safe, kitni der" },
+              "children": [
+                { "id": "c", "label": "@credential", "note": { "en": "named like the URL", "roman": "naam URL jaisa" }, "tone": "ok" },
+                { "id": "t", "label": "@timeout", "note": { "en": "30 s, max 230 s", "roman": "30 s, max 230 s" }, "tone": "warn" },
+                { "id": "r", "label": "@retry_count", "note": { "en": "0 to 10", "roman": "0 se 10" }, "tone": "warn" },
+                { "id": "o", "label": "@response", "note": "OUTPUT", "tone": "accent" }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Only `@url` is always needed. Without `@method` it is a POST, which is right for chat calls.",
+            "roman": "Sirf `@url` hamesha zaroori hai. `@method` ke baghair yeh POST hai, jo chat calls ke liye sahi hai."
+          },
+          "on": ["u", "m"]
+        },
+        {
+          "text": { "en": "`@headers` is one flat JSON object without levels.", "roman": "`@headers` ek flat JSON object hai, levels ke baghair." },
+          "on": ["h", "b"]
+        },
+        {
+          "text": {
+            "en": "`@timeout` covers all attempts together. Long answers often need more than 30 seconds.",
+            "roman": "`@timeout` sab attempts ka kul waqt hai. Lambe jawab ko aksar 30 seconds se zyada chahiye."
+          },
+          "on": ["t", "r"]
+        },
+        {
+          "text": {
+            "en": "The answer comes back in `@response`, the status as the return value.",
+            "roman": "Jawab `@response` mein aata hai, status return value mein."
+          },
+          "on": ["c", "o"]
+        }
+      ]
+    },
+    {
+      "id": "retry-or-fix",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Try again or repair?", "roman": "Dobara koshish ya theek karein?" },
+      "summary": { "en": "Retry helps with **temporary** errors only.", "roman": "Retry sirf **waqti** errors mein madad karta hai." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["HTTP", { "en": "Meaning", "roman": "Matlab" }, "@retry_count", { "en": "You", "roman": "Aap" }],
+          "rows": [
+            [
+              "408, 504",
+              { "en": "too slow", "roman": "bohat slow" },
+              { "en": "tries again", "roman": "dobara koshish" },
+              { "en": "wait", "roman": "intezar" }
+            ],
+            [
+              "429",
+              { "en": "too many requests", "roman": "bohat requests" },
+              { "en": "tries again", "roman": "dobara koshish" },
+              { "en": "slow down", "roman": "raftar kam" }
+            ],
+            [
+              "500, 502, 503",
+              { "en": "server problem", "roman": "server ka masla" },
+              { "en": "tries again", "roman": "dobara koshish" },
+              { "en": "wait", "roman": "intezar" }
+            ],
+            [
+              "400",
+              { "en": "bad request", "roman": "ghalat request" },
+              { "en": "stops", "roman": "ruk jata hai" },
+              { "en": "fix the JSON", "roman": "JSON theek karein" }
+            ],
+            [
+              "401, 403",
+              { "en": "no access", "roman": "access nahi" },
+              { "en": "stops", "roman": "ruk jata hai" },
+              { "en": "credential, role", "roman": "credential, role" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The service is slow, busy or down for a moment. The same call can work a second later.",
+            "roman": "Service slow, busy ya thori der ke liye band hai. Wahi call ek second baad chal sakti hai."
+          },
+          "on": ["t.r1:ok", "t.r2:ok", "t.r3:ok"]
+        },
+        {
+          "text": {
+            "en": "With `Retry-After` in the response SQL waits exactly that long. Otherwise the pauses get longer and longer.",
+            "roman": "Response mein `Retry-After` ho to SQL utni hi der rukta hai. Warna waqfe lambe hote jate hain."
+          },
+          "on": ["t.r2:accent"]
+        },
+        {
+          "text": {
+            "en": "A wrong request stays wrong. Repeating it only costs time.",
+            "roman": "Ghalat request ghalat hi rehti hai. Dohrane se sirf waqt jata hai."
+          },
+          "on": ["t.r4:err", "t.r5:err"]
+        }
+      ]
+    },
+    {
+      "id": "three-locks",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "Three locks before the model answers", "roman": "Model ke jawab se pehle teen taale" },
+      "summary": {
+        "en": "Two permissions **in the database**, one role **in Azure**.",
+        "roman": "Do permissions **database mein**, ek role **Azure mein**."
+      },
+      "height": 280,
+      "nodes": [
+        { "id": "u", "x": 160, "y": 20, "label": "rag_runner", "w": 130, "h": 28 },
+        {
+          "id": "a",
+          "x": 160,
+          "y": 80,
+          "label": "EXECUTE ANY EXTERNAL ENDPOINT",
+          "w": 286,
+          "h": 42,
+          "note": { "en": "permission in the database", "roman": "database mein permission" },
+          "tone": "primary"
+        },
+        {
+          "id": "b",
+          "x": 160,
+          "y": 144,
+          "label": "REFERENCES",
+          "w": 286,
+          "h": 42,
+          "note": { "en": "permission on the credential", "roman": "credential par permission" },
+          "tone": "primary"
+        },
+        {
+          "id": "c",
+          "x": 160,
+          "y": 208,
+          "label": "Cognitive Services OpenAI User",
+          "w": 286,
+          "h": 42,
+          "note": { "en": "Azure role of the server identity", "roman": "server identity ka Azure role" },
+          "tone": "accent"
+        },
+        { "id": "m", "x": 160, "y": 262, "label": { "en": "Model answers", "roman": "Model jawab deta hai" }, "w": 150, "h": 26, "tone": "ok" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "u", "to": "a" },
+        { "id": "e2", "from": "a", "to": "b" },
+        { "id": "e3", "from": "b", "to": "c" },
+        { "id": "e4", "from": "c", "to": "m" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Lock 1: may this user call any address outside at all?",
+            "roman": "Taala 1: kya yeh user bahar kisi address ko call kar sakta hai?"
+          },
+          "on": ["u", "e1", "a"]
+        },
+        {
+          "text": {
+            "en": "Lock 2: may the user use this credential? `REFERENCES` is enough, `CONTROL` is too much.",
+            "roman": "Taala 2: kya user yeh credential use kar sakta hai? `REFERENCES` kaafi hai, `CONTROL` bohat zyada."
+          },
+          "on": ["e2", "b"]
+        },
+        {
+          "text": {
+            "en": "Lock 3 is in Azure: the managed identity of the server needs a role on the model resource.",
+            "roman": "Taala 3 Azure mein hai: server ki managed identity ko model resource par role chahiye."
+          },
+          "on": ["e3", "c"]
+        },
+        {
+          "text": {
+            "en": "A missing permission in SQL is a SQL error. A missing role comes back as HTTP 401 or 403.",
+            "roman": "SQL mein permission na ho to SQL error aata hai. Role na ho to HTTP 401 ya 403 wapas aata hai."
+          },
+          "on": ["e4", "m", "c:warn"]
+        }
+      ]
+    },
+    {
+      "id": "two-limits",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Two different \"too many\"", "roman": "Do mukhtalif \"bohat zyada\"" },
+      "summary": {
+        "en": "**10928** comes from your database, **429** from the model.",
+        "roman": "**10928** aap ke database se aata hai, **429** model se."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "Msg 10928", "HTTP 429"],
+          "rows": [
+            [
+              { "en": "Who says stop?", "roman": "Kaun rokta hai?" },
+              { "en": "your database", "roman": "aap ka database" },
+              { "en": "the model service", "roman": "model service" }
+            ],
+            [
+              { "en": "What is too much?", "roman": "Kya zyada hai?" },
+              { "en": "calls at the same time", "roman": "ek waqt mein calls" },
+              { "en": "tokens per minute", "roman": "tokens per minute" }
+            ],
+            [
+              { "en": "What helps?", "roman": "Kya madad karta hai?" },
+              { "en": "queue, or scale up", "roman": "queue, ya scale up" },
+              { "en": "retry later, more quota", "roman": "baad mein retry, zyada quota" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Every running call holds one outbound connection. The size of the database limits them.",
+            "roman": "Har chalti call ek outbound connection leti hai. In ki had database ke size se tay hoti hai."
+          },
+          "on": ["t.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "More model quota does not help here, because the calls never leave the database.",
+            "roman": "Yahan model quota barhana madad nahi karta, kyunke calls database se nikalti hi nahi."
+          },
+          "on": ["t.r3.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "429 is the answer of the model service. The call went out and came back.",
+            "roman": "429 model service ka jawab hai. Call bahar gayi aur wapas aayi."
+          },
+          "on": ["t.c3:accent"]
+        }
+      ]
+    },
+    {
+      "id": "parse-twice",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "JSON inside JSON: parse twice", "roman": "JSON ke andar JSON: do baar parse" },
+      "summary": { "en": "With a schema the answer text **is itself JSON**.", "roman": "Schema ke saath jawab ka text **khud JSON** hota hai." },
+      "nodes": [
+        { "id": "r", "label": "@response", "note": { "en": "outer JSON", "roman": "bahar wala JSON" } },
+        { "id": "a", "label": { "en": "Parse 1", "roman": "Parse 1" }, "note": "$.result\n.choices[0]\n.message\n.content", "tone": "primary" },
+        { "id": "c", "label": { "en": "Text", "roman": "Text" }, "note": "'{\"topic\":\"app\"}'", "tone": "warn" },
+        { "id": "b", "label": { "en": "Parse 2", "roman": "Parse 2" }, "note": "$.topic", "tone": "primary" },
+        { "id": "v", "label": { "en": "Value", "roman": "Value" }, "note": "app", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The procedure returns the whole package: status, headers and the result.",
+            "roman": "Procedure poora package deta hai: status, headers aur result."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": { "en": "The first parse takes out the message of the model.", "roman": "Pehla parse model ka message nikalta hai." },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "It looks like an object, but for SQL it is only a string.",
+            "roman": "Yeh object lagta hai, lekin SQL ke liye sirf string hai."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "The second `JSON_VALUE` or `OPENJSON` reads the string.",
+            "roman": "Doosra `JSON_VALUE` ya `OPENJSON` string ko parhta hai."
+          },
+          "on": ["b", "v"]
+        }
+      ]
     }
   ]
 }

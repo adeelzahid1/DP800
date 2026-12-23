@@ -235,6 +235,74 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "regex-availability",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Will the regex function work here?", "roman": "Kya regex function yahan chalega?" },
+      "summary": {
+        "en": "Two numbers: version **2025** and, only for `REGEXP_LIKE`, level **170**.",
+        "roman": "Do numbers: version **2025** aur, sirf `REGEXP_LIKE` ke liye, level **170**."
+      },
+      "rows": [
+        {
+          "id": "v",
+          "ask": { "en": "Is it SQL Server 2022 or older?", "roman": "Kya SQL Server 2022 ya purana hai?" },
+          "yes": { "en": "No regex functions", "roman": "Regex functions nahi hain" },
+          "tone": "err"
+        },
+        {
+          "id": "l",
+          "ask": { "en": "REGEXP_LIKE with a level below 170?", "roman": "REGEXP_LIKE aur level 170 se kam?" },
+          "yes": { "en": "Raise the compatibility level to 170", "roman": "Compatibility level 170 karein" },
+          "tone": "warn"
+        },
+        {
+          "id": "c",
+          "ask": { "en": "Must the collation decide?", "roman": "Collation ko faisla karna hai?" },
+          "yes": { "en": "Use LIKE: regex ignores the collation", "roman": "LIKE lein: regex collation ko ignore karta hai" },
+          "tone": "warn"
+        },
+        {
+          "id": "s",
+          "ask": { "en": "Is the text larger than 2 MB?", "roman": "Kya text 2 MB se bara hai?" },
+          "yes": { "en": "Too large for the regex functions", "roman": "Regex functions ke liye bohat bara" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Use it", "roman": "Use karein" },
+      "steps": [
+        {
+          "text": {
+            "en": "The functions came with SQL Server 2025. Azure SQL and Fabric have them too.",
+            "roman": "Yeh functions SQL Server 2025 ke saath aaye. Azure SQL aur Fabric mein bhi hain."
+          },
+          "on": ["v"]
+        },
+        {
+          "text": {
+            "en": "Only `REGEXP_LIKE` needs level 170. `REGEXP_REPLACE`, `REGEXP_SUBSTR` and the others work at every level.",
+            "roman": "Sirf `REGEXP_LIKE` ko level 170 chahiye. `REGEXP_REPLACE`, `REGEXP_SUBSTR` aur baqi har level par chalte hain."
+          },
+          "on": ["l"]
+        },
+        {
+          "text": {
+            "en": "With a Turkish collation `LIKE` and regex can treat the letter i differently.",
+            "roman": "Turkish collation mein `LIKE` aur regex harf i ko alag samajh sakte hain."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "The text may have up to 2 MB, the pattern up to 8,000 bytes.",
+            "roman": "Text 2 MB tak ho sakta hai, pattern 8,000 bytes tak."
+          },
+          "on": ["s"]
+        },
+        { "text": { "en": "Nothing of this applies? Then it works.", "roman": "In mein se kuch nahi? To chalega." }, "on": ["else"] }
+      ]
     }
   ]
 }

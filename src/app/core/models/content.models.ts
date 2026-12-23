@@ -150,6 +150,8 @@ export interface SubtopicMeta {
   questionFile?: string;
   /** Relative URL of the lesson's diagrams JSON under /content/ (absent when it has none). */
   diagramFile?: string;
+  /** Part of the "AI topics" of the diagram library. */
+  ai?: boolean;
   questionCount: number;
 }
 

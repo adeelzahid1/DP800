@@ -49,7 +49,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "They build with the .NET SDK, and a new file needs no entry in the project. The build needs only the files, not a database ([[d]]), and VS Code or the command line work too ([[e]])." },
       "example": { "en": "Globbing reduces merge conflicts in the .sqlproj file." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/sdk-style-globbing"
     },
     {
       "id": "d2-proj-0004",
@@ -215,7 +216,8 @@
       "answer": ["a"],
       "explanation": { "en": "The package is Microsoft.SqlServer.Dacpacs.Master, or the one for Azure SQL. Copies ([[b]]) would be deployed as your own objects, the build doesn't connect to a server ([[c]]), and without warnings ([[d]]) real mistakes stay hidden." },
       "example": { "en": "<PackageReference Include=\"Microsoft.SqlServer.Dacpacs.Master\" Version=\"…\" />" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/package-references"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/package-references"],
+      "diagram": "d2-sql-projects/reference-types"
     },
     {
       "id": "d2-proj-0013",
@@ -231,7 +233,8 @@
       "answer": ["a"],
       "explanation": { "en": "For example [$(SalesDb)].dbo.Orders, and each environment has its own value. A fixed name ([[b]]) is wrong everywhere else, several procedures ([[c]]) drift apart, and a comment ([[d]]) has no effect." },
       "example": { "en": "Publish profile: <SqlCmdVariable Include=\"SalesDb\"><Value>SalesProd</Value></SqlCmdVariable>" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"],
+      "diagram": "d2-sql-projects/reference-types"
     },
     {
       "id": "d2-proj-0014",
@@ -684,7 +687,8 @@
       "answer": ["a"],
       "explanation": { "en": "All .sql files in the folder belong to the project, so the file stays the same. It's stored in Git as usual ([[b]]), Git doesn't lock files ([[c]]), and the build doesn't merge ([[d]])." },
       "example": { "en": "Exclude files with <Build Remove=\"Scratch\\**\" /> if needed." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/sdk-style-globbing"
     },
     {
       "id": "d2-proj-0041",
@@ -723,7 +727,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "References make validation complete and let names vary by environment via SQLCMD variables." },
       "example": { "en": "[$(LinkedServer)].[$(ArchiveDb)].dbo.Orders" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"],
+      "diagram": "d2-sql-projects/reference-types"
     },
     {
       "id": "d2-proj-0043",

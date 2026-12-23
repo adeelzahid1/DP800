@@ -196,6 +196,57 @@
           "on": ["t"]
         }
       ]
+    },
+    {
+      "id": "procedure-endpoint",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Table or stored procedure as an endpoint", "roman": "Endpoint ke taur par table ya stored procedure" },
+      "summary": {
+        "en": "A procedure entity can only **execute** and returns the **first result set**.",
+        "roman": "Procedure entity sirf **execute** kar sakti hai aur **pehla result set** deti hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Table", "roman": "Table" }, { "en": "Procedure", "roman": "Procedure" }],
+          "rows": [
+            [{ "en": "Action", "roman": "Action" }, "create, read, update, delete", "execute"],
+            [
+              { "en": "REST methods", "roman": "REST methods" },
+              "GET, POST, PUT, PATCH, DELETE",
+              { "en": "GET, POST (default)", "roman": "GET, POST (default)" }
+            ],
+            ["$filter, $orderby", { "en": "yes", "roman": "haan" }, { "en": "no", "roman": "nahi" }],
+            [{ "en": "Pages", "roman": "Pages" }, { "en": "yes", "roman": "haan" }, { "en": "no", "roman": "nahi" }],
+            [{ "en": "Relationships", "roman": "Relationships" }, { "en": "yes", "roman": "haan" }, { "en": "no", "roman": "nahi" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "GET takes the parameters from the query string, POST from the JSON body.",
+            "roman": "GET parameters query string se leta hai, POST JSON body se."
+          },
+          "on": ["t.r2.c3:primary"]
+        },
+        {
+          "text": {
+            "en": "Filtering, sorting and pages are not there. Build them into the procedure with parameters.",
+            "roman": "Filter, sort aur pages nahi hain. Inhein procedure mein parameters se banayein."
+          },
+          "on": ["t.r3.c3:warn", "t.r4.c3:warn", "t.r5.c3:warn"]
+        },
+        {
+          "text": {
+            "en": "DAB must know the columns at the start. A last `SELECT` from a `#temp` table hides them, and the entity does not load.",
+            "roman": "DAB ko shuru mein columns pata hone chahiye. `#temp` table se aakhri `SELECT` inhein chhupa deta hai, aur entity load nahi hoti."
+          },
+          "on": ["t.c3:err"]
+        },
+        { "text": { "en": "A table variable solves this problem.", "roman": "Table variable se yeh masla hal ho jata hai." }, "on": ["t.c3:ok"] }
+      ]
     }
   ]
 }

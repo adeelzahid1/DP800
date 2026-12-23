@@ -311,6 +311,156 @@
           "on": ["else"]
         }
       ]
+    },
+    {
+      "id": "key-needs-partition-column",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Why the key needs the partition column", "roman": "Key ko partition column kyun chahiye" },
+      "summary": {
+        "en": "SQL must be able to check a duplicate **in one partition**.",
+        "roman": "SQL ko duplicate **ek hi partition** dekh kar pata chalna chahiye."
+      },
+      "height": 256,
+      "nodes": [
+        { "id": "zl", "x": 81, "y": 102, "label": "KEY (EventId)", "w": 154, "h": 196, "shape": "zone", "tone": "err" },
+        { "id": "zr", "x": 239, "y": 102, "label": "(EventDate, EventId)", "w": 154, "h": 196, "shape": "zone", "tone": "ok" },
+        { "id": "n1", "x": 81, "y": 54, "label": "EventId 7", "w": 126, "h": 32, "note": { "en": "no date", "roman": "date nahi" } },
+        { "id": "n2", "x": 239, "y": 54, "label": "Mar 14, 7", "w": 126, "h": 32 },
+        { "id": "a1", "x": 32, "y": 130, "label": "Jan", "w": 44, "h": 30, "shape": "box" },
+        { "id": "b1", "x": 81, "y": 130, "label": "Feb", "w": 44, "h": 30, "shape": "box" },
+        { "id": "c1", "x": 130, "y": 130, "label": "Mar", "w": 44, "h": 30, "shape": "box" },
+        { "id": "a2", "x": 190, "y": 130, "label": "Jan", "w": 44, "h": 30, "shape": "box" },
+        { "id": "b2", "x": 239, "y": 130, "label": "Feb", "w": 44, "h": 30, "shape": "box" },
+        { "id": "c2", "x": 288, "y": 130, "label": "Mar", "w": 44, "h": 30, "shape": "box" },
+        {
+          "id": "r1",
+          "x": 81,
+          "y": 178,
+          "label": { "en": "search everywhere", "roman": "har jagah dhoondo" },
+          "w": 146,
+          "h": 30,
+          "shape": "text",
+          "tone": "err"
+        },
+        {
+          "id": "r2",
+          "x": 239,
+          "y": 178,
+          "label": { "en": "search one", "roman": "ek mein dhoondo" },
+          "w": 146,
+          "h": 30,
+          "shape": "text",
+          "tone": "ok"
+        },
+        {
+          "id": "s",
+          "x": 160,
+          "y": 230,
+          "label": { "en": "Unique index on Email alone", "roman": "Sirf Email par unique index" },
+          "w": 304,
+          "h": 40,
+          "note": { "en": "allowed, but SWITCH fails", "roman": "ijazat hai, lekin SWITCH fail" },
+          "tone": "warn"
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "n1", "to": "a1", "tone": "err" },
+        { "id": "e2", "from": "n1", "to": "b1", "tone": "err" },
+        { "id": "e3", "from": "n1", "to": "c1", "tone": "err" },
+        { "id": "e4", "from": "n2", "to": "c2", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A new event with the id 7. Does the id exist already? Without a date it could be in every partition.",
+            "roman": "Naya event, id 7. Kya yeh id pehle se hai? Date ke baghair yeh kisi bhi partition mein ho sakti hai."
+          },
+          "on": ["zl", "n1", "e1", "e2", "e3", "a1:err", "b1:err", "c1:err", "r1"]
+        },
+        {
+          "text": {
+            "en": "That is why SQL refuses `PRIMARY KEY (EventId)` on this table.",
+            "roman": "Isi liye SQL is table par `PRIMARY KEY (EventId)` se inkaar karta hai."
+          },
+          "on": ["zl:err", "r1"]
+        },
+        {
+          "text": {
+            "en": "With the date in the key only March has to be checked.",
+            "roman": "Key mein date ho to sirf March check karna parta hai."
+          },
+          "on": ["zr", "n2", "e4", "c2:ok", "r2"]
+        },
+        {
+          "text": {
+            "en": "An index with the same partitions as the table is called aligned. A nonaligned index is possible, but it blocks `SWITCH`.",
+            "roman": "Jis index ke partitions table jaise hon usay aligned kehte hain. Nonaligned index ban sakta hai, lekin woh `SWITCH` ko rokta hai."
+          },
+          "on": ["s"]
+        }
+      ]
+    },
+    {
+      "id": "partition-maintenance",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "Each partition gets its own care", "roman": "Har partition ki apni dekh bhaal" },
+      "summary": {
+        "en": "Work on **the partition that changes**, save space on the others.",
+        "roman": "**Jo partition badalta hai** us par kaam karein, baqi par jagah bachayein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [
+            "Partition",
+            { "en": "Data", "roman": "Data" },
+            { "en": "Compression", "roman": "Compression" },
+            { "en": "Maintenance", "roman": "Maintenance" }
+          ],
+          "rows": [
+            [
+              "1 … 24",
+              { "en": "old, rarely read", "roman": "purana, kam parha jata hai" },
+              "COLUMNSTORE_\nARCHIVE",
+              { "en": "none", "roman": "kuch nahi" }
+            ],
+            ["25 … 35", { "en": "read only", "roman": "sirf parha jata hai" }, "PAGE", { "en": "none", "roman": "kuch nahi" }],
+            ["36", { "en": "this month", "roman": "yeh mahina" }, { "en": "ROW or NONE", "roman": "ROW ya NONE" }, "REBUILD PARTITION = 36"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Only the newest partition gets new rows, so only this one fragments.",
+            "roman": "Nayi rows sirf naye partition mein aati hain, is liye sirf wahi fragment hota hai."
+          },
+          "on": ["t.r3:warn"]
+        },
+        {
+          "text": {
+            "en": "`REBUILD PARTITION = 36` leaves the other 35 alone. With `ONLINE = ON` users can go on working.",
+            "roman": "`REBUILD PARTITION = 36` baqi 35 ko nahi chherta. `ONLINE = ON` se users kaam karte rehte hain."
+          },
+          "on": ["t.r3.c4:primary"]
+        },
+        {
+          "text": {
+            "en": "Incremental statistics scan only the changed partition and merge the result.",
+            "roman": "Incremental statistics sirf badla hua partition scan karti hain aur nateeja mila deti hain."
+          },
+          "on": ["t.r3:accent"]
+        },
+        {
+          "text": {
+            "en": "Old partitions can be compressed harder, because nobody writes to them.",
+            "roman": "Purane partitions zyada compress ho sakte hain, kyunke un mein koi likhta nahi."
+          },
+          "on": ["t.r1.c3:ok", "t.r2.c3:ok"]
+        }
+      ]
     }
   ]
 }

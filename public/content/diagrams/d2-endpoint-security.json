@@ -283,6 +283,278 @@
           "on": ["s"]
         }
       ]
+    },
+    {
+      "id": "credential-types",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Four ways to show who you are", "roman": "Apni pehchaan dikhane ke chaar tareeqe" },
+      "summary": {
+        "en": "Only **Managed Identity** needs no stored secret.",
+        "roman": "Sirf **Managed Identity** ko koi stored secret nahi chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["IDENTITY", { "en": "What is sent", "roman": "Kya bheja jata hai" }, { "en": "Can it leak?", "roman": "Leak ho sakta hai?" }],
+          "rows": [
+            ["Managed Identity", { "en": "Entra token", "roman": "Entra token" }, { "en": "no secret", "roman": "secret hi nahi" }],
+            ["HTTPEndpoint\nHeaders", { "en": "key in a header", "roman": "key header mein" }, { "en": "yes", "roman": "haan" }],
+            ["HTTPEndpoint\nQueryString", { "en": "key in the URL", "roman": "key URL mein" }, { "en": "yes", "roman": "haan" }],
+            ["Shared Access Signature", { "en": "signed URL token", "roman": "signed URL token" }, { "en": "yes", "roman": "haan" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Managed Identity: SQL gets a fresh token from Entra. Nothing to store, nothing to rotate.",
+            "roman": "Managed Identity: SQL Entra se taaza token leta hai. Na kuch save karna, na rotate karna."
+          },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "Headers: for Azure OpenAI keys. Whoever has the key can use it from anywhere, so rotate it.",
+            "roman": "Headers: Azure OpenAI keys ke liye. Jis ke paas key ho woh kahin se bhi use kar sakta hai, is liye rotate karein."
+          },
+          "on": ["t.r2:warn"]
+        },
+        {
+          "text": { "en": "Query string: for example the key of an Azure Function.", "roman": "Query string: jaise Azure Function ki key." },
+          "on": ["t.r3:warn"]
+        },
+        {
+          "text": { "en": "Shared Access Signature is for Azure Storage.", "roman": "Shared Access Signature Azure Storage ke liye hai." },
+          "on": ["t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "outbound-reach",
+      "section": 0,
+      "kind": "decide",
+      "title": { "en": "Can Azure SQL Database reach this address?", "roman": "Kya Azure SQL Database is address tak pohanch sakta hai?" },
+      "summary": {
+        "en": "The **allow list** opens the door. The **outbound firewall** can only close it.",
+        "roman": "**Allow list** darwaza kholti hai. **Outbound firewall** sirf band kar sakta hai."
+      },
+      "rows": [
+        {
+          "id": "h",
+          "ask": { "en": "Does it start with http:// ?", "roman": "Kya yeh http:// se shuru hota hai?" },
+          "yes": { "en": "Refused: HTTPS only", "roman": "Inkaar: sirf HTTPS" },
+          "tone": "err"
+        },
+        {
+          "id": "a",
+          "ask": { "en": "Is the domain missing in the allow list?", "roman": "Kya domain allow list mein nahi?" },
+          "yes": { "en": "Put API Management in front (*.azure-api.net)", "roman": "Aage API Management lagayein (*.azure-api.net)" },
+          "tone": "accent"
+        },
+        {
+          "id": "f",
+          "ask": { "en": "Is outbound networking restricted?", "roman": "Kya outbound networking restricted hai?" },
+          "yes": { "en": "The FQDN must be in the outbound rules too", "roman": "FQDN outbound rules mein bhi hona chahiye" },
+          "tone": "warn"
+        },
+        {
+          "id": "r",
+          "ask": { "en": "Does the address answer with a redirect?", "roman": "Kya address redirect deta hai?" },
+          "yes": { "en": "Not followed: call the final URL", "roman": "Follow nahi hota: final URL call karein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "The call goes out", "roman": "Call bahar jati hai" },
+      "steps": [
+        { "text": { "en": "No TLS, no call.", "roman": "TLS nahi to call nahi." }, "on": ["h"] },
+        {
+          "text": {
+            "en": "Azure OpenAI is on the list, your own server is not. API Management is, and it can forward the call.",
+            "roman": "Azure OpenAI list mein hai, aap ka apna server nahi. API Management hai, aur woh call aage bhej sakta hai."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "An outbound rule cannot add a new domain to the allow list. It only makes the choice smaller.",
+            "roman": "Outbound rule allow list mein naya domain nahi daal sakta. Woh sirf choice kam karta hai."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "Redirects are not followed, so the credential never travels to an unknown host.",
+            "roman": "Redirects follow nahi hote, is liye credential kisi anjaan host tak nahi jata."
+          },
+          "on": ["r"]
+        },
+        { "text": { "en": "All clear.", "roman": "Sab theek." }, "on": ["else"] }
+      ]
+    },
+    {
+      "id": "identity-setup",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Managed identity: cloud and own server", "roman": "Managed identity: cloud aur apna server" },
+      "summary": {
+        "en": "In Azure the identity is **a switch**. Your own server needs **Azure Arc** first.",
+        "roman": "Azure mein identity **ek switch** hai. Apne server ko pehle **Azure Arc** chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "Azure SQL Database", "SQL Server 2025"],
+          "rows": [
+            [
+              { "en": "Identity", "roman": "Identity" },
+              { "en": "turn it on for the logical server", "roman": "logical server par on karein" },
+              { "en": "connect to Azure Arc", "roman": "Azure Arc se connect karein" }
+            ],
+            ["sp_configure", "–", "'allow server scoped db credentials'\n'external rest endpoint enabled'"],
+            [{ "en": "Role on the model", "roman": "Model par role" }, "Cognitive Services OpenAI User", "Cognitive Services OpenAI User"],
+            ["CREDENTIAL", "IDENTITY = 'Managed Identity'", "IDENTITY = 'Managed Identity'"]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "In Azure the logical server can have an identity of its own.",
+            "roman": "Azure mein logical server ki apni identity ho sakti hai."
+          },
+          "on": ["t.r1.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "A server in your data center is unknown to Entra. Azure Arc gives it an identity.",
+            "roman": "Aap ke data center ka server Entra ke liye anjaan hai. Azure Arc usay identity deta hai."
+          },
+          "on": ["t.r1.c3:accent"]
+        },
+        {
+          "text": {
+            "en": "SQL Server 2025 also needs two server options, one for the credential and one for REST calls.",
+            "roman": "SQL Server 2025 ko do server options bhi chahiye, ek credential ke liye aur ek REST calls ke liye."
+          },
+          "on": ["t.r2.c3:warn"]
+        },
+        {
+          "text": {
+            "en": "The last two rows are the same for both: a role on the model resource and a credential without a key.",
+            "roman": "Aakhri do rows dono ke liye wahi hain: model resource par role aur baghair key ki credential."
+          },
+          "on": ["t.r3", "t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "role-inheritance",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "DAB 2.0: a role without an entry", "roman": "DAB 2.0: role jis ki entry nahi" },
+      "summary": {
+        "en": "No entry means **\"ask the next one\"**, not \"denied\".",
+        "roman": "Entry na ho to matlab **\"agle se poocho\"**, \"denied\" nahi."
+      },
+      "nodes": [
+        { "id": "e", "label": "editor", "note": { "en": "no entry", "roman": "entry nahi" }, "tone": "primary" },
+        { "id": "a", "label": "authenticated", "note": { "en": "no entry", "roman": "entry nahi" } },
+        { "id": "n", "label": "anonymous", "note": "read", "tone": "accent" },
+        {
+          "id": "r",
+          "label": { "en": "Result", "roman": "Nateeja" },
+          "note": { "en": "read, nothing else", "roman": "read, aur kuch nahi" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The request comes with the role `editor`, and the token contains it.",
+            "roman": "Request `editor` role ke saath aati hai, aur token mein yeh role hai."
+          },
+          "on": ["e"]
+        },
+        {
+          "text": {
+            "en": "The entity has no entry for `editor`. DAB looks at `authenticated`.",
+            "roman": "Entity mein `editor` ki entry nahi. DAB `authenticated` ko dekhta hai."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "No entry there either, so `anonymous` decides: read is allowed.",
+            "roman": "Wahan bhi entry nahi, is liye `anonymous` faisla karta hai: read ki ijazat hai."
+          },
+          "on": ["n", "r"]
+        },
+        {
+          "text": {
+            "en": "So everything you give to `anonymous` reaches all roles. `dab configure --show-effective-permissions` shows the result.",
+            "roman": "Yaani jo aap `anonymous` ko dete hain woh sab roles tak jata hai. `dab configure --show-effective-permissions` nateeja dikhata hai."
+          },
+          "on": ["n:warn"]
+        }
+      ]
+    },
+    {
+      "id": "mcp-endpoint-gates",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "An agent at the /mcp endpoint", "roman": "/mcp endpoint par ek agent" },
+      "summary": {
+        "en": "An agent is **a caller like any other**: sign in, one role, few rights.",
+        "roman": "Agent **har caller jaisa** hai: sign in, ek role, kam rights."
+      },
+      "nodes": [
+        { "id": "t", "label": "Token", "note": { "en": "who are you?", "roman": "aap kaun hain?" }, "tone": "primary" },
+        { "id": "r", "label": "Role", "note": { "en": "support-agent", "roman": "support-agent" }, "tone": "primary" },
+        { "id": "e", "label": { "en": "Few entities", "roman": "Kam entities" }, "note": "SearchProducts", "tone": "accent" },
+        {
+          "id": "d",
+          "label": { "en": "DB identity", "roman": "DB identity" },
+          "note": { "en": "least privilege", "roman": "least privilege" },
+          "tone": "warn"
+        },
+        { "id": "a", "label": "Audit", "note": { "en": "every call", "roman": "har call" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "No anonymous agents: every agent signs in with an Entra token.",
+            "roman": "Anonymous agents nahi: har agent Entra token se sign in karta hai."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "One role of its own. The MCP tools obey the same permissions as REST and GraphQL.",
+            "roman": "Us ka apna ek role. MCP tools wahi permissions maante hain jo REST aur GraphQL."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "Show only what the task needs. A procedure like `dbo.SearchProducts` is safer than whole tables.",
+            "roman": "Sirf woh dikhayein jo kaam ko chahiye. `dbo.SearchProducts` jaisa procedure poori tables se zyada safe hai."
+          },
+          "on": ["e"]
+        },
+        {
+          "text": {
+            "en": "Even if all this fails, the database login of DAB can do only a little.",
+            "roman": "Yeh sab nakam ho jaye to bhi DAB ka database login bohat kam kar sakta hai."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": { "en": "Log the calls, so you can see what the agent did.", "roman": "Calls log karein, taake pata chale agent ne kya kiya." },
+          "on": ["a"]
+        }
+      ]
     }
   ]
 }

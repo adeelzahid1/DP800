@@ -780,7 +780,8 @@
       "answer": ["a"],
       "explanation": { "en": "The settings are PollingIntervalMs with 1,000 and MaxBatchSize with 100. So the interval isn't a minute ([[b]]) or an hour ([[c]]), and the database doesn't push changes ([[d]])." },
       "example": { "en": "host.json: \"extensions\": { \"Sql\": { \"MaxBatchSize\": 300, \"PollingIntervalMs\": 500 } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d2-monitoring-change/sql-trigger-loop"
     },
     {
       "id": "d2-mon-0045",
@@ -796,7 +797,8 @@
       "answer": ["a"],
       "explanation": { "en": "Because it's built on Change Tracking, multiple changes to a row between iterations are batched into a single entry showing the difference from the last processed state. If you need every intermediate value, use CDC or CES." },
       "example": { "en": "Price history audit → CDC; 'notify when a product changes' → SQL trigger." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d2-monitoring-change/sql-trigger-loop"
     },
     {
       "id": "d2-mon-0046",
@@ -829,7 +831,8 @@
       "answer": ["a"],
       "explanation": { "en": "It waits 60 seconds before it tries again. Write the errors to a log, so that no row is forgotten. Other changes go on ([[b]]), and the trigger changes neither the data ([[c]]) nor the settings of the table ([[d]])." },
       "example": { "en": "Wrap per-row logic in try/catch and write failures to a dead-letter table." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d2-monitoring-change/sql-trigger-loop"
     },
     {
       "id": "d2-mon-0048",
