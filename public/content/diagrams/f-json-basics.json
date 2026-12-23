@@ -1,0 +1,183 @@
+{
+  "subtopic": "f-json-basics",
+  "diagrams": [
+    {
+      "id": "json-path",
+      "section": 1,
+      "kind": "nest",
+      "title": { "en": "Walking down a JSON path", "roman": "JSON path par neeche jana" },
+      "summary": {
+        "en": "`$` is the root. **A dot opens a key, brackets pick an element** (counting from 0).",
+        "roman": "`$` root hai. **Dot key kholta hai, brackets element chunte hain** (ginti 0 se)."
+      },
+      "boxes": [
+        {
+          "id": "d",
+          "label": "$",
+          "children": [
+            {
+              "id": "c",
+              "label": "customer",
+              "tone": "primary",
+              "children": [
+                { "id": "n", "label": "name", "note": "\"Ali\"" },
+                { "id": "a", "label": "address", "tone": "accent", "children": [{ "id": "t", "label": "city", "note": "\"Lahore\"", "tone": "ok" }] }
+              ]
+            },
+            {
+              "id": "i",
+              "label": "items",
+              "tone": "warn",
+              "dir": "row",
+              "children": [{ "id": "i0", "label": "[0]", "note": "price: 20" }, { "id": "i1", "label": "[1]", "note": "price: 35" }]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "`$` stands for the whole document.", "roman": "`$` poore document ke liye hai." }, "on": ["d"] },
+        {
+          "text": {
+            "en": "`$.customer.address.city`: open three boxes one after the other and take \"Lahore\".",
+            "roman": "`$.customer.address.city`: ek ke baad ek teen dabbe kholein aur \"Lahore\" lein."
+          },
+          "on": ["c", "a", "t:ok"]
+        },
+        {
+          "text": { "en": "`$.items[0].price` is the first item, not the second.", "roman": "`$.items[0].price` pehla item hai, doosra nahi." },
+          "on": ["i", "i0:ok"]
+        },
+        {
+          "text": {
+            "en": "`$.customer.Name` finds nothing. Keys are case-sensitive.",
+            "roman": "`$.customer.Name` ko kuch nahi milta. Keys case-sensitive hain."
+          },
+          "on": ["c", "n:warn"]
+        }
+      ]
+    },
+    {
+      "id": "value-query-openjson",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "One document, three readers", "roman": "Ek document, teen reader" },
+      "summary": {
+        "en": "**One value, one fragment, or rows**: that decides the function.",
+        "roman": "**Ek value, ek fragment, ya rows**: function isi se tay hota hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "{\"id\":7,\"tags\":[\"new\",\"hot\"]}",
+          "columns": [{ "en": "Function", "roman": "Function" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [["JSON_VALUE(Doc, '$.id')", "7"], ["JSON_VALUE(Doc, '$.tags')", "NULL"], ["JSON_QUERY(Doc, '$.tags')", "[\"new\",\"hot\"]"]]
+        },
+        { "id": "r", "title": "OPENJSON(Doc, '$.tags')", "columns": ["key", "value"], "rows": [["0", "new"], ["1", "hot"]] }
+      ],
+      "stacked": true,
+      "steps": [
+        { "text": { "en": "A single value: JSON_VALUE.", "roman": "Akeli value: JSON_VALUE." }, "on": ["t.r1:ok"] },
+        {
+          "text": { "en": "The trap: JSON_VALUE on an array gives NULL and no error.", "roman": "Trap: array par JSON_VALUE NULL deta hai, error nahi." },
+          "on": ["t.r2:err"]
+        },
+        {
+          "text": { "en": "An array or object as a piece of JSON: JSON_QUERY.", "roman": "Array ya object JSON ke tukre ke taur par: JSON_QUERY." },
+          "on": ["t.r3:ok"]
+        },
+        {
+          "text": { "en": "Each element as a row, ready for a join: OPENJSON.", "roman": "Har element ek row, join ke liye tayyar: OPENJSON." },
+          "on": ["r"],
+          "show": ["r"]
+        }
+      ]
+    },
+    {
+      "id": "rows-json-both-ways",
+      "section": 4,
+      "kind": "graph",
+      "title": { "en": "From rows to JSON and back", "roman": "Rows se JSON aur wapas" },
+      "summary": {
+        "en": "**FOR JSON** and the constructors build. **OPENJSON** takes apart.",
+        "roman": "**FOR JSON** aur constructors banate hain. **OPENJSON** kholta hai."
+      },
+      "height": 150,
+      "nodes": [
+        {
+          "id": "r",
+          "x": 62,
+          "y": 75,
+          "label": "Rows",
+          "shape": "db",
+          "w": 88,
+          "h": 52,
+          "tone": "primary",
+          "note": { "en": "columns", "roman": "columns" }
+        },
+        { "id": "j", "x": 258, "y": 75, "label": "JSON", "w": 88, "h": 52, "tone": "accent", "note": "[{…}, {…}]" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "r", "to": "j", "label": "FOR JSON PATH", "tone": "ok", "bend": -38 },
+        { "id": "e2", "from": "j", "to": "r", "label": "OPENJSON … WITH", "tone": "warn", "bend": -38 }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "For an API or a language model: a whole result set becomes one document.",
+            "roman": "API ya language model ke liye: poora result set ek document ban jata hai."
+          },
+          "on": ["r", "e1", "j"]
+        },
+        {
+          "text": {
+            "en": "For data that arrives: elements become rows with real types.",
+            "roman": "Aane wale data ke liye: elements asal types wali rows ban jate hain."
+          },
+          "on": ["j", "e2", "r"]
+        },
+        {
+          "text": {
+            "en": "For single objects use `JSON_OBJECT` and `JSON_ARRAY`, for groups `JSON_ARRAYAGG`.",
+            "roman": "Akele objects ke liye `JSON_OBJECT` aur `JSON_ARRAY`, groups ke liye `JSON_ARRAYAGG`."
+          },
+          "on": ["e1", "e2", "r", "j"]
+        }
+      ]
+    },
+    {
+      "id": "lax-strict",
+      "section": 5,
+      "kind": "table",
+      "title": { "en": "Lax or strict: what if the path is missing?", "roman": "Lax ya strict: path na ho to?" },
+      "summary": {
+        "en": "**lax** stays quiet, **strict** complains. lax is the default.",
+        "roman": "**lax** chup rehta hai, **strict** shikayat karta hai. lax default hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "{\"customer\":{\"name\":\"Ali\"}}",
+          "columns": [{ "en": "Path", "roman": "Path" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [["$.customer.name", "Ali"], ["$.customer.vip", "NULL"], ["strict $.customer.vip", { "en": "error", "roman": "error" }]]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "If the path exists, both modes give the same answer.", "roman": "Path ho to dono modes ek hi jawab dete hain." },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": { "en": "lax: missing means NULL. Good for optional properties.", "roman": "lax: na ho to NULL. Optional properties ke liye acha." },
+          "on": ["t.r2:warn"]
+        },
+        {
+          "text": {
+            "en": "strict: missing means error. Good when a gap would quietly spoil your data.",
+            "roman": "strict: na ho to error. Tab acha jab kami chup chaap data kharab karti."
+          },
+          "on": ["t.r3:err"]
+        }
+      ]
+    }
+  ]
+}

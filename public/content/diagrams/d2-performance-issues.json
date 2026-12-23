@@ -1,0 +1,274 @@
+{
+  "subtopic": "d2-performance-issues",
+  "diagrams": [
+    {
+      "id": "blocking-chain",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "Find the head blocker", "roman": "Head blocker dhoondein" },
+      "summary": {
+        "en": "Follow `blocking_session_id` until you reach a session that **nobody blocks**. Fix that one.",
+        "roman": "`blocking_session_id` ke peeche chalein jab tak woh session na mile jise **koi block nahi** karta. Usay theek karein."
+      },
+      "height": 150,
+      "nodes": [
+        {
+          "id": "h",
+          "x": 55,
+          "y": 75,
+          "label": { "en": "Session 51", "roman": "Session 51" },
+          "w": 88,
+          "h": 44,
+          "tone": "err",
+          "note": "sleeping, 1 tran"
+        },
+        { "id": "a", "x": 165, "y": 40, "label": { "en": "Session 62", "roman": "Session 62" }, "w": 78, "h": 32, "tone": "warn" },
+        { "id": "c", "x": 165, "y": 110, "label": { "en": "Session 70", "roman": "Session 70" }, "w": 78, "h": 32, "tone": "warn" },
+        { "id": "d", "x": 270, "y": 40, "label": { "en": "Session 84", "roman": "Session 84" }, "w": 78, "h": 32 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "a", "to": "h", "tone": "warn" },
+        { "id": "e2", "from": "c", "to": "h", "tone": "warn" },
+        { "id": "e3", "from": "d", "to": "a", "tone": "warn" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "84 waits for 62. But 62 is itself waiting, so killing it would not help for long.",
+            "roman": "84, 62 ka intezar kar raha hai. Lekin 62 khud intezar mein hai, is liye usay kill karna kaafi nahi."
+          },
+          "on": ["d", "e3", "a"]
+        },
+        {
+          "text": {
+            "en": "62 and 70 both wait for 51. Nobody blocks 51: it is the head blocker.",
+            "roman": "62 aur 70 dono 51 ka intezar kar rahe hain. 51 ko koi block nahi karta: yahi head blocker hai."
+          },
+          "on": ["e1", "e2", "h", "c", "a"]
+        },
+        {
+          "text": {
+            "en": "It is sleeping with an open transaction: the application forgot to commit.",
+            "roman": "Yeh sleeping hai aur transaction khuli hai: application commit karna bhool gayi."
+          },
+          "on": ["h:err"]
+        },
+        {
+          "text": {
+            "en": "Fix the application so that it always commits. `KILL 51` is only first aid.",
+            "roman": "Application theek karein taake hamesha commit ho. `KILL 51` sirf first aid hai."
+          },
+          "on": ["h:ok", "a", "c", "d"]
+        }
+      ]
+    },
+    {
+      "id": "deadlock-cycle",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "A deadlock is a circle", "roman": "Deadlock ek chakkar hai" },
+      "summary": {
+        "en": "Each one holds what the other needs. Using the tables **in the same order** makes the circle impossible.",
+        "roman": "Har ek ke paas woh hai jo doosre ko chahiye. Tables **ek hi tarteeb** mein use karein to chakkar ban hi nahi sakta."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "p1", "x": 60, "y": 45, "label": { "en": "Procedure A", "roman": "Procedure A" }, "w": 92, "h": 34, "tone": "primary" },
+        { "id": "p2", "x": 260, "y": 145, "label": { "en": "Procedure B", "roman": "Procedure B" }, "w": 92, "h": 34, "tone": "accent" },
+        { "id": "o", "x": 260, "y": 45, "label": "Orders", "shape": "db", "w": 84, "h": 38 },
+        { "id": "l", "x": 60, "y": 145, "label": "OrderLines", "shape": "db", "w": 92, "h": 38 }
+      ],
+      "edges": [
+        { "id": "h1", "from": "p1", "to": "o", "label": { "en": "1 holds", "roman": "1 lock hai" }, "tone": "ok", "dy": -9 },
+        { "id": "h2", "from": "p2", "to": "l", "label": { "en": "2 holds", "roman": "2 lock hai" }, "tone": "ok", "dy": 10 },
+        { "id": "w1", "from": "p1", "to": "l", "label": { "en": "3 wants", "roman": "3 chahiye" }, "tone": "err", "dashed": true, "dx": 28 },
+        { "id": "w2", "from": "p2", "to": "o", "label": { "en": "4 wants", "roman": "4 chahiye" }, "tone": "err", "dashed": true, "dx": -30 }
+      ],
+      "steps": [
+        {
+          "text": { "en": "A updates Orders and holds the lock.", "roman": "A Orders ko update karta hai aur lock rakhta hai." },
+          "on": ["p1", "h1", "o"]
+        },
+        {
+          "text": { "en": "B updates OrderLines and holds that lock.", "roman": "B OrderLines ko update karta hai aur uska lock rakhta hai." },
+          "on": ["p2", "h2", "l"]
+        },
+        {
+          "text": {
+            "en": "Now A wants OrderLines and B wants Orders. Neither can continue: a circle.",
+            "roman": "Ab A ko OrderLines chahiye aur B ko Orders. Koi aage nahi barh sakta: chakkar."
+          },
+          "on": ["w1", "w2"]
+        },
+        {
+          "text": {
+            "en": "SQL Server picks a victim, rolls it back and raises error 1205. The application must retry.",
+            "roman": "SQL Server ek victim chunta hai, usay rollback karta hai aur error 1205 deta hai. Application dobara koshish kare."
+          },
+          "on": ["p2:err"]
+        },
+        {
+          "text": {
+            "en": "If both start with Orders, the second one simply waits: blocking, but no deadlock.",
+            "roman": "Dono Orders se shuru karein to doosra bas intezar karta hai: blocking hai, deadlock nahi."
+          },
+          "on": ["p1", "h1:ok", "o"]
+        }
+      ]
+    },
+    {
+      "id": "index-column-order",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Equality first, then range", "roman": "Pehle equality, phir range" },
+      "summary": {
+        "en": "The index is sorted by its first column, then by the second. **Put the `=` column first.**",
+        "roman": "Index pehle column se sort hota hai, phir doosre se. **`=` wala column pehle rakhein.**"
+      },
+      "tables": [
+        {
+          "id": "g",
+          "title": "(CustomerId, OrderDate)",
+          "columns": ["CustomerId", "OrderDate"],
+          "rows": [["41", "Mar"], ["42", "Jan"], ["42", "Feb"], ["42", "Mar"], ["43", "Feb"]]
+        },
+        {
+          "id": "w",
+          "title": "(OrderDate, CustomerId)",
+          "columns": ["OrderDate", "CustomerId"],
+          "rows": [["Jan", "42"], ["Feb", "42"], ["Feb", "43"], ["Mar", "41"], ["Mar", "42"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`WHERE CustomerId = 42 AND OrderDate >= 'Feb'`: the matches stand together. One short range is read.",
+            "roman": "`WHERE CustomerId = 42 AND OrderDate >= 'Feb'`: matches saath saath hain. Ek chhoti range parhi jati hai."
+          },
+          "on": ["g.r3:ok", "g.r4:ok"]
+        },
+        {
+          "text": {
+            "en": "With the date first, the engine reads everything since February and throws away the other customers.",
+            "roman": "Date pehle ho to engine February se sab kuch parhta hai aur baqi customers ko phenk deta hai."
+          },
+          "on": ["w.r2:ok", "w.r3:err", "w.r4:err", "w.r5:ok"]
+        },
+        {
+          "text": {
+            "en": "The good order also returns the rows sorted by date for this customer, so no Sort is needed.",
+            "roman": "Sahi tarteeb is customer ki rows date se sorted bhi deti hai, is liye Sort ki zaroorat nahi."
+          },
+          "on": ["g.c1", "g.c2"]
+        }
+      ]
+    },
+    {
+      "id": "sargable-rewrites",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Rewrites that make the index usable", "roman": "Rewrites jo index ko kaam ka banate hain" },
+      "summary": {
+        "en": "Leave the column **alone on its side**. Move the work to the constant.",
+        "roman": "Column ko **apni taraf akela** chhorein. Kaam constant ki taraf le jayein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Scan", "roman": "Scan" }, { "en": "Seek", "roman": "Seek" }],
+          "rows": [
+            ["WHERE YEAR(d) = 2026", "WHERE d >= '2026-01-01' AND d < '2027-01-01'"],
+            ["WHERE Code = N'A1'\n(varchar column)", "WHERE Code = 'A1'"],
+            ["WHERE Name LIKE '%son'", "WHERE Name LIKE 'son%'\n(or full-text search)"],
+            ["WHERE a = 1 OR b = 2", "a = 1 UNION ALL b = 2 …"]
+          ]
+        }
+      ],
+      "tones": { "t.c1": "err", "t.c2": "ok" },
+      "steps": [
+        {
+          "text": {
+            "en": "A function on the column hides its sort order. A range says the same thing and can seek.",
+            "roman": "Column par function uski tarteeb chhupa deta hai. Range wahi baat kehti hai aur seek kar sakti hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "A wrong parameter type forces `CONVERT_IMPLICIT` on the column. Send the matching type.",
+            "roman": "Ghalat parameter type column par `CONVERT_IMPLICIT` lagata hai. Sahi type bhejein."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "A leading wildcard has no starting point in the index. This one changes the meaning, so check the requirement.",
+            "roman": "Shuru ka wildcard index mein koi shuruaat nahi deta. Is se matlab badalta hai, is liye requirement dekhein."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": {
+            "en": "OR over two columns: two seeks joined with UNION ALL are often cheaper.",
+            "roman": "Do columns par OR: UNION ALL se jure do seeks aksar saste hain."
+          },
+          "on": ["t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "resource-limit",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "The database is at 100%. Tune or scale?", "roman": "Database 100% par hai. Tune ya scale?" },
+      "summary": {
+        "en": "**Tune first**, then pick the resource that is really full.",
+        "roman": "**Pehle tune karein**, phir dekhein kaun sa resource waqai bhara hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "One query uses most of it?", "roman": "Ek query zyada tar le rahi hai?" },
+          "yes": { "en": "Tune it (Query Store)", "roman": "Usay tune karein (Query Store)" }
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Log write full, many tiny commits?", "roman": "Log write bhara, bohat chhote commits?" },
+          "yes": { "en": "Batch the commits", "roman": "Commits batch karein" }
+        },
+        { "id": "r3", "ask": { "en": "Reports load the primary?", "roman": "Reports primary par bojh?" }, "yes": "Read scale-out" },
+        { "id": "r4", "ask": { "en": "IO latency too high?", "roman": "IO latency zyada?" }, "yes": "Business Critical", "tone": "accent" },
+        {
+          "id": "r5",
+          "ask": { "en": "Log throughput or size at the limit?", "roman": "Log throughput ya size had par?" },
+          "yes": "Hyperscale",
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "CPU: add vCores", "roman": "CPU: vCores barhayein" },
+      "steps": [
+        { "text": { "en": "A better index is cheaper than a bigger server.", "roman": "Behtar index bare server se sasta hai." }, "on": ["r1"] },
+        {
+          "text": {
+            "en": "A thousand rows in one transaction write the log far more efficiently.",
+            "roman": "Ek transaction mein hazaar rows log ko kahin behtar likhti hain."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "`ApplicationIntent=ReadOnly` sends them to a replica.", "roman": "`ApplicationIntent=ReadOnly` unhein replica par bhejta hai." },
+          "on": ["r3"]
+        },
+        { "text": { "en": "Local SSD storage answers fastest.", "roman": "Local SSD storage sab se tez jawab deta hai." }, "on": ["r4"] },
+        { "text": { "en": "Its log service was built for this.", "roman": "Us ki log service isi ke liye bani hai." }, "on": ["r5"] },
+        {
+          "text": {
+            "en": "`sys.dm_db_resource_stats` shows which limit is reached.",
+            "roman": "`sys.dm_db_resource_stats` batata hai ke kaun si had poori hui."
+          },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

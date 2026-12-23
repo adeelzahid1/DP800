@@ -17,8 +17,7 @@ export class RichText {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly html = computed(() => {
-    const t = this.text();
-    const raw = typeof t === 'string' ? t : this.locale.lt(t);
+    const raw = this.locale.lt(this.text());
     // renderRichText escapes all input and emits only known-safe tags
     return this.sanitizer.bypassSecurityTrustHtml(renderRichText(raw));
   });

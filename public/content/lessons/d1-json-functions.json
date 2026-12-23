@@ -36,7 +36,7 @@
     {
       "heading": { "en": "Testers: JSON_PATH_EXISTS and JSON_CONTAINS", "roman": "Testers: JSON_PATH_EXISTS aur JSON_CONTAINS" },
       "body": {
-        "en": "`JSON_PATH_EXISTS(doc, path)` → 1/0: does the path exist (regardless of value)? `JSON_CONTAINS(doc, value [, path])` (SQL Server 2025) → 1/0: does the value occur within the document/path? Use PATH_EXISTS for shape checks, CONTAINS for value search. Both pair well with JSON indexes.", "roman": "`JSON_PATH_EXISTS(doc, path)` → 1/0: kya path maujood hai (value chahe kuch bhi ho)? `JSON_CONTAINS(doc, value [, path])` (SQL Server 2025) → 1/0: kya value document/path ke andar hai? Shakal check karne ke liye PATH_EXISTS, value dhoondne ke liye CONTAINS. Dono JSON indexes ke saath achhe chalte hain."
+        "en": "`JSON_PATH_EXISTS(doc, path)` → 1/0: does the path exist (regardless of value)? `JSON_CONTAINS(doc, value, path)` (SQL Server 2025) → 1/0: does the value occur at that path? For an array the path needs `[*]`, for example `'$.tags[*]'`. Use PATH_EXISTS for shape checks, CONTAINS for value search. Both pair well with JSON indexes.", "roman": "`JSON_PATH_EXISTS(doc, path)` → 1/0: kya path maujood hai (value chahe kuch bhi ho)? `JSON_CONTAINS(doc, value, path)` (SQL Server 2025) → 1/0: kya value us path par hai? Array ke liye path mein `[*]` chahiye, jaise `'$.tags[*]'`. Shakal check karne ke liye PATH_EXISTS, value dhoondne ke liye CONTAINS. Dono JSON indexes ke saath achhe chalte hain."
       },
       "code": "SELECT *\nFROM dbo.Orders\nWHERE JSON_PATH_EXISTS(Doc, '$.discount') = 1\n  AND JSON_CONTAINS(Doc, 'express', '$.shipping.method') = 1;"
     },

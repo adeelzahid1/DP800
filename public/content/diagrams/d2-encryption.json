@@ -1,0 +1,294 @@
+{
+  "subtopic": "d2-encryption",
+  "diagrams": [
+    {
+      "id": "always-encrypted-keys",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "Always Encrypted: who holds which key", "roman": "Always Encrypted: kis ke paas kaun si key" },
+      "summary": {
+        "en": "Plaintext exists **only in the client**. The server never gets a usable key.",
+        "roman": "Plaintext **sirf client mein** hota hai. Server ko kabhi kaam ki key nahi milti."
+      },
+      "height": 215,
+      "nodes": [
+        { "id": "cl", "x": 75, "y": 105, "label": { "en": "Client", "roman": "Client" }, "shape": "zone", "w": 140, "h": 195, "tone": "ok" },
+        {
+          "id": "sv",
+          "x": 245,
+          "y": 145,
+          "label": { "en": "SQL Server", "roman": "SQL Server" },
+          "shape": "zone",
+          "w": 140,
+          "h": 115,
+          "tone": "warn"
+        },
+        { "id": "kv", "x": 245, "y": 35, "label": "Key Vault", "w": 104, "h": 40, "tone": "accent", "note": "CMK" },
+        { "id": "ap", "x": 75, "y": 55, "label": { "en": "App: 4111…", "roman": "App: 4111…" }, "w": 110, "h": 30, "tone": "ok" },
+        {
+          "id": "dr",
+          "x": 75,
+          "y": 125,
+          "label": { "en": "Driver", "roman": "Driver" },
+          "w": 110,
+          "h": 36,
+          "tone": "primary",
+          "note": { "en": "encrypts", "roman": "encrypt" }
+        },
+        { "id": "ce", "x": 245, "y": 125, "label": { "en": "CEK (encrypted)", "roman": "CEK (encrypted)" }, "w": 122, "h": 28 },
+        { "id": "da", "x": 245, "y": 172, "label": "0x01A7F3…", "w": 122, "h": 28 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "ap", "to": "dr" },
+        { "id": "e2", "from": "ce", "to": "dr" },
+        { "id": "e3", "from": "kv", "to": "dr", "tone": "accent" },
+        { "id": "e4", "from": "dr", "to": "da", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "The application passes a normal value as a parameter.", "roman": "Application aam value parameter ke taur par deti hai." },
+          "on": ["ap", "e1", "dr"]
+        },
+        {
+          "text": {
+            "en": "The driver fetches the column encryption key. In the database it lies encrypted.",
+            "roman": "Driver column encryption key laata hai. Database mein yeh encrypted hoti hai."
+          },
+          "on": ["e2", "ce"]
+        },
+        {
+          "text": {
+            "en": "Only the column master key in Key Vault can unlock it, and the server has no access to that.",
+            "roman": "Usay sirf Key Vault wali column master key khol sakti hai, aur server ki wahan pohanch nahi."
+          },
+          "on": ["kv", "e3", "dr"]
+        },
+        {
+          "text": {
+            "en": "The driver sends ciphertext. That is all the server ever stores and sees.",
+            "roman": "Driver ciphertext bhejta hai. Server bas yahi save karta aur dekhta hai."
+          },
+          "on": ["e4", "da"]
+        },
+        {
+          "text": {
+            "en": "A DBA with full rights, or a stolen backup, shows nothing but binary values.",
+            "roman": "Poore haq wale DBA ko ya chori hue backup mein sirf binary values nazar aati hain."
+          },
+          "on": ["sv:warn", "da"]
+        }
+      ]
+    },
+    {
+      "id": "deterministic-randomized",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Deterministic or randomized?", "roman": "Deterministic ya randomized?" },
+      "summary": {
+        "en": "Deterministic lets you **search by equality**, but equal values look equal. Randomized hides even that.",
+        "roman": "Deterministic **equality search** deta hai, lekin barabar values barabar nazar aati hain. Randomized yeh bhi chhupata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Plain", "roman": "Asal" }, "Deterministic", "Randomized"],
+          "rows": [["M", "0xA1", "0x7C"], ["F", "0xB2", "0x19"], ["M", "0xA1", "0xE4"], ["M", "0xA1", "0x5D"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Deterministic: the same value always gives the same ciphertext.",
+            "roman": "Deterministic: wahi value hamesha wahi ciphertext deti hai."
+          },
+          "on": ["t.r1.c2", "t.r3.c2", "t.r4.c2:warn"]
+        },
+        {
+          "text": { "en": "So `WHERE SSN = @ssn`, joins and GROUP BY work.", "roman": "Is liye `WHERE SSN = @ssn`, joins aur GROUP BY chalte hain." },
+          "on": ["t.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "With only two possible values anyone can guess which is which. Not for gender or yes/no columns.",
+            "roman": "Sirf do mumkin values hon to koi bhi andaza laga sakta hai. Gender ya yes/no columns ke liye nahi."
+          },
+          "on": ["t.r1.c2:err", "t.r3.c2:err", "t.r4.c2:err"]
+        },
+        {
+          "text": {
+            "en": "Randomized: every ciphertext is different. The safest, but the server can neither filter nor join.",
+            "roman": "Randomized: har ciphertext alag. Sab se mehfooz, lekin server na filter kar sakta hai na join."
+          },
+          "on": ["t.c3"]
+        }
+      ]
+    },
+    {
+      "id": "key-hierarchy",
+      "section": 3,
+      "kind": "nest",
+      "title": { "en": "The SQL Server key hierarchy", "roman": "SQL Server ki key hierarchy" },
+      "summary": {
+        "en": "Each key **protects the next one**. The server holds them all, so a powerful admin can decrypt.",
+        "roman": "Har key **agli ki hifazat** karti hai. Sab server ke paas hain, is liye taqatwar admin decrypt kar sakta hai."
+      },
+      "boxes": [
+        {
+          "id": "smk",
+          "label": "Service Master Key",
+          "note": { "en": "one per instance", "roman": "har instance ki ek" },
+          "children": [
+            {
+              "id": "dmk",
+              "label": "Database Master Key",
+              "note": { "en": "with a password", "roman": "password ke saath" },
+              "tone": "primary",
+              "children": [
+                {
+                  "id": "cert",
+                  "label": { "en": "Certificate", "roman": "Certificate" },
+                  "tone": "accent",
+                  "children": [
+                    {
+                      "id": "sym",
+                      "label": "Symmetric key",
+                      "tone": "warn",
+                      "children": [{ "id": "data", "label": "ENCRYPTBYKEY → varbinary", "tone": "ok" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The Service Master Key belongs to the instance and is created automatically.",
+            "roman": "Service Master Key instance ki hoti hai aur khud banti hai."
+          },
+          "on": ["smk"]
+        },
+        {
+          "text": {
+            "en": "You create the Database Master Key with a password. Back it up!",
+            "roman": "Database Master Key aap password ke saath banate hain. Iska backup lein!"
+          },
+          "on": ["dmk"]
+        },
+        {
+          "text": {
+            "en": "A certificate protects the symmetric key, which does the fast encryption of the data.",
+            "roman": "Certificate symmetric key ki hifazat karta hai, jo data ki tez encryption karti hai."
+          },
+          "on": ["cert", "sym"]
+        },
+        {
+          "text": {
+            "en": "`OPEN SYMMETRIC KEY` first, then `DECRYPTBYKEY`. If the key is not open, you get NULL.",
+            "roman": "Pehle `OPEN SYMMETRIC KEY`, phir `DECRYPTBYKEY`. Key khuli na ho to NULL milta hai."
+          },
+          "on": ["data"]
+        }
+      ]
+    },
+    {
+      "id": "where-is-plaintext",
+      "section": 4,
+      "kind": "flow",
+      "title": { "en": "Where is the data readable?", "roman": "Data kahan parha ja sakta hai?" },
+      "summary": {
+        "en": "TDE protects **files**, TLS protects **the wire**, Always Encrypted protects **all the way to the client**.",
+        "roman": "TDE **files** ki, TLS **raaste** ki, aur Always Encrypted **client tak** hifazat karta hai."
+      },
+      "nodes": [
+        { "id": "disk", "label": { "en": "Disk and backup", "roman": "Disk aur backup" }, "note": "TDE", "tone": "warn" },
+        {
+          "id": "mem",
+          "label": { "en": "Server memory", "roman": "Server memory" },
+          "note": { "en": "readable with TDE", "roman": "TDE mein parha ja sakta hai" }
+        },
+        { "id": "net", "label": { "en": "Network", "roman": "Network" }, "note": "TLS", "tone": "primary" },
+        { "id": "app", "label": { "en": "Client", "roman": "Client" }, "note": "Always Encrypted", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "TDE encrypts files, log and backups. A stolen disk is useless.",
+            "roman": "TDE files, log aur backups encrypt karta hai. Chori hui disk bekaar hai."
+          },
+          "on": ["disk"]
+        },
+        {
+          "text": {
+            "en": "As soon as a page is in memory it is plain. Everyone who may log in and select can read it.",
+            "roman": "Page memory mein aate hi saaf hota hai. Jo login aur select kar sakta hai woh parh sakta hai."
+          },
+          "on": ["mem:err"]
+        },
+        {
+          "text": { "en": "TLS covers the way to the client, not the two ends.", "roman": "TLS client tak ke raaste ko dhakta hai, dono siron ko nahi." },
+          "on": ["net"]
+        },
+        {
+          "text": {
+            "en": "With Always Encrypted the value stays encrypted on all four stops until the driver opens it.",
+            "roman": "Always Encrypted mein value har jagah encrypted rehti hai jab tak driver usay na khole."
+          },
+          "on": ["app:ok", "disk", "net", "mem"]
+        }
+      ]
+    },
+    {
+      "id": "pick-protection",
+      "section": 5,
+      "kind": "decide",
+      "title": { "en": "Which protection does the scenario ask for?", "roman": "Scenario kaun si hifazat maangta hai?" },
+      "summary": { "en": "Ask **from whom** the data must be hidden.", "roman": "Poochein ke data **kis se** chhupana hai." },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "From DBAs, with range or LIKE queries?", "roman": "DBAs se, range ya LIKE ke saath?" },
+          "yes": { "en": "AE with secure enclaves", "roman": "AE with secure enclaves" },
+          "tone": "accent"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "From DBAs and the cloud provider?", "roman": "DBAs aur cloud provider se?" },
+          "yes": "Always Encrypted",
+          "tone": "accent"
+        },
+        { "id": "r3", "ask": { "en": "From someone who steals files or backups?", "roman": "Files ya backup chori karne wale se?" }, "yes": "TDE" },
+        { "id": "r4", "ask": { "en": "One column, server may decrypt it?", "roman": "Ek column, server decrypt kar sake?" }, "yes": "ENCRYPTBYKEY" },
+        {
+          "id": "r5",
+          "ask": { "en": "Only from the eyes at the screen?", "roman": "Sirf screen dekhne wale se?" },
+          "yes": "Dynamic Data Masking",
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Rows of other tenants: Row-Level Security", "roman": "Doosre tenants ki rows: Row-Level Security" },
+      "steps": [
+        {
+          "text": {
+            "en": "The enclave computes on plaintext inside protected memory.",
+            "roman": "Enclave mehfooz memory ke andar plaintext par hisaab karta hai."
+          },
+          "on": ["r1"]
+        },
+        { "text": { "en": "The keys stay with the client or in Key Vault.", "roman": "Keys client ya Key Vault mein rehti hain." }, "on": ["r2"] },
+        { "text": { "en": "On by default for new Azure SQL databases.", "roman": "Nayi Azure SQL databases mein default on." }, "on": ["r3"] },
+        {
+          "text": { "en": "Flexible T-SQL, but not hidden from powerful admins.", "roman": "Flexible T-SQL, lekin taqatwar admins se chhupa nahi." },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Masking is not encryption: the stored value stays plain.", "roman": "Masking encryption nahi: save hui value saaf rehti hai." },
+          "on": ["r5"]
+        },
+        { "text": { "en": "That is about rows, not about encryption.", "roman": "Yeh rows ka maamla hai, encryption ka nahi." }, "on": ["else"] }
+      ]
+    }
+  ]
+}

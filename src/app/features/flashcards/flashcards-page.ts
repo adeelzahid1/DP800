@@ -22,6 +22,7 @@ import {
 import { createRng, shuffled } from '../../core/utils/rng';
 import { dayNumber } from '../../core/utils/srs';
 import { CodeBlock } from '../../shared/code-block';
+import { SectionDiagrams } from '../../shared/diagram/section-diagrams';
 import { RichText } from '../../shared/rich-text';
 import { Loader } from '../../shared/loader';
 
@@ -43,7 +44,8 @@ interface Prefs {
 /** Lesson sections that explain the current card, with their anchors on the Study page. */
 interface CardDetail {
   subtopic: string;
-  sections: { section: LessonSection; anchor: string }[];
+  /** index: position among the lesson's own sections; null for the recap box. */
+  sections: { section: LessonSection; anchor: string; index: number | null }[];
 }
 
 function loadPrefs(): Prefs {
@@ -70,7 +72,7 @@ const SWIPE_PX = 90;
 @Component({
   selector: 'app-flashcards-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RichText, CodeBlock, Loader],
+  imports: [RouterLink, RichText, CodeBlock, SectionDiagrams, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -150,6 +152,7 @@ export class FlashcardsPage {
       sections: detailSections(all, card.back.en).map((k) => ({
         section: all[k],
         anchor: k < recap.length ? `sec-r${k}` : `sec-${k - recap.length}`,
+        index: k < recap.length ? null : k - recap.length,
       })),
     };
   });

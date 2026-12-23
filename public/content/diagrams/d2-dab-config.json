@@ -1,0 +1,283 @@
+{
+  "subtopic": "d2-dab-config",
+  "diagrams": [
+    {
+      "id": "dab-config-map",
+      "section": 0,
+      "kind": "nest",
+      "title": { "en": "What is inside dab-config.json", "roman": "dab-config.json ke andar kya hai" },
+      "summary": {
+        "en": "Three parts: **where the data is, how the API behaves, what is exposed**.",
+        "roman": "Teen hisse: **data kahan hai, API kaise chalti hai, kya expose hai**."
+      },
+      "boxes": [
+        {
+          "id": "f",
+          "label": "dab-config.json",
+          "children": [
+            {
+              "id": "ds",
+              "label": "data-source",
+              "note": { "en": "database-type, connection-string", "roman": "database-type, connection-string" },
+              "tone": "accent"
+            },
+            {
+              "id": "rt",
+              "label": "runtime",
+              "note": { "en": "settings for the whole API", "roman": "poori API ki settings" },
+              "tone": "primary",
+              "dir": "row",
+              "children": [
+                { "id": "r1", "label": "rest", "note": "/api" },
+                { "id": "r2", "label": "graphql", "note": "/graphql" },
+                { "id": "r3", "label": "mcp", "note": "/mcp" },
+                { "id": "r4", "label": "host", "note": "mode, auth" }
+              ]
+            },
+            {
+              "id": "en",
+              "label": "entities",
+              "note": { "en": "one entry per exposed object", "roman": "har exposed object ki ek entry" },
+              "tone": "ok",
+              "dir": "row",
+              "children": [{ "id": "e1", "label": "source" }, { "id": "e2", "label": "permissions" }, { "id": "e3", "label": "rest / graphql" }]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`dab init` writes this part. `@env('NAME')` keeps the connection string out of the file.",
+            "roman": "`dab init` yeh hissa likhta hai. `@env('NAME')` connection string ko file se bahar rakhta hai."
+          },
+          "on": ["ds"]
+        },
+        {
+          "text": {
+            "en": "`dab configure` changes these: paths, page size, cache and authentication.",
+            "roman": "`dab configure` inhein badalta hai: paths, page size, cache aur authentication."
+          },
+          "on": ["rt", "r1", "r2", "r3", "r4"]
+        },
+        {
+          "text": {
+            "en": "`dab add` and `dab update` handle entities. An object without an entry is not reachable at all.",
+            "roman": "`dab add` aur `dab update` entities sambhalte hain. Jis object ki entry nahi, us tak pohanch hi nahi."
+          },
+          "on": ["en", "e1", "e2", "e3"]
+        }
+      ]
+    },
+    {
+      "id": "dab-cli-order",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "The CLI from empty folder to running API", "roman": "Khaali folder se chalti API tak CLI" },
+      "summary": {
+        "en": "**init, add, update, validate, start**: the file grows with every command.",
+        "roman": "**init, add, update, validate, start**: har command se file barhti hai."
+      },
+      "nodes": [
+        { "id": "i", "label": "dab init", "note": { "en": "creates the file", "roman": "file banata hai" }, "tone": "primary" },
+        { "id": "a", "label": "dab add", "note": { "en": "adds an entity", "roman": "entity add karta hai" }, "tone": "primary" },
+        {
+          "id": "u",
+          "label": "dab update",
+          "note": { "en": "fields, roles, relationships", "roman": "fields, roles, relationships" },
+          "tone": "primary"
+        },
+        { "id": "v", "label": "dab validate", "note": { "en": "checks file and database", "roman": "file aur database check" }, "tone": "warn" },
+        { "id": "s", "label": "dab start", "note": "http://localhost:5000", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Once per project: database type and connection string.",
+            "roman": "Har project mein ek baar: database type aur connection string."
+          },
+          "on": ["i"]
+        },
+        {
+          "text": {
+            "en": "Once per table, view or procedure, with the first permission.",
+            "roman": "Har table, view ya procedure ke liye, pehli permission ke saath."
+          },
+          "on": ["a"]
+        },
+        { "text": { "en": "Refine an entity that already exists.", "roman": "Jo entity pehle se hai usay behtar karein." }, "on": ["u"] },
+        {
+          "text": {
+            "en": "Finds mistakes without starting the API. Good in a pipeline.",
+            "roman": "API chalaye baghair ghaltiyan dhoondta hai. Pipeline ke liye acha."
+          },
+          "on": ["v"]
+        },
+        { "text": { "en": "The endpoints are up.", "roman": "Endpoints chal pare." }, "on": ["s"] }
+      ]
+    },
+    {
+      "id": "entity-source",
+      "section": 2,
+      "kind": "decide",
+      "title": { "en": "Table, view or procedure as an entity", "roman": "Entity ke taur par table, view ya procedure" },
+      "summary": {
+        "en": "The source type decides **what you must declare** and which actions exist.",
+        "roman": "Source type tay karta hai ke **kya declare karna hai** aur kaun se actions hain."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Is it a table?", "roman": "Kya yeh table hai?" },
+          "yes": { "en": "Key found automatically", "roman": "Key khud mil jati hai" },
+          "tone": "ok"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Is it a view?", "roman": "Kya yeh view hai?" },
+          "yes": { "en": "Declare primary-key in fields", "roman": "fields mein primary-key likhein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Procedure: action execute, REST default POST", "roman": "Procedure: action execute, REST default POST" },
+      "steps": [
+        {
+          "text": {
+            "en": "All four actions are possible: create, read, update and delete.",
+            "roman": "Chaaron actions mumkin: create, read, update aur delete."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "DAB cannot know which column of a view is unique. Without a key, reading one item fails.",
+            "roman": "DAB nahi jaan sakta ke view ka kaun sa column unique hai. Key ke baghair ek item parhna fail hota hai."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "`*` means only `execute` here. In GraphQL it appears as a mutation unless you set `operation` to query.",
+            "roman": "Yahan `*` ka matlab sirf `execute` hai. GraphQL mein yeh mutation hota hai jab tak `operation` query na ho."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "dab-cache-levels",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "Level 1 and level 2 cache", "roman": "Level 1 aur level 2 cache" },
+      "summary": {
+        "en": "Each instance has its own memory. The **shared Redis cache** lets them profit from each other.",
+        "roman": "Har instance ki apni memory hai. **Shared Redis cache** se sab ek doosre ka faida uthate hain."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "a", "x": 60, "y": 45, "label": { "en": "Instance A", "roman": "Instance A" }, "w": 92, "h": 40, "tone": "primary", "note": "L1" },
+        { "id": "z", "x": 60, "y": 145, "label": { "en": "Instance B", "roman": "Instance B" }, "w": 92, "h": 40, "tone": "primary", "note": "L1" },
+        { "id": "r", "x": 178, "y": 95, "label": "Redis", "w": 78, "h": 40, "tone": "accent", "note": "L2" },
+        { "id": "d", "x": 280, "y": 95, "label": "SQL", "shape": "db", "w": 60, "h": 48 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "a", "to": "r", "arrow": "both" },
+        { "id": "e2", "from": "r", "to": "d", "arrow": "both" },
+        { "id": "e3", "from": "z", "to": "r", "tone": "ok", "arrow": "both" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "First request on A: nothing cached, so the database answers. A and Redis keep the result.",
+            "roman": "A par pehli request: cache khaali, is liye database jawab deta hai. A aur Redis nateeja rakhte hain."
+          },
+          "on": ["a", "e1", "r", "e2", "d"]
+        },
+        {
+          "text": {
+            "en": "The next request on A comes from its own memory, for `ttl-seconds`.",
+            "roman": "A par agli request uski apni memory se, `ttl-seconds` tak."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "The same request on B: not in its memory, but Redis has it. The database is spared.",
+            "roman": "Wahi request B par: uski memory mein nahi, lekin Redis mein hai. Database bach gaya."
+          },
+          "on": ["z", "e3", "r"]
+        },
+        {
+          "text": {
+            "en": "Global `runtime.cache.enabled` must be true as well, or entity settings are ignored.",
+            "roman": "Global `runtime.cache.enabled` bhi true hona chahiye, warna entity settings nahi chaltin."
+          },
+          "on": ["a", "z", "r"]
+        }
+      ]
+    },
+    {
+      "id": "dab-paging",
+      "section": 3,
+      "kind": "lanes",
+      "title": { "en": "Paging with nextLink", "roman": "nextLink ke saath paging" },
+      "summary": {
+        "en": "Do not count pages. **Follow the link** until there is none.",
+        "roman": "Pages na ginein. **Link ke peeche chalein** jab tak woh khatam na ho."
+      },
+      "actors": [{ "id": "c", "label": { "en": "Client", "roman": "Client" } }, { "id": "d", "label": "DAB", "tone": "accent" }],
+      "events": [
+        { "id": "e1", "from": "c", "to": "d", "label": "GET /api/Book" },
+        {
+          "id": "e2",
+          "from": "d",
+          "to": "c",
+          "label": { "en": "100 items + nextLink ($after=…)", "roman": "100 items + nextLink ($after=…)" },
+          "tone": "ok",
+          "reply": true
+        },
+        { "id": "e3", "from": "c", "to": "d", "label": "GET nextLink" },
+        {
+          "id": "e4",
+          "from": "d",
+          "to": "c",
+          "label": { "en": "100 items + nextLink", "roman": "100 items + nextLink" },
+          "tone": "ok",
+          "reply": true
+        },
+        { "id": "e5", "from": "c", "to": "d", "label": "GET nextLink" },
+        {
+          "id": "e6",
+          "from": "d",
+          "to": "c",
+          "label": { "en": "37 items, no nextLink: done", "roman": "37 items, nextLink nahi: khatam" },
+          "tone": "warn",
+          "reply": true
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Without `$first` you get 100 items and a link with a token.",
+            "roman": "`$first` ke baghair 100 items aur token wala link milta hai."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "Call the link exactly as it came. The token knows where to continue.",
+            "roman": "Link ko waise hi call karein jaise aaya. Token jaanta hai ke kahan se aage."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "No nextLink means the last page. In GraphQL the same job is done by `hasNextPage` and `endCursor`.",
+            "roman": "nextLink na ho to aakhri page. GraphQL mein yahi kaam `hasNextPage` aur `endCursor` karte hain."
+          },
+          "on": ["e5", "e6"]
+        }
+      ]
+    }
+  ]
+}

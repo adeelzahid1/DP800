@@ -29,6 +29,14 @@ Developer Associate).
   guesses (correct but marked *Guessing*) and questions you wrote a note on,
   grouped by subtopic, with filters and a "Practice these" session. Notes are
   added from the ✎ button on any question (or `T`) and survive a progress reset.
+- **Diagrams:** every lesson has animated diagrams (201 in total) in
+  `public/content/diagrams/<subtopic>.json`, in English and Roman Urdu. A diagram
+  plays once when it scrolls into view and can be stepped through by hand; with
+  *reduced motion* it shows the whole picture at once. Six kinds are drawn by
+  `src/app/shared/diagram/`: `flow`, `lanes`, `table`, `decide`, `nest` and
+  `graph`. Questions point to one with `"diagram": "subtopic/diagram-id"`, which
+  adds a *See the diagram* button to the explanation; the validator requires at
+  least one question per diagram.
 - **Flashcards:** every lesson exam tip is a card (249 in total). The front is
   a recall question from `public/content/flashcards.json` (one prompt per tip,
   in the same order — the validator enforces this), the back is the tip.
@@ -82,6 +90,7 @@ public/content/
   i18n/en.json         # all UI strings (one file per locale)
   lessons/<id>.json    # one lesson per subtopic
   questions/<id>.json  # one question bank per subtopic (≥ 50 questions)
+  diagrams/<id>.json   # the animated diagrams of a lesson, by section
 ```
 
 The tree mirrors the official DP-800 study guide (skills measured as of
@@ -189,12 +198,12 @@ scaling or question count.
 | Domain | Subtopics | Questions |
 | --- | --- | --- |
 | Foundations (lessons only, not in mock exams) | 3 | 0 |
-| Design and develop database solutions | 13 | 650 |
+| Design and develop database solutions | 13 | 656 |
 | Secure, optimize, and deploy database solutions | 13 | 650 |
 | Implement AI capabilities in database solutions | 9 | 450 |
-| **Total** | **38** | **1,750** |
+| **Total** | **38** | **1,756** |
 
-Question types: 1,323 single choice, 73 multiple choice, 129 yes/no sets,
+Question types: 1,329 single choice, 73 multiple choice, 129 yes/no sets,
 88 dropdown (complete the code), 78 drag-and-drop match, 59 drag-and-drop
 order; 11 case studies grouping 45 questions. Difficulty: 285 easy, 1,174
 medium, 291 hard.

@@ -9,6 +9,7 @@ import {
   SubtopicMeta,
   TopicMeta,
 } from '../models/content.models';
+import { Diagram, DiagramFile } from '../models/diagram.models';
 import { cachedJson, networkFirstJson, prefetch } from '../utils/content-cache';
 import { FlashcardPrompts } from '../utils/flashcards';
 
@@ -35,6 +36,7 @@ export class ContentService {
 
   private readonly lessonCache = new Map<string, Promise<Lesson>>();
   private readonly bankCache = new Map<string, Promise<QuestionBank>>();
+  private readonly diagramCache = new Map<string, Promise<Diagram[]>>();
   private flashcardPrompts: Promise<FlashcardPrompts> | null = null;
 
   /** Flattened subtopic list in tree order. */
@@ -91,6 +93,7 @@ export class ContentService {
         for (const s of t.subtopics) {
           urls.push(`content/${s.lessonFile}`);
           if (s.questionFile) urls.push(`content/${s.questionFile}`);
+          if (s.diagramFile) urls.push(`content/${s.diagramFile}`);
         }
     const start = () => void prefetch(urls, 4);
     const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
@@ -106,6 +109,35 @@ export class ContentService {
       this.lessonCache.set(sub.id, p);
     }
     return p;
+  }
+
+  /** The diagrams of a lesson. */
+  getDiagrams(sub: SubtopicMeta): Promise<Diagram[]> {
+    if (!sub.diagramFile) return Promise.resolve([]);
+    let p = this.diagramCache.get(sub.id);
+    if (!p) {
+      p = this.track(cachedJson<DiagramFile>(`content/${sub.diagramFile}`)).then((f) => f.diagrams);
+      p.catch(() => this.diagramCache.delete(sub.id));
+      this.diagramCache.set(sub.id, p);
+    }
+    return p;
+  }
+
+  /** One diagram by "subtopic/diagram-id", or null when it can't be loaded. */
+  async getDiagram(ref: string): Promise<Diagram | null> {
+    const [subtopicId, id] = ref.split('/');
+    const sub = this.refById().get(subtopicId)?.subtopic;
+    if (!sub?.diagramFile) return null;
+    const find = (list: Diagram[]) => list.find((d) => d.id === id);
+    try {
+      const saved = find(await this.getDiagrams(sub));
+      if (saved) return saved;
+      // The copy saved on this device may be from before this diagram was added.
+      const fresh = await this.track(networkFirstJson<DiagramFile>(`content/${sub.diagramFile}`));
+      return find(fresh.diagrams) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /**

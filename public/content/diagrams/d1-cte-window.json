@@ -1,0 +1,280 @@
+{
+  "subtopic": "d1-cte-window",
+  "diagrams": [
+    {
+      "id": "recursive-cte",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "How a recursive CTE walks a tree", "roman": "Recursive CTE tree par kaise chalta hai" },
+      "summary": {
+        "en": "The anchor runs once. The recursive part runs again on **the rows found last**, until it finds none.",
+        "roman": "Anchor ek baar chalta hai. Recursive hissa **aakhri mili rows** par dobara chalta hai, jab tak kuch na mile."
+      },
+      "tables": [
+        {
+          "id": "e",
+          "title": "Employees",
+          "columns": ["Name", "Manager"],
+          "rows": [["CEO", "NULL"], ["Ali", "CEO"], ["Sara", "CEO"], ["Omar", "Ali"]]
+        },
+        {
+          "id": "r",
+          "title": { "en": "CTE result", "roman": "CTE nateeja" },
+          "columns": ["Name", "Level"],
+          "rows": [["CEO", "0"], ["Ali", "1"], ["Sara", "1"], ["Omar", "2"]]
+        }
+      ],
+      "arrow": "UNION ALL",
+      "steps": [
+        {
+          "text": { "en": "Anchor member: find the row without a manager. Level 0.", "roman": "Anchor member: bina manager wali row. Level 0." },
+          "on": ["e.r1", "r.r1"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": { "en": "Round 1: who reports to the CEO? Two rows are added.", "roman": "Round 1: CEO ko kaun report karta hai? Do rows add hoti hain." },
+          "on": ["e.r2", "e.r3", "r.r2", "r.r3"],
+          "show": ["r.r2", "r.r3"]
+        },
+        {
+          "text": {
+            "en": "Round 2 looks only at the rows from round 1. Omar reports to Ali.",
+            "roman": "Round 2 sirf round 1 ki rows dekhta hai. Omar, Ali ko report karta hai."
+          },
+          "on": ["e.r4", "r.r4"],
+          "show": ["r.r4"]
+        },
+        {
+          "text": {
+            "en": "Round 3 finds nothing, so it stops. More than 100 rounds need `MAXRECURSION`.",
+            "roman": "Round 3 mein kuch nahi milta, to ruk jata hai. 100 se zyada rounds ke liye `MAXRECURSION` chahiye."
+          },
+          "on": ["r:ok"]
+        }
+      ]
+    },
+    {
+      "id": "ranking-functions",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "ROW_NUMBER, RANK and DENSE_RANK on a tie", "roman": "Tie par ROW_NUMBER, RANK aur DENSE_RANK" },
+      "summary": { "en": "They differ only when values are **equal**.", "roman": "Farq sirf tab hai jab values **barabar** hon." },
+      "tables": [
+        {
+          "id": "t",
+          "title": "ORDER BY Score DESC",
+          "columns": ["Score", "ROW_NUMBER", "RANK", "DENSE_RANK"],
+          "rows": [["100", "1", "1", "1"], ["100", "2", "1", "1"], ["90", "3", "3", "2"], ["80", "4", "4", "3"]]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Two players share the score 100.", "roman": "Do players ka score 100 hai." }, "on": ["t.r1", "t.r2"] },
+        {
+          "text": {
+            "en": "ROW_NUMBER never repeats. Which of the two gets 1 is random unless you add a tie-breaker.",
+            "roman": "ROW_NUMBER kabhi nahi dohrata. Dono mein se 1 kisay mile, yeh tie-breaker ke baghair tay nahi."
+          },
+          "on": ["t.c2"]
+        },
+        {
+          "text": {
+            "en": "RANK gives both 1 and then skips: the next value is 3.",
+            "roman": "RANK dono ko 1 deta hai aur phir chhorta hai: agli value 3 hai."
+          },
+          "on": ["t.c3", "t.r3.c3:warn"]
+        },
+        {
+          "text": {
+            "en": "DENSE_RANK gives both 1 and continues with 2. No gap.",
+            "roman": "DENSE_RANK dono ko 1 deta hai aur 2 se aage chalta hai. Koi gap nahi."
+          },
+          "on": ["t.c4", "t.r3.c4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "window-frame",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "A moving frame: running total and moving average", "roman": "Chalta hua frame: running total aur moving average" },
+      "summary": {
+        "en": "The frame decides **which rows** the function sees for each row.",
+        "roman": "Frame tay karta hai ke har row ke liye function **kaun si rows** dekhta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["Day", "Sales", { "en": "Running total", "roman": "Running total" }, { "en": "Avg of last 3", "roman": "Aakhri 3 ka avg" }],
+          "rows": [["1", "10", "10", "10"], ["2", "20", "30", "15"], ["3", "30", "60", "20"], ["4", "40", "100", "30"], ["5", "50", "150", "40"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Running total: `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. On day 1 the frame is one row.",
+            "roman": "Running total: `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. Day 1 par frame ek row hai."
+          },
+          "on": ["t.r1.c2", "t.r1.c3:ok"],
+          "show": ["t.r1.c3"]
+        },
+        {
+          "text": {
+            "en": "The start stays fixed and the end moves down: 10 + 20 + 30 = 60 on day 3.",
+            "roman": "Shuruaat wahi rehti hai aur aakhir neeche jata hai: day 3 par 10 + 20 + 30 = 60."
+          },
+          "on": ["t.r1.c2", "t.r2.c2", "t.r3.c2", "t.r2.c3", "t.r3.c3:ok"],
+          "show": ["t.r2.c3", "t.r3.c3"]
+        },
+        {
+          "text": {
+            "en": "Moving average: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` sees at most three rows.",
+            "roman": "Moving average: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` zyada se zyada teen rows dekhta hai."
+          },
+          "on": ["t.r1.c2", "t.r2.c2", "t.r3.c2", "t.r1.c4", "t.r2.c4", "t.r3.c4:accent"],
+          "show": ["t.r1.c4", "t.r2.c4", "t.r3.c4"]
+        },
+        {
+          "text": {
+            "en": "On day 4 the frame slides: day 1 drops out, day 4 comes in.",
+            "roman": "Day 4 par frame aage khisakta hai: day 1 bahar, day 4 andar."
+          },
+          "on": ["t.r2.c2", "t.r3.c2", "t.r4.c2", "t.r4.c4:accent", "t.r4.c3"],
+          "show": ["t.r4.c4", "t.r4.c3"]
+        },
+        {
+          "text": {
+            "en": "Every row keeps its own line in the result. `GROUP BY` would have collapsed them.",
+            "roman": "Har row nateeje mein apni jagah rehti hai. `GROUP BY` unhein ek kar deta."
+          },
+          "on": ["t.r3.c2", "t.r4.c2", "t.r5.c2", "t.r5.c4:accent", "t.r5.c3"],
+          "show": ["t.r5.c4", "t.r5.c3"]
+        }
+      ]
+    },
+    {
+      "id": "last-value-trap",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Why LAST_VALUE returns the current row", "roman": "LAST_VALUE current row kyun deta hai" },
+      "summary": {
+        "en": "With ORDER BY and no frame, the window **ends at the current row**.",
+        "roman": "ORDER BY ho aur frame na ho to window **current row par khatam** hoti hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "PARTITION BY CustomerId ORDER BY OrderDate",
+          "columns": ["OrderDate", "Total", { "en": "Default frame", "roman": "Default frame" }, { "en": "Full frame", "roman": "Poora frame" }],
+          "rows": [["Jan", "50", "50", "70"], ["Feb", "90", "90", "70"], ["Mar", "70", "70", "70"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "On the January row the default frame holds only January. The \"last\" value is 50.",
+            "roman": "January ki row par default frame mein sirf January hai. \"Last\" value 50 hai."
+          },
+          "on": ["t.r1.c2", "t.r1.c3:err"]
+        },
+        {
+          "text": {
+            "en": "On the February row the last row of the frame is February itself. Never the end of the group.",
+            "roman": "February ki row par frame ki aakhri row khud February hai. Group ka aakhir kabhi nahi."
+          },
+          "on": ["t.r1.c2", "t.r2.c2", "t.r2.c3:err"]
+        },
+        {
+          "text": {
+            "en": "Add `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` and every row sees March: 70.",
+            "roman": "`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` lagayein to har row March dekhti hai: 70."
+          },
+          "on": ["t.r1.c2", "t.r2.c2", "t.r3.c2", "t.c4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "top-n-per-group",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "Top 3 per category", "roman": "Har category ke top 3" },
+      "summary": {
+        "en": "Number the rows **inside each group** first, then filter on the number outside.",
+        "roman": "Pehle **har group ke andar** rows ko number dein, phir bahar us number par filter karein."
+      },
+      "nodes": [
+        { "id": "f", "label": "FROM + WHERE", "note": { "en": "all products", "roman": "sab products" } },
+        { "id": "n", "label": "ROW_NUMBER()", "note": "PARTITION BY Category\nORDER BY Sales DESC", "tone": "accent" },
+        {
+          "id": "c",
+          "label": { "en": "CTE with rn", "roman": "rn wala CTE" },
+          "note": { "en": "1, 2, 3, 4 … per category", "roman": "har category mein 1, 2, 3, 4 …" },
+          "tone": "primary"
+        },
+        { "id": "w", "label": "WHERE rn <= 3", "note": { "en": "in the outer query", "roman": "bahar wali query mein" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "WHERE runs before SELECT. At this point rn does not exist yet.",
+            "roman": "WHERE, SELECT se pehle chalta hai. Is waqt rn maujood nahi."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "Window functions are computed in the SELECT phase. The count restarts for every category.",
+            "roman": "Window functions SELECT phase mein chalte hain. Har category mein ginti dobara shuru hoti hai."
+          },
+          "on": ["n"]
+        },
+        {
+          "text": {
+            "en": "Wrap it in a CTE. Now rn is an ordinary column and the outer WHERE can use it.",
+            "roman": "Isay CTE mein rakhein. Ab rn aam column hai aur bahar wala WHERE usay use kar sakta hai."
+          },
+          "on": ["c", "w"]
+        }
+      ]
+    },
+    {
+      "id": "not-in-null",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "NOT IN and the NULL trap", "roman": "NOT IN aur NULL ka jaal" },
+      "summary": {
+        "en": "One NULL in the list and `NOT IN` returns **no rows at all**. `NOT EXISTS` does not have this problem.",
+        "roman": "List mein ek NULL aur `NOT IN` **koi row nahi** deta. `NOT EXISTS` mein yeh masla nahi."
+      },
+      "tables": [
+        { "id": "o", "title": "Orders", "columns": ["CustomerId"], "rows": [["1"], ["NULL"]] },
+        {
+          "id": "c",
+          "title": { "en": "Customers without orders?", "roman": "Customers bina orders?" },
+          "columns": ["Id", "NOT IN", "NOT EXISTS"],
+          "rows": [["1", "FALSE", "FALSE"], ["2", "UNKNOWN", "TRUE"], ["3", "UNKNOWN", "TRUE"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Customer 1 has an order. Both forms leave this row out.", "roman": "Customer 1 ka order hai. Dono tareeqe yeh row nahi dete." },
+          "on": ["o.r1", "c.r1"]
+        },
+        { "text": { "en": "One guest order has no customer: NULL.", "roman": "Ek guest order ka customer nahi: NULL." }, "on": ["o.r2:warn"] },
+        {
+          "text": {
+            "en": "`2 <> NULL` is UNKNOWN, so NOT IN is never TRUE. Customers 2 and 3 disappear from the result.",
+            "roman": "`2 <> NULL` UNKNOWN hai, is liye NOT IN kabhi TRUE nahi hota. Customers 2 aur 3 nateeje se ghaib."
+          },
+          "on": ["c.r2.c2:err", "c.r3.c2:err"]
+        },
+        {
+          "text": {
+            "en": "NOT EXISTS only asks whether a matching row exists. NULL never matches, so 2 and 3 are found.",
+            "roman": "NOT EXISTS sirf poochta hai ke milti row hai ya nahi. NULL kabhi match nahi karta, is liye 2 aur 3 mil jate hain."
+          },
+          "on": ["c.r2.c3:ok", "c.r3.c3:ok"]
+        }
+      ]
+    }
+  ]
+}

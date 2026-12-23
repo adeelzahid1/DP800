@@ -1,0 +1,286 @@
+{
+  "subtopic": "f-tsql-refresher",
+  "diagrams": [
+    {
+      "id": "logical-order",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "In which order SQL thinks", "roman": "SQL kis tarteeb mein sochta hai" },
+      "summary": {
+        "en": "You write SELECT first, but it runs **nearly last**.",
+        "roman": "SELECT aap pehle likhte hain, lekin chalta **taqreeban aakhir** mein hai."
+      },
+      "nodes": [
+        { "id": "f", "label": "FROM", "note": { "en": "tables and joins", "roman": "tables aur joins" }, "tone": "primary" },
+        { "id": "w", "label": "WHERE", "note": { "en": "filters rows", "roman": "rows filter" }, "tone": "primary" },
+        { "id": "g", "label": "GROUP BY", "note": { "en": "builds groups", "roman": "groups banata hai" }, "tone": "accent" },
+        { "id": "h", "label": "HAVING", "note": { "en": "filters groups", "roman": "groups filter" }, "tone": "accent" },
+        { "id": "s", "label": "SELECT", "note": { "en": "columns, aliases", "roman": "columns, aliases" }, "tone": "warn" },
+        { "id": "o", "label": "ORDER BY", "note": { "en": "sorts", "roman": "sort" }, "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "First the rows are collected and filtered.", "roman": "Pehle rows jama aur filter hoti hain." }, "on": ["f", "w"] },
+        {
+          "text": {
+            "en": "Then come groups. HAVING can test `COUNT(*)`, WHERE cannot: there are no groups yet.",
+            "roman": "Phir groups. HAVING `COUNT(*)` check kar sakta hai, WHERE nahi: tab groups hote hi nahi."
+          },
+          "on": ["g", "h"]
+        },
+        {
+          "text": { "en": "Only now do aliases and window functions exist.", "roman": "Aliases aur window functions sirf ab bante hain." },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "That is why `WHERE rn <= 10` fails: rn is born three steps later.",
+            "roman": "Isi liye `WHERE rn <= 10` fail hota hai: rn teen qadam baad banta hai."
+          },
+          "on": ["w:err", "s"]
+        },
+        {
+          "text": { "en": "ORDER BY comes after SELECT, so the alias works there.", "roman": "ORDER BY SELECT ke baad hai, is liye wahan alias chalta hai." },
+          "on": ["o:ok", "s"]
+        }
+      ]
+    },
+    {
+      "id": "join-types",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "INNER, LEFT and FULL with the same rows", "roman": "INNER, LEFT aur FULL, wahi rows" },
+      "summary": {
+        "en": "The join type decides what happens to rows **without a partner**.",
+        "roman": "Join type tay karta hai ke **bina jore** wali rows ka kya ho."
+      },
+      "tables": [
+        { "id": "c", "title": "Customers", "columns": ["Id", "Name"], "rows": [["1", "Ali"], ["2", "Sara"]] },
+        { "id": "o", "title": "Orders", "columns": ["CustomerId", "Order"], "rows": [["1", "A-10"], ["9", "A-11"]] },
+        {
+          "id": "r",
+          "title": { "en": "Result", "roman": "Nateeja" },
+          "columns": ["Join", "Name", "Order"],
+          "rows": [
+            ["INNER", "Ali", "A-10"],
+            ["LEFT", "Ali", "A-10"],
+            ["LEFT", "Sara", "NULL"],
+            ["FULL", "Ali", "A-10"],
+            ["FULL", "Sara", "NULL"],
+            ["FULL", "NULL", "A-11"]
+          ]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "Ali has an order. Sara has none, and order A-11 belongs to nobody we know.",
+            "roman": "Ali ka order hai. Sara ka nahi, aur order A-11 kisi jaane pehchane ka nahi."
+          },
+          "on": ["c", "o"]
+        },
+        {
+          "text": { "en": "INNER: only the pair that matches.", "roman": "INNER: sirf woh jora jo match karta hai." },
+          "on": ["c.r1", "o.r1", "r.r1:ok"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": { "en": "LEFT: every customer, with NULL where there is no order.", "roman": "LEFT: har customer, jahan order nahi wahan NULL." },
+          "on": ["c.r2", "r.r2:ok", "r.r3:warn"],
+          "show": ["r.r2", "r.r3"]
+        },
+        {
+          "text": { "en": "FULL: the lonely rows of both sides as well.", "roman": "FULL: dono taraf ki akeli rows bhi." },
+          "on": ["o.r2", "r.r4:ok", "r.r5:warn", "r.r6:warn"],
+          "show": ["r.r4", "r.r5", "r.r6"]
+        }
+      ]
+    },
+    {
+      "id": "left-join-filter",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "The filter that kills a LEFT JOIN", "roman": "Woh filter jo LEFT JOIN ko khatam kar deta hai" },
+      "summary": {
+        "en": "A condition on the right table belongs into **ON**. In WHERE it removes the NULL rows.",
+        "roman": "Right table ki condition **ON** mein rakhein. WHERE mein yeh NULL rows hata deti hai."
+      },
+      "tables": [
+        {
+          "id": "j",
+          "title": { "en": "After the LEFT JOIN", "roman": "LEFT JOIN ke baad" },
+          "columns": ["Name", "OrderDate"],
+          "rows": [["Ali", "2026-03-01"], ["Sara", "NULL"]]
+        },
+        {
+          "id": "w",
+          "title": { "en": "WHERE o.OrderDate >= …", "roman": "WHERE o.OrderDate >= …" },
+          "columns": ["Name", "OrderDate"],
+          "rows": [["Ali", "2026-03-01"]]
+        },
+        {
+          "id": "n",
+          "title": { "en": "… ON … AND o.OrderDate >= …", "roman": "… ON … AND o.OrderDate >= …" },
+          "columns": ["Name", "OrderDate"],
+          "rows": [["Ali", "2026-03-01"], ["Sara", "NULL"]]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        {
+          "text": {
+            "en": "Sara has no orders. The join keeps her and fills in NULL.",
+            "roman": "Sara ka koi order nahi. Join usay rakhta hai aur NULL bharta hai."
+          },
+          "on": ["j"]
+        },
+        {
+          "text": {
+            "en": "WHERE compares NULL with a date. That is not true, so Sara disappears: an INNER JOIN in disguise.",
+            "roman": "WHERE NULL ko date se milata hai. Yeh true nahi, is liye Sara ghaib: chhupa hua INNER JOIN."
+          },
+          "on": ["j.r2:err", "w"],
+          "show": ["w"]
+        },
+        {
+          "text": {
+            "en": "In ON the condition only decides which orders match. Sara stays.",
+            "roman": "ON mein condition sirf yeh tay karti hai ke kaun se orders match hon. Sara rehti hai."
+          },
+          "on": ["n", "n.r2:ok"],
+          "show": ["n"]
+        }
+      ]
+    },
+    {
+      "id": "count-and-null",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "What aggregates do with NULL", "roman": "Aggregates NULL ke saath kya karte hain" },
+      "summary": {
+        "en": "`COUNT(*)` counts **rows**. Everything else **skips NULL**.",
+        "roman": "`COUNT(*)` **rows** ginta hai. Baqi sab **NULL ko chhorte** hain."
+      },
+      "tables": [
+        { "id": "p", "title": "Products", "columns": ["Id", "Price"], "rows": [["1", "10"], ["2", "NULL"], ["3", "20"]] },
+        {
+          "id": "r",
+          "columns": [{ "en": "Aggregate", "roman": "Aggregate" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [["COUNT(*)", "3"], ["COUNT(Price)", "2"], ["AVG(Price)", "15"], ["AVG(COALESCE(Price, 0))", "10"]]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Three rows, NULL or not.", "roman": "Teen rows, NULL ho ya na ho." }, "on": ["p", "r.r1:ok"] },
+        {
+          "text": { "en": "With a column name only the filled values count: two.", "roman": "Column ka naam ho to sirf bhari hui values ginti hain: do." },
+          "on": ["p.r2:warn", "r.r2"]
+        },
+        {
+          "text": { "en": "AVG divides by the two values it saw: 30 / 2.", "roman": "AVG un do values par taqseem karta hai jo us ne dekhin: 30 / 2." },
+          "on": ["p.r1", "p.r3", "r.r3"]
+        },
+        {
+          "text": { "en": "If NULL should count as zero, you have to say so.", "roman": "NULL ko zero ginna ho to khud kehna parta hai." },
+          "on": ["r.r4:accent"]
+        }
+      ]
+    },
+    {
+      "id": "delete-or-truncate",
+      "section": 5,
+      "kind": "table",
+      "title": { "en": "DELETE or TRUNCATE?", "roman": "DELETE ya TRUNCATE?" },
+      "summary": {
+        "en": "DELETE works **row by row**. TRUNCATE frees **whole pages** and resets the identity.",
+        "roman": "DELETE **row by row** chalta hai. TRUNCATE **poore pages** azaad karta hai aur identity reset karta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "DELETE", "TRUNCATE TABLE"],
+          "rows": [
+            ["WHERE", "✓", "✗"],
+            [{ "en": "Speed for all rows", "roman": "Sab rows par speed" }, { "en": "slow", "roman": "slow" }, { "en": "fast", "roman": "tez" }],
+            [
+              { "en": "Log", "roman": "Log" },
+              { "en": "every row", "roman": "har row" },
+              { "en": "only the freed pages", "roman": "sirf azaad pages" }
+            ],
+            ["IDENTITY", { "en": "goes on", "roman": "aage chalti hai" }, { "en": "starts again", "roman": "dobara shuru" }],
+            ["ROLLBACK", "✓", "✓"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "If only some rows have to go, there is no choice: DELETE.", "roman": "Sirf kuch rows hatani hon to DELETE ke siwa raasta nahi." },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "TRUNCATE hardly writes to the log, so even millions of rows vanish in a moment.",
+            "roman": "TRUNCATE log mein bohat kam likhta hai, is liye millions rows bhi lamhe mein ghaib."
+          },
+          "on": ["t.r2", "t.r3"]
+        },
+        {
+          "text": { "en": "After TRUNCATE the next Id is the seed again.", "roman": "TRUNCATE ke baad agli Id phir seed hoti hai." },
+          "on": ["t.r4:warn"]
+        },
+        {
+          "text": {
+            "en": "A common myth: inside a transaction both can be rolled back.",
+            "roman": "Aam ghalat fehmi: transaction ke andar dono rollback ho sakte hain."
+          },
+          "on": ["t.r5:ok"]
+        }
+      ]
+    },
+    {
+      "id": "all-or-nothing",
+      "section": 6,
+      "kind": "lanes",
+      "title": { "en": "A transfer: all or nothing", "roman": "Transfer: sab ya kuch nahi" },
+      "summary": {
+        "en": "Without a transaction money disappears. With one, **ROLLBACK restores both accounts**.",
+        "roman": "Transaction ke baghair paisa ghaib ho jata hai. Us ke saath **ROLLBACK dono accounts wapas** laata hai."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "Account A", "roman": "Account A" } },
+        { "id": "t", "label": { "en": "Transaction", "roman": "Transaction" }, "tone": "accent" },
+        { "id": "z", "label": { "en": "Account B", "roman": "Account B" } }
+      ],
+      "events": [
+        { "id": "e1", "at": "t", "label": "BEGIN TRAN", "tone": "accent" },
+        { "id": "e2", "from": "t", "to": "a", "label": "100 → 60" },
+        { "id": "e3", "from": "t", "to": "z", "label": { "en": "+ 40: error", "roman": "+ 40: error" }, "tone": "err" },
+        { "id": "e4", "at": "t", "label": "ROLLBACK", "tone": "warn" },
+        { "id": "e5", "from": "t", "to": "a", "label": { "en": "60 → 100", "roman": "60 → 100" }, "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "40 are taken from account A.", "roman": "Account A se 40 nikle." }, "on": ["e1", "e2"] },
+        {
+          "text": {
+            "en": "Adding them to account B fails. If each statement had committed by itself, 40 would be lost.",
+            "roman": "Account B mein jama karna fail. Har statement khud commit hota to 40 zaya ho jate."
+          },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "ROLLBACK undoes everything since BEGIN TRAN. A has 100 again.",
+            "roman": "ROLLBACK, BEGIN TRAN ke baad ka sab wapas karta hai. A ke paas phir 100."
+          },
+          "on": ["e4", "e5"]
+        },
+        {
+          "text": {
+            "en": "If both work, COMMIT makes both permanent at the same moment. That is the A in ACID: atomic.",
+            "roman": "Dono chalein to COMMIT dono ko ek saath pakka karta hai. ACID ka A yahi hai: atomic."
+          },
+          "on": ["e1:ok"]
+        }
+      ]
+    }
+  ]
+}

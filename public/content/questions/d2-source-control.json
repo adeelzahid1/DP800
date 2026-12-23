@@ -7,13 +7,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which folders of a SQL project should normally be excluded from Git?" },
       "options": [
-        { "id": "a", "text": { "en": "bin/ and obj/ (build output, including the .dacpac)" } },
-        { "id": "b", "text": { "en": "The folder containing table .sql files" } },
-        { "id": "c", "text": { "en": "The post-deployment scripts folder" } },
-        { "id": "d", "text": { "en": "The .sqlproj file" } }
+        { "id": "a", "text": { "en": "The folders bin and obj" } },
+        { "id": "b", "text": { "en": "The folders Tables and Views" } },
+        { "id": "c", "text": { "en": "The folders Scripts and Data" } },
+        { "id": "d", "text": { "en": "The folders Security and Roles" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Build outputs are reproducible and belong in CI artifacts. Source .sql files, deployment scripts and the project file must be committed." },
+      "explanation": { "en": "They have the output of the build, also the .dacpac, and the pipeline makes it again. Tables and views ([[b]]), scripts ([[c]]) and security objects ([[d]]) are source code and belong in Git, as does the project file." },
       "example": { "en": ".gitignore: bin/ obj/" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
     },
@@ -23,15 +23,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A GitHub Actions workflow must deploy to Azure SQL without storing any Azure client secret in GitHub. What should you use?" },
       "options": [
-        { "id": "a", "text": { "en": "OpenID Connect federated credentials with azure/login (client-id, tenant-id, subscription-id) and permissions: id-token: write" } },
-        { "id": "b", "text": { "en": "A service principal secret in a repository secret" } },
-        { "id": "c", "text": { "en": "The SQL admin password in the workflow YAML" } },
-        { "id": "d", "text": { "en": "A personal access token in the code" } }
+        { "id": "a", "text": { "en": "OpenID Connect with a federated credential" } },
+        { "id": "b", "text": { "en": "A service principal with a client secret" } },
+        { "id": "c", "text": { "en": "A publish profile in a repository secret" } },
+        { "id": "d", "text": { "en": "A personal access token of an administrator" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OIDC lets GitHub obtain short-lived Azure tokens through a federated trust — no stored secret. Repository secrets ([[b]]) still store a secret; [[c,d]] are leaks." },
+      "explanation": { "en": "GitHub gets a token from Azure that is valid for a short time; the workflow uses azure/login and the permission id-token: write. A client secret ([[b]]) and a profile in a secret ([[c]]) are stored in GitHub, and a personal access token ([[d]]) is for GitHub, not for Azure." },
       "example": { "en": "Configure a federated credential on an Entra app/managed identity for repo:org/repo:environment:production." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"],
+      "diagram": "d2-source-control/oidc-login"
     },
     {
       "id": "d2-git-0003",
@@ -39,15 +40,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A developer accidentally committed a connection string with a password and pushed. They removed it in the next commit. What must happen?" },
       "options": [
-        { "id": "a", "text": { "en": "Rotate (change) the password immediately — it remains in Git history" } },
-        { "id": "b", "text": { "en": "Nothing; the later commit deleted it" } },
-        { "id": "c", "text": { "en": "Make the repository private" } },
-        { "id": "d", "text": { "en": "Rename the file" } }
+        { "id": "a", "text": { "en": "Change the password, because Git keeps it" } },
+        { "id": "b", "text": { "en": "Nothing, because the new commit removed it" } },
+        { "id": "c", "text": { "en": "Make the repository private, and keep the password" } },
+        { "id": "d", "text": { "en": "Delete the branch, because it has the old commit" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Git history (and forks/clones) still contains the secret. Treat it as compromised: rotate it, then optionally rewrite history. Visibility changes don't revoke copies." },
+      "explanation": { "en": "The earlier commit is still in the history and in each clone. The new commit ([[b]]) changes only the latest version, a private repository ([[c]]) doesn't remove copies, and the commit can also be in other branches and clones ([[d]])." },
       "example": { "en": "Enable push protection to block such commits in future." },
-      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"]
+      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"],
+      "diagram": "d2-source-control/leaked-secret"
     },
     {
       "id": "d2-git-0004",
@@ -55,15 +57,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two branches merge without textual conflicts, but the merged project no longer builds because a view references a column renamed in the other branch. What does this illustrate?" },
       "options": [
-        { "id": "a", "text": { "en": "A semantic conflict — always rebuild and run CI after merging" } },
-        { "id": "b", "text": { "en": "A Git bug" } },
-        { "id": "c", "text": { "en": "That SQL projects can't be merged" } },
-        { "id": "d", "text": { "en": "A permission error" } }
+        { "id": "a", "text": { "en": "A conflict in meaning, which a build finds" } },
+        { "id": "b", "text": { "en": "A conflict in text, which Git should report" } },
+        { "id": "c", "text": { "en": "A limit of SQL projects, which cannot be merged" } },
+        { "id": "d", "text": { "en": "A missing permission, which the author needs" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Git merges text, not meaning. The project build's reference validation catches these semantic conflicts — one reason to require CI status checks before merging." },
+      "explanation": { "en": "Git compares lines and doesn't know what a column is, so build again after each merge. The lines didn't overlap, so there was nothing to report ([[b]]), SQL projects can be merged ([[c]]), and permissions ([[d]]) don't break a build." },
       "example": { "en": "Branch protection: require the 'build-sqlproj' check to pass on the merge result." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"],
+      "diagram": "d2-source-control/semantic-conflict"
     },
     {
       "id": "d2-git-0005",
@@ -111,7 +114,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Branch, change, validate in PR, merge and deploy — the standard trunk-based flow." },
       "example": { "en": "Keep branches short to limit drift and conflicts." },
-      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"]
+      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"],
+      "diagram": "d2-source-control/github-flow"
     },
     {
       "id": "d2-git-0008",
@@ -119,13 +123,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why include the generated deployment script (SqlPackage Script output) in PR checks?" },
       "options": [
-        { "id": "a", "text": { "en": "Reviewers see the actual ALTER statements (e.g. table rebuilds or drops) that the declarative change will produce" } },
-        { "id": "b", "text": { "en": "It replaces the .sql files" } },
-        { "id": "c", "text": { "en": "It encrypts the PR" } },
-        { "id": "d", "text": { "en": "GitHub requires it" } }
+        { "id": "a", "text": { "en": "Reviewers see the statements that will run" } },
+        { "id": "b", "text": { "en": "Reviewers can deploy from the pull request" } },
+        { "id": "c", "text": { "en": "Reviewers no longer need the .sql files" } },
+        { "id": "d", "text": { "en": "Reviewers see the settings of the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A small diff in a CREATE TABLE file might generate an expensive table rebuild. Showing the computed script makes impact visible during review." },
+      "explanation": { "en": "A small change in a CREATE TABLE can mean that the whole table is built again. The deployment is still done by the pipeline ([[b]]), the .sql files are the source ([[c]]), and the script doesn't show server settings ([[d]])." },
       "example": { "en": "Upload deploy.sql as a workflow artifact or post a summary comment." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-script"]
     },
@@ -137,13 +141,14 @@
       "options": [
         { "id": "a", "text": { "en": "Secret scanning" } },
         { "id": "b", "text": { "en": "Push protection" } },
-        { "id": "c", "text": { "en": "GitHub Pages" } },
-        { "id": "d", "text": { "en": "Discussions" } }
+        { "id": "c", "text": { "en": "Dependabot alerts" } },
+        { "id": "d", "text": { "en": "Code owners" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Secret scanning detects known secret patterns; push protection blocks pushes containing them. Pages and Discussions are unrelated." },
+      "explanation": { "en": "Scanning finds secrets in the repository, and push protection stops a push that contains one. Dependabot ([[c]]) reports packages with known weaknesses, and code owners ([[d]]) are asked for a review." },
       "example": { "en": "Push protection rejects a push containing an Azure storage key." },
-      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"]
+      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"],
+      "diagram": "d2-source-control/leaked-secret"
     },
     {
       "id": "d2-git-0010",
@@ -151,13 +156,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about SQL database in Microsoft Fabric source control is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "It integrates with Git (GitHub or Azure DevOps) and represents the database as an SDK-style SQL project" } },
-        { "id": "b", "text": { "en": "It only exports .bak files" } },
-        { "id": "c", "text": { "en": "It requires SSDT on Windows" } },
-        { "id": "d", "text": { "en": "It doesn't support source control" } }
+        { "id": "a", "text": { "en": "It saves the database as a SQL project in Git" } },
+        { "id": "b", "text": { "en": "It saves the database as a .bak file in Git" } },
+        { "id": "c", "text": { "en": "It saves the database as a .bacpac file in Git" } },
+        { "id": "d", "text": { "en": "It saves reports in Git, but not databases" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fabric's Git integration syncs workspace items, with SQL databases stored as SQL projects that standard tooling can build and deploy." },
+      "explanation": { "en": "It works with GitHub and Azure DevOps, and the usual tools can build the project. A backup ([[b]]) and a bacpac ([[c]]) can't be compared line by line, and SQL databases are supported as well as reports ([[d]])." },
       "example": { "en": "Commit from the workspace Source control pane." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/database/sql/source-control"]
     },
@@ -167,15 +172,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two developers modified the same stored procedure on different branches and Git reports a conflict. What's the right resolution process?" },
       "options": [
-        { "id": "a", "text": { "en": "Merge both intended changes in the .sql file, rebuild the project and run tests before completing the merge" } },
-        { "id": "b", "text": { "en": "Pick one version at random" } },
-        { "id": "c", "text": { "en": "Delete the procedure" } },
-        { "id": "d", "text": { "en": "Resolve it directly in production" } }
+        { "id": "a", "text": { "en": "Combine both changes, then build and test" } },
+        { "id": "b", "text": { "en": "Keep the newer change, then build and test" } },
+        { "id": "c", "text": { "en": "Combine both changes directly in production" } },
+        { "id": "d", "text": { "en": "Delete the procedure, and create it later" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Resolve like code: combine the logic, validate with build and tests. Random picks lose work; production edits create drift." },
+      "explanation": { "en": "Both changes were made for a reason. With only the newer one ([[b]]) the other work is lost, changes in production ([[c]]) aren't in Git, and without the procedure ([[d]]) the application fails." },
       "example": { "en": "Use VS Code's merge editor, then dotnet build." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"],
+      "diagram": "d2-source-control/semantic-conflict"
     },
     {
       "id": "d2-git-0012",
@@ -204,7 +210,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "OIDC requires the id-token: write permission so the job can request a token; no client secret is stored. tenant-id is still required, and runs-on is a job setting." },
       "example": { "en": "The federated credential's subject must match the repo/branch/environment." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"],
+      "diagram": "d2-source-control/oidc-login"
     },
     {
       "id": "d2-git-0013",
@@ -212,15 +219,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A team keeps a 'database' branch alive for months while app development continues on main. What problem is most likely?" },
       "options": [
-        { "id": "a", "text": { "en": "Branch drift and large, risky merges with many conflicts" } },
-        { "id": "b", "text": { "en": "Faster releases" } },
-        { "id": "c", "text": { "en": "Automatic synchronization" } },
-        { "id": "d", "text": { "en": "Smaller dacpacs" } }
+        { "id": "a", "text": { "en": "Large merges with many conflicts" } },
+        { "id": "b", "text": { "en": "Small merges that nobody reviews" } },
+        { "id": "c", "text": { "en": "Lost commits on the main branch" } },
+        { "id": "d", "text": { "en": "Slow queries in the test database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Long-lived branches diverge; integrating late surfaces conflicts and semantic breaks. Prefer short-lived branches and feature flags/expand-contract patterns." },
+      "explanation": { "en": "The two branches move apart each day, so merge small changes often. The merge will be large and not small ([[b]]), Git keeps the commits of main ([[c]]), and a branch has no influence on queries ([[d]])." },
       "example": { "en": "Merge to main at least daily." },
-      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"]
+      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"],
+      "diagram": "d2-source-control/github-flow"
     },
     {
       "id": "d2-git-0014",
@@ -250,13 +258,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is the main reason to keep one object per .sql file in a SQL project?" },
       "options": [
-        { "id": "a", "text": { "en": "Clean, focused diffs and fewer merge conflicts" } },
-        { "id": "b", "text": { "en": "SQL Server requires it" } },
-        { "id": "c", "text": { "en": "It encrypts objects" } },
-        { "id": "d", "text": { "en": "It speeds up queries" } }
+        { "id": "a", "text": { "en": "Changes are easy to review and merge" } },
+        { "id": "b", "text": { "en": "SQL Server needs one file per object" } },
+        { "id": "c", "text": { "en": "The build is limited to small files" } },
+        { "id": "d", "text": { "en": "The objects are faster in queries" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Per-object files make reviews and history clear and reduce overlap between developers. It's a convention, not an engine requirement, and doesn't affect runtime." },
+      "explanation": { "en": "Each file has its own history, and two developers seldom change the same one. SQL Server doesn't see the files ([[b]]), the build accepts large files ([[c]]), and files don't change the speed of queries ([[d]])." },
       "example": { "en": "Tables/Sales.Orders.sql, Procedures/Sales.GetOrders.sql" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
     },
@@ -281,13 +289,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "When should app code and the SQL project live in the same repository?" },
       "options": [
-        { "id": "a", "text": { "en": "When they're released together, so one PR can change schema and code atomically" } },
-        { "id": "b", "text": { "en": "Never" } },
-        { "id": "c", "text": { "en": "Only for Fabric" } },
-        { "id": "d", "text": { "en": "Only when the database has fewer than 10 tables" } }
+        { "id": "a", "text": { "en": "When both are released together" } },
+        { "id": "b", "text": { "en": "When other teams use the database too" } },
+        { "id": "c", "text": { "en": "When the database is larger than the app" } },
+        { "id": "d", "text": { "en": "When the app has its own release dates" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A shared repo keeps coordinated changes in one review. Separate repos fit shared databases with independent consumers, using versioned dacpac packages." },
+      "explanation": { "en": "Then one pull request can change the schema and the code. When other teams use the database ([[b]]) or the dates are different ([[d]]), a repository of its own is better, and the size ([[c]]) isn't a reason." },
       "example": { "en": "Monorepo: /src/Api and /src/Database/Sales.sqlproj." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
     },
@@ -297,15 +305,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Branch A renames column Orders.Amt to Total (with refactorlog). Branch B adds a procedure using Orders.Amt. Both merge cleanly in sequence. What will catch the problem first?" },
       "options": [
-        { "id": "a", "text": { "en": "The project build after the second merge (unresolved reference to Amt)" } },
-        { "id": "b", "text": { "en": "Git's merge algorithm" } },
-        { "id": "c", "text": { "en": "Nothing until production" } },
-        { "id": "d", "text": { "en": "Query Store" } }
+        { "id": "a", "text": { "en": "The build, because Amt no longer exists" } },
+        { "id": "b", "text": { "en": "Git, because both branches use the column" } },
+        { "id": "c", "text": { "en": "The deployment, because the script stops" } },
+        { "id": "d", "text": { "en": "The first user who runs the procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Reference validation fails because Amt no longer exists in the model. That's why CI must build the integrated result (e.g. require up-to-date branches before merging)." },
+      "explanation": { "en": "The build checks all references. Git found no lines that overlap ([[b]]), and because the build fails, there's no deployment ([[c]]) and no user who could run it ([[d]]). So require a build of the merged result." },
       "example": { "en": "Branch protection: 'Require branches to be up to date before merging'." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-source-control/semantic-conflict"
     },
     {
       "id": "d2-git-0019",
@@ -313,13 +322,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which workflow trigger runs CI validation for changes proposed to main?" },
       "options": [
-        { "id": "a", "text": { "en": "on: pull_request (branches: [main])" } },
-        { "id": "b", "text": { "en": "on: schedule only" } },
-        { "id": "c", "text": { "en": "on: release" } },
-        { "id": "d", "text": { "en": "on: issues" } }
+        { "id": "a", "text": { "en": "on: pull_request with branches: [main]" } },
+        { "id": "b", "text": { "en": "on: push with branches: [main]" } },
+        { "id": "c", "text": { "en": "on: release with types: [published]" } },
+        { "id": "d", "text": { "en": "on: schedule with a cron expression" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "pull_request events validate proposed changes before merge. Schedules run periodically, release triggers on releases, issues on issue activity." },
+      "explanation": { "en": "It runs before the merge. A push to main ([[b]]) and a release ([[c]]) happen when the change is already accepted, and a schedule ([[d]]) runs at fixed times." },
       "example": { "en": "on: { pull_request: { branches: [main], paths: ['src/Database/**'] } }" },
       "sources": ["https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows"]
     },
@@ -329,13 +338,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How can a workflow run only when database files change?" },
       "options": [
-        { "id": "a", "text": { "en": "Use a paths filter on the trigger (e.g. paths: ['src/Database/**'])" } },
-        { "id": "b", "text": { "en": "Rename the repository" } },
-        { "id": "c", "text": { "en": "Use a cron schedule" } },
-        { "id": "d", "text": { "en": "It's not possible" } }
+        { "id": "a", "text": { "en": "With a paths filter on the trigger" } },
+        { "id": "b", "text": { "en": "With a branches filter on the trigger" } },
+        { "id": "c", "text": { "en": "With a schedule that looks for changes" } },
+        { "id": "d", "text": { "en": "With a label that the author has to set" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Path filters limit triggers to relevant changes, saving CI minutes and noise." },
+      "explanation": { "en": "For example paths: ['src/Database/**']. A branches filter ([[b]]) doesn't look at files, a schedule ([[c]]) runs at fixed times, and a label ([[d]]) can be forgotten." },
       "example": { "en": "on: { push: { branches: [main], paths: ['src/Database/**'] } }" },
       "sources": ["https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"]
     },
@@ -345,13 +354,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two practices reduce merge conflicts in a SQL project team? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Use SDK-style projects (globbing, no per-file project entries)" } },
-        { "id": "b", "text": { "en": "Integrate small changes frequently via short-lived branches" } },
-        { "id": "c", "text": { "en": "Put the whole schema in one giant .sql file" } },
-        { "id": "d", "text": { "en": "Edit production directly" } }
+        { "id": "a", "text": { "en": "Use SDK-style projects" } },
+        { "id": "b", "text": { "en": "Merge small changes often" } },
+        { "id": "c", "text": { "en": "Keep the schema in one file" } },
+        { "id": "d", "text": { "en": "Change objects in production" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Globbing and frequent integration minimize overlapping edits. One giant file maximizes conflicts; production edits create drift." },
+      "explanation": { "en": "The project file then has no list of files, and changes overlap less. With one file for everything ([[c]]) all developers change the same lines, and changes in production ([[d]]) aren't in Git at all." },
       "example": { "en": "Trunk-based development suits database projects well." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -390,13 +399,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where should non-secret configuration values (e.g. Azure tenant ID, client ID for OIDC) be stored in GitHub?" },
       "options": [
-        { "id": "a", "text": { "en": "GitHub Actions variables (vars context)" } },
-        { "id": "b", "text": { "en": "Hard-coded in every workflow" } },
-        { "id": "c", "text": { "en": "In a public gist" } },
-        { "id": "d", "text": { "en": "In commit messages" } }
+        { "id": "a", "text": { "en": "In GitHub Actions variables" } },
+        { "id": "b", "text": { "en": "In the text of each workflow" } },
+        { "id": "c", "text": { "en": "In the README of the repository" } },
+        { "id": "d", "text": { "en": "In the CODEOWNERS file" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Variables hold non-sensitive configuration and can be scoped like secrets. IDs for OIDC aren't secrets but centralizing them avoids duplication." },
+      "explanation": { "en": "The values aren't secret, and they are in one place. In each workflow ([[b]]) you have to change them many times, a README ([[c]]) isn't read by a workflow, and CODEOWNERS ([[d]]) has the reviewers." },
       "example": { "en": "${{ vars.AZURE_CLIENT_ID }}" },
       "sources": ["https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables"]
     },
@@ -413,7 +422,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Per-object files localize conflicts, but semantic breakages slip through clean merges, so building the merged result is essential." },
       "example": { "en": "GitHub merge queues build the combined result before merging." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/tutorials/store-database-schema-git"],
+      "diagram": "d2-source-control/semantic-conflict"
     },
     {
       "id": "d2-git-0025",
@@ -421,13 +431,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which approach keeps secrets out of a publish profile that needs a target connection?" },
       "options": [
-        { "id": "a", "text": { "en": "Pass the connection (or use Entra/OIDC auth) from the pipeline at deploy time instead of storing it in the profile" } },
-        { "id": "b", "text": { "en": "Base64-encode the password in the profile" } },
-        { "id": "c", "text": { "en": "Store it in a comment" } },
-        { "id": "d", "text": { "en": "Put it in the README" } }
+        { "id": "a", "text": { "en": "The pipeline passes the connection when it deploys" } },
+        { "id": "b", "text": { "en": "The profile has the password in Base64" } },
+        { "id": "c", "text": { "en": "The profile has the password in a comment" } },
+        { "id": "d", "text": { "en": "The repository is private, so the password can stay" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Encoding isn't encryption, and comments/READMEs are plain text. Inject at runtime or avoid secrets entirely with identity-based auth." },
+      "explanation": { "en": "Even better is a sign-in with Entra ID, without a password. Base64 ([[b]]) can be decoded by everyone, a comment ([[c]]) is normal text, and many people and tools can read a private repository ([[d]])." },
       "example": { "en": "sqlpackage /Action:Publish /Profile:prod.publish.xml /TargetConnectionString:\"$CONN\"" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/publish-profiles"]
     },
@@ -445,7 +455,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Contain first, investigate, remediate the root cause, then prevent. History rewriting can follow but doesn't replace rotation." },
       "example": { "en": "Treat any exposed secret as compromised." },
-      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"]
+      "sources": ["https://docs.github.com/en/code-security/concepts/secret-security/push-protection"],
+      "diagram": "d2-source-control/leaked-secret"
     },
     {
       "id": "d2-git-0027",
@@ -453,13 +464,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why do teams prefer expand/contract (backward-compatible) schema changes in a branch-per-feature workflow?" },
       "options": [
-        { "id": "a", "text": { "en": "Schema and app can deploy independently without breaking the running version" } },
-        { "id": "b", "text": { "en": "It removes the need for code review" } },
-        { "id": "c", "text": { "en": "It makes dacpacs smaller" } },
-        { "id": "d", "text": { "en": "It disables triggers" } }
+        { "id": "a", "text": { "en": "Old and new versions of the app both work" } },
+        { "id": "b", "text": { "en": "Old columns can be dropped in the same step" } },
+        { "id": "c", "text": { "en": "Old pull requests need no review any more" } },
+        { "id": "d", "text": { "en": "Old backups can be restored more quickly" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Additive changes first, removals later, let old and new app versions coexist — essential for zero-downtime deployments." },
+      "explanation": { "en": "First you add something, later you remove the old part, so schema and app can be deployed separately. Dropping at once ([[b]]) breaks the old version, and it changes neither reviews ([[c]]) nor backups ([[d]])." },
       "example": { "en": "Add NewColumn → app writes both → backfill → app reads new → drop old." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
     },
@@ -469,13 +480,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "In GitHub, how are changes typically proposed and reviewed before merging into main?" },
       "options": [
-        { "id": "a", "text": { "en": "Pull requests" } },
-        { "id": "b", "text": { "en": "Issues" } },
-        { "id": "c", "text": { "en": "Wikis" } },
-        { "id": "d", "text": { "en": "Releases" } }
+        { "id": "a", "text": { "en": "With a pull request" } },
+        { "id": "b", "text": { "en": "With an issue" } },
+        { "id": "c", "text": { "en": "With a discussion" } },
+        { "id": "d", "text": { "en": "With a release" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Pull requests carry diffs, reviews and status checks. Issues track work; wikis document; releases package versions." },
+      "explanation": { "en": "It shows the changes, the reviews and the results of the checks. An issue ([[b]]) describes a task, a discussion ([[c]]) is for questions, and a release ([[d]]) publishes a finished version." },
       "example": { "en": "PR = review + CI gate before merge." },
       "sources": ["https://docs.github.com/en/pull-requests/reference/pull-requests"]
     },
@@ -485,13 +496,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A database is shared by several applications owned by different teams. How might the schema be versioned for consumers?" },
       "options": [
-        { "id": "a", "text": { "en": "Separate repo for the SQL project, publishing versioned dacpacs (e.g. NuGet packages) that consumers reference" } },
-        { "id": "b", "text": { "en": "Each app keeps its own copy of the schema" } },
-        { "id": "c", "text": { "en": "No versioning" } },
-        { "id": "d", "text": { "en": "Email scripts to teams" } }
+        { "id": "a", "text": { "en": "As versioned packages from one SQL project" } },
+        { "id": "b", "text": { "en": "As a copy of the schema in each application" } },
+        { "id": "c", "text": { "en": "As scripts that are sent to each team" } },
+        { "id": "d", "text": { "en": "As a backup that each team restores" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A dedicated project with versioned packages gives a single source of truth and explicit upgrades for consumers. Copies drift; emails aren't version control." },
+      "explanation": { "en": "Each team chooses when it moves to a new version of the dacpac. Copies ([[b]]) become different over time, sent scripts ([[c]]) aren't version control, and a backup ([[d]]) contains data and can't be compared." },
       "example": { "en": "SDK-style projects support package references to dacpacs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/package-references"]
     },
@@ -501,13 +512,13 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "Which two settings reduce the risk of a malicious pull request from a fork stealing deployment credentials? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Keep production credentials in environment secrets with required reviewers" } },
-        { "id": "b", "text": { "en": "Avoid running untrusted fork code with pull_request_target plus checkout of the PR head" } },
-        { "id": "c", "text": { "en": "Expose secrets to all workflows on all events" } },
-        { "id": "d", "text": { "en": "Store credentials in workflow YAML for transparency" } }
+        { "id": "a", "text": { "en": "Keep credentials in an environment with reviewers" } },
+        { "id": "b", "text": { "en": "Do not run code of a fork in pull_request_target" } },
+        { "id": "c", "text": { "en": "Give each workflow access to all of the secrets" } },
+        { "id": "d", "text": { "en": "Write the credentials into the workflow file" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Environment protection gates secret release behind approval; pull_request_target runs with repository secrets in the base context, so checking out and executing fork code there is dangerous. Broad exposure and YAML credentials are leaks." },
+      "explanation": { "en": "Secrets of an environment are released only after an approval, and pull_request_target runs with the secrets of your repository. Access for each workflow ([[c]]) and credentials in a file ([[d]]) make stealing easier." },
       "example": { "en": "Use pull_request (no secrets) for fork validation builds." },
       "sources": ["https://docs.github.com/en/actions/reference/security/secure-use"]
     },
@@ -539,13 +550,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A DBA hot-fixes an index directly in production. What's the right follow-up in a source-controlled workflow?" },
       "options": [
-        { "id": "a", "text": { "en": "Add the change to the SQL project via a PR so the source of truth matches production (otherwise the next deployment may drop it)" } },
-        { "id": "b", "text": { "en": "Nothing" } },
-        { "id": "c", "text": { "en": "Delete the repository" } },
-        { "id": "d", "text": { "en": "Disable future deployments" } }
+        { "id": "a", "text": { "en": "Add it to the project with a pull request" } },
+        { "id": "b", "text": { "en": "Leave it, because the next deployment keeps it" } },
+        { "id": "c", "text": { "en": "Leave it, because projects have no indexes" } },
+        { "id": "d", "text": { "en": "Remove it, and wait for the next release" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Out-of-band changes cause drift; if DropObjectsNotInSource is on, the next publish removes the hotfix. Back-port it to source." },
+      "explanation": { "en": "Otherwise the project and the database are different, and with DropObjectsNotInSource the index is dropped ([[b]]). Indexes are a part of a project ([[c]]), and without the index ([[d]]) the problem is back." },
       "example": { "en": "Drift detection before deployments catches these." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
     },
@@ -570,13 +581,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which option lets a workflow read secrets from Azure Key Vault without a stored credential?" },
       "options": [
-        { "id": "a", "text": { "en": "Log in with OIDC (azure/login) and read secrets with an identity that has Key Vault access" } },
-        { "id": "b", "text": { "en": "Store the vault's master key in GitHub" } },
-        { "id": "c", "text": { "en": "Make the vault public" } },
-        { "id": "d", "text": { "en": "Email the secrets" } }
+        { "id": "a", "text": { "en": "Sign in with OIDC, then read the secrets" } },
+        { "id": "b", "text": { "en": "Sign in with a client secret, then read the secrets" } },
+        { "id": "c", "text": { "en": "Save a copy of the secrets in GitHub each day" } },
+        { "id": "d", "text": { "en": "Open the vault, so that no sign-in is needed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Federated identity grants the workflow an Azure token; RBAC on the vault controls access. No secrets live in GitHub." },
+      "explanation": { "en": "The identity needs a role on the vault, and nothing is stored in GitHub. A client secret ([[b]]) and copies ([[c]]) are stored credentials again, and an open vault ([[d]]) isn't possible and wouldn't be safe." },
       "example": { "en": "az keyvault secret show --vault-name kv --name ApiKey" },
       "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
     },
@@ -602,13 +613,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why should a CI workflow for a SQL project request only the minimum GITHUB_TOKEN permissions (e.g. contents: read)?" },
       "options": [
-        { "id": "a", "text": { "en": "Least privilege limits damage if a step or dependency is compromised" } },
-        { "id": "b", "text": { "en": "Builds run faster" } },
-        { "id": "c", "text": { "en": "dotnet build requires it" } },
-        { "id": "d", "text": { "en": "It enables OIDC automatically" } }
+        { "id": "a", "text": { "en": "A compromised step can then do less damage" } },
+        { "id": "b", "text": { "en": "A build with fewer permissions runs faster" } },
+        { "id": "c", "text": { "en": "A token with fewer permissions lasts longer" } },
+        { "id": "d", "text": { "en": "A workflow without permissions can use OIDC" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scoped token permissions are a supply-chain safeguard. They don't change speed; OIDC needs id-token: write explicitly." },
+      "explanation": { "en": "This is least privilege: a build only has to read the code. Permissions change neither the speed ([[b]]) nor how long the token is valid ([[c]]), and OIDC needs the permission id-token: write ([[d]])." },
       "example": { "en": "permissions: { contents: read }" },
       "sources": ["https://docs.github.com/en/actions/tutorials/authenticate-with-github_token"]
     },
@@ -647,15 +658,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A federated credential is configured with subject 'repo:contoso/app:environment:production'. A workflow job without 'environment: production' tries azure/login via OIDC. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "Login fails — the token's subject claim doesn't match the federated credential" } },
-        { "id": "b", "text": { "en": "Login succeeds with full access" } },
-        { "id": "c", "text": { "en": "GitHub prompts for a password" } },
-        { "id": "d", "text": { "en": "Azure creates a new credential automatically" } }
+        { "id": "a", "text": { "en": "It fails, because the subject is different" } },
+        { "id": "b", "text": { "en": "It works, because the repository is the same" } },
+        { "id": "c", "text": { "en": "It works, but with read access to Azure" } },
+        { "id": "d", "text": { "en": "It waits until a reviewer approves the job" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OIDC trust is bound to the subject (repo + environment/branch). Jobs outside the trusted context can't obtain tokens — a powerful way to restrict deployments to approved environments." },
+      "explanation": { "en": "Azure compares the whole subject, also the environment. The same repository isn't enough ([[b]]), without a match there's no token at all ([[c]]), and an approval ([[d]]) belongs to jobs that use the environment." },
       "example": { "en": "Add separate federated credentials per environment with distinct Azure roles." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"],
+      "diagram": "d2-source-control/oidc-login"
     },
     {
       "id": "d2-git-0039",
@@ -663,13 +675,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about versioning reference data (lookup rows) with the schema is true?" },
       "options": [
-        { "id": "a", "text": { "en": "Reference data scripts in source control give reviewable history and consistent environments" } },
-        { "id": "b", "text": { "en": "Reference data should only live in production" } },
-        { "id": "c", "text": { "en": "Git can't store SQL data scripts" } },
-        { "id": "d", "text": { "en": "Lookup data never changes" } }
+        { "id": "a", "text": { "en": "Changes are reviewed, and environments match" } },
+        { "id": "b", "text": { "en": "Changes are rare, so a script is not needed" } },
+        { "id": "c", "text": { "en": "Rows are too large for Git, unlike the schema" } },
+        { "id": "d", "text": { "en": "Rows belong in production, so tests do without" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The study guide explicitly asks to manage reference/static data in source control — typically idempotent post-deployment scripts reviewed via PR." },
+      "explanation": { "en": "The rows are usually in a post-deployment script that can run many times. Even rare changes should be the same everywhere ([[b]]), lookup tables are small ([[c]]), and tests need the rows too ([[d]])." },
       "example": { "en": "PR diff: + ('PKR', N'Pakistani Rupee')" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
     },
@@ -679,13 +691,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two are valid ways for a GitHub workflow to authenticate a deployment to Azure SQL with Entra ID? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "OIDC azure/login, then use the workload identity's token for the connection" } },
-        { "id": "b", "text": { "en": "Service principal with a client secret stored as a GitHub secret (less preferred)" } },
-        { "id": "c", "text": { "en": "The sa password in the YAML" } },
-        { "id": "d", "text": { "en": "Anonymous SQL access" } }
+        { "id": "a", "text": { "en": "With OIDC and a token for a short time" } },
+        { "id": "b", "text": { "en": "With a service principal and its secret" } },
+        { "id": "c", "text": { "en": "With the login sa and its password" } },
+        { "id": "d", "text": { "en": "With a SQL login and an IP rule" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Both use Entra identities; OIDC is preferred because no secret is stored. sa passwords and anonymous access are unacceptable." },
+      "explanation": { "en": "Both use an identity in Entra ID, and OIDC is better because no secret is stored. The login sa ([[c]]) and each other SQL login ([[d]]) use a password that SQL Server checks, not Entra ID." },
       "example": { "en": "Grant the deployment identity a database role sufficient for schema changes (e.g. db_ddladmin + needed permissions)." },
       "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
     },
@@ -710,15 +722,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which branching strategy is generally recommended for teams practicing continuous delivery of database changes?" },
       "options": [
-        { "id": "a", "text": { "en": "Trunk-based development / GitHub flow with short-lived branches" } },
-        { "id": "b", "text": { "en": "One branch per developer kept for a year" } },
-        { "id": "c", "text": { "en": "No branches, everyone commits to production" } },
-        { "id": "d", "text": { "en": "A branch per table" } }
+        { "id": "a", "text": { "en": "Short branches that are merged often" } },
+        { "id": "b", "text": { "en": "Long branches, one for each developer" } },
+        { "id": "c", "text": { "en": "Long branches, one for each environment" } },
+        { "id": "d", "text": { "en": "No branches, with changes in production" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Short-lived branches merged frequently into main keep integration continuous and conflicts small." },
+      "explanation": { "en": "This is called GitHub flow or trunk-based development, and conflicts stay small. Long branches ([[b,c]]) move apart, and changes in production ([[d]]) skip each review and test." },
       "example": { "en": "Feature flags let incomplete features merge safely." },
-      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"]
+      "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"],
+      "diagram": "d2-source-control/github-flow"
     },
     {
       "id": "d2-git-0043",
@@ -726,13 +739,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A PR changes a column from NVARCHAR(100) to NVARCHAR(50). What should reviewers check in the generated deployment script?" },
       "options": [
-        { "id": "a", "text": { "en": "Whether existing data exceeds 50 characters — the change may lose data and be blocked or fail" } },
-        { "id": "b", "text": { "en": "Nothing; shrinking is always safe" } },
-        { "id": "c", "text": { "en": "Only formatting" } },
-        { "id": "d", "text": { "en": "The PR title" } }
+        { "id": "a", "text": { "en": "Whether longer values exist in the column" } },
+        { "id": "b", "text": { "en": "Whether the column is the last in the table" } },
+        { "id": "c", "text": { "en": "Whether the new type needs a new platform" } },
+        { "id": "d", "text": { "en": "Whether the column has a default value" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Narrowing types risks truncation; BlockOnPossibleDataLoss stops it by default. Reviewers should verify data and plan migrations." },
+      "explanation": { "en": "Values with more than 50 characters would be cut, and BlockOnPossibleDataLoss stops the deployment. The position ([[b]]) and a default ([[d]]) don't matter for the length, and NVARCHAR(50) works on each platform ([[c]])." },
       "example": { "en": "SELECT COUNT(*) FROM dbo.T WHERE LEN(Col) > 50;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -750,7 +763,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Identity, trust, authorization, then usage. Skipping authorization yields 403s even when login works." },
       "example": { "en": "Separate identities per environment limit blast radius." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect"],
+      "diagram": "d2-source-control/oidc-login"
     },
     {
       "id": "d2-git-0045",
@@ -758,13 +772,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is a 'status check' in a GitHub pull request?" },
       "options": [
-        { "id": "a", "text": { "en": "An automated result (e.g. CI build/test) reported on the PR's commit" } },
-        { "id": "b", "text": { "en": "A manual comment" } },
-        { "id": "c", "text": { "en": "A Git tag" } },
-        { "id": "d", "text": { "en": "A database index" } }
+        { "id": "a", "text": { "en": "An automatic result, such as a build" } },
+        { "id": "b", "text": { "en": "A comment by a reviewer, such as a question" } },
+        { "id": "c", "text": { "en": "A label by the author, such as \"ready\"" } },
+        { "id": "d", "text": { "en": "A rule for the branch, such as two reviews" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Status checks come from CI and can be required by branch protection before merging." },
+      "explanation": { "en": "A branch rule can require that it's green before the merge. Comments ([[b]]) and labels ([[c]]) are written by people, and the rule itself ([[d]]) is branch protection." },
       "example": { "en": "Required check: 'build-database'." },
       "sources": ["https://docs.github.com/en/pull-requests/reference/status-checks"]
     },
@@ -774,13 +788,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which practice best supports traceability between a production schema version and its source?" },
       "options": [
-        { "id": "a", "text": { "en": "Tag/version builds and record the commit SHA in the deployment (e.g. dacpac version or a deployment log table)" } },
-        { "id": "b", "text": { "en": "Deploy from developers' laptops" } },
-        { "id": "c", "text": { "en": "Avoid commit messages" } },
-        { "id": "d", "text": { "en": "Delete old commits" } }
+        { "id": "a", "text": { "en": "Record the commit with each deployment" } },
+        { "id": "b", "text": { "en": "Record the developer with each deployment" } },
+        { "id": "c", "text": { "en": "Deploy from the computer of one person" } },
+        { "id": "d", "text": { "en": "Keep only the latest commit in Git" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Linking deployments to commits enables audits, rollbacks and drift analysis. Laptop deployments lose traceability." },
+      "explanation": { "en": "Then you know which source a version came from, for example with a tag or a table. A name ([[b]]) doesn't tell you the version, a personal computer ([[c]]) can have changes that aren't in Git, and without the history ([[d]]) there's nothing to compare." },
       "example": { "en": "Post-deployment: INSERT INTO dbo.DeploymentLog (CommitSha, DeployedAt) VALUES ('$(CommitSha)', SYSUTCDATETIME());" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
     },
@@ -805,13 +819,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which file format does SQL database in Fabric write to Git for each database object?" },
       "options": [
-        { "id": "a", "text": { "en": ".sql files in an SDK-style SQL project" } },
-        { "id": "b", "text": { "en": "Binary .mdf files" } },
-        { "id": "c", "text": { "en": "Power BI .pbix files" } },
-        { "id": "d", "text": { "en": "CSV data exports" } }
+        { "id": "a", "text": { "en": ".sql files in a SQL project" } },
+        { "id": "b", "text": { "en": ".dacpac files in a folder" } },
+        { "id": "c", "text": { "en": ".json files with the schema" } },
+        { "id": "d", "text": { "en": ".bak files with the data" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Objects are stored as declarative .sql files inside a SQL project, enabling standard diff/review and tooling." },
+      "explanation": { "en": "Each object has a file with its CREATE statement, so you can read and compare it. A dacpac ([[b]]) is the result of a build, the definitions aren't JSON ([[c]]), and a backup ([[d]]) isn't stored in Git." },
       "example": { "en": "dbo/Tables/Orders.sql in the repo." },
       "sources": ["https://learn.microsoft.com/en-us/fabric/database/sql/source-control"]
     },
@@ -821,13 +835,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A dev wants each PR to deploy to an isolated database for integration tests. Which approach fits?" },
       "options": [
-        { "id": "a", "text": { "en": "Spin up an ephemeral database (e.g. SQL Server container or temporary Azure SQL DB), publish the dacpac, run tests, tear down" } },
-        { "id": "b", "text": { "en": "Deploy every PR to production" } },
-        { "id": "c", "text": { "en": "Share one dev database for all PRs" } },
-        { "id": "d", "text": { "en": "Skip testing" } }
+        { "id": "a", "text": { "en": "A temporary database for each pull request" } },
+        { "id": "b", "text": { "en": "A shared database for all pull requests" } },
+        { "id": "c", "text": { "en": "A schema in production for each pull request" } },
+        { "id": "d", "text": { "en": "A unit test instead of an integration test" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ephemeral databases isolate PRs and give reliable tests. A shared dev database causes interference; production deployments of PRs are unsafe." },
+      "explanation": { "en": "For example a container: deploy the dacpac, run the tests, and delete it. In a shared database ([[b]]) the tests disturb each other, production ([[c]]) isn't for tests, and a unit test ([[d]]) doesn't check how objects work together." },
       "example": { "en": "services: mssql: image: mcr.microsoft.com/mssql/server:2025-latest" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
     },

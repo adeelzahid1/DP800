@@ -7,13 +7,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which table type automatically keeps every previous version of a row and lets you query the data as it existed at any point in time?" },
       "options": [
-        { "id": "a", "text": { "en": "System-versioned temporal table" } },
+        { "id": "a", "text": { "en": "Temporal table" } },
         { "id": "b", "text": { "en": "Memory-optimized table" } },
         { "id": "c", "text": { "en": "External table" } },
         { "id": "d", "text": { "en": "Graph node table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Temporal tables pair the current table with a history table and validity periods, enabling FOR SYSTEM_TIME time travel. Memory-optimized tables target throughput, not history. External tables virtualize remote data. Graph tables model relationships — none of the three keeps automatic row history." },
+      "explanation": { "en": "A system-versioned temporal table has a history table and a period, and FOR SYSTEM_TIME reads the past. A memory-optimized table ([[b]]) is about speed, an external table ([[c]]) reads data outside the database, and a node table ([[d]]) describes relationships." },
       "example": { "en": "SELECT * FROM dbo.Price FOR SYSTEM_TIME AS OF '2026-06-01';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"]
     },
@@ -47,7 +47,8 @@
       "answer": ["a"],
       "explanation": { "en": "Append-only ledger tables block UPDATE/DELETE at the engine level and chain row hashes into verifiable digests — tamper-evidence that even sysadmins can't silently defeat. Updatable ledger ([[b]]) permits updates (recorded, but the requirement forbids them). Temporal ([[c]]) keeps history but a privileged user can disable versioning and alter it without cryptographic evidence. Triggers ([[d]]) can simply be disabled." },
       "example": { "en": "CREATE TABLE dbo.Tx (...) WITH (LEDGER = ON (APPEND_ONLY = ON)); EXEC sp_verify_database_ledger @digest;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-append-only-ledger-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-append-only-ledger-tables"],
+      "diagram": "d1-specialized-tables/pick-special-table"
     },
     {
       "id": "d1-spec-0004",
@@ -55,15 +56,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which clause queries a temporal table as it existed at a specific moment?" },
       "options": [
-        { "id": "a", "text": { "en": "FOR SYSTEM_TIME AS OF '2026-03-01T00:00:00'" } },
-        { "id": "b", "text": { "en": "WITH HISTORY AT '2026-03-01'" } },
-        { "id": "c", "text": { "en": "AS OF TIMESTAMP '2026-03-01'" } },
-        { "id": "d", "text": { "en": "FOR VERSION AS OF '2026-03-01'" } }
+        { "id": "a", "text": { "en": "FOR SYSTEM_TIME AS OF '2026-03-01'" } },
+        { "id": "b", "text": { "en": "FOR HISTORY_TIME AS OF '2026-03-01'" } },
+        { "id": "c", "text": { "en": "WITH SYSTEM_TIME = '2026-03-01'" } },
+        { "id": "d", "text": { "en": "AS OF TIMESTAMP '2026-03-01'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL temporal syntax is FOR SYSTEM_TIME followed by a subclause (AS OF, FROM…TO, BETWEEN…AND, CONTAINED IN, ALL). Options ([[b]]) and ([[d]]) are invented; ([[c]]) resembles Oracle/other engines' flashback syntax." },
+      "explanation": { "en": "FOR SYSTEM_TIME is followed by AS OF, FROM … TO, BETWEEN … AND, CONTAINED IN or ALL. HISTORY_TIME ([[b]]) and a WITH option ([[c]]) don't exist, and AS OF TIMESTAMP ([[d]]) is the syntax of Oracle." },
       "example": { "en": "SELECT * FROM dbo.Employee FOR SYSTEM_TIME AS OF '2026-03-01T00:00:00' WHERE Id = 42;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/querying-data-in-a-system-versioned-temporal-table"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/querying-data-in-a-system-versioned-temporal-table"],
+      "diagram": "d1-specialized-tables/temporal-update"
     },
     {
       "id": "d1-spec-0005",
@@ -71,13 +73,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two column/structural elements are required to enable system versioning on a table? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Two datetime2 columns GENERATED ALWAYS AS ROW START / ROW END" } },
-        { "id": "b", "text": { "en": "A PERIOD FOR SYSTEM_TIME definition over those columns" } },
-        { "id": "c", "text": { "en": "A rowversion column" } },
-        { "id": "d", "text": { "en": "A trigger that copies rows to the history table" } }
+        { "id": "a", "text": { "en": "Two datetime2 columns for the start and end of a row" } },
+        { "id": "b", "text": { "en": "A PERIOD FOR SYSTEM_TIME over these two columns" } },
+        { "id": "c", "text": { "en": "A rowversion column that counts the changes" } },
+        { "id": "d", "text": { "en": "An AFTER trigger that copies the old rows" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "System versioning needs the pair of generated period columns plus the PERIOD FOR SYSTEM_TIME declaration (and a primary key). rowversion ([[c]]) is an unrelated optimistic-concurrency type. The engine maintains history itself — no triggers involved ([[d]])." },
+      "explanation": { "en": "The columns are GENERATED ALWAYS AS ROW START and ROW END, and the table also needs a primary key. A rowversion column ([[c]]) is used to detect conflicts, and the engine writes the history itself, without a trigger ([[d]])." },
       "example": { "en": "ValidFrom DATETIME2 GENERATED ALWAYS AS ROW START, ValidTo DATETIME2 GENERATED ALWAYS AS ROW END, PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/creating-a-system-versioned-temporal-table"]
     },
@@ -95,7 +97,8 @@
       "answer": ["a"],
       "explanation": { "en": "Hash indexes bucket rows by key hash — O(1) equality lookups, but useless for ranges and sensitive to BUCKET_COUNT sizing. The memory-optimized nonclustered (Bw-tree) index ([[b]]) handles ranges and needs no bucket count. Columnstore ([[c]]) is for analytics, and filtered B-tree indexes ([[d]]) are a disk-based feature." },
       "example": { "en": "PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 2000000) -- size ~1-2× expected distinct keys" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/indexes-for-memory-optimized-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/indexes-for-memory-optimized-tables"],
+      "diagram": "d1-specialized-tables/hash-buckets"
     },
     {
       "id": "d1-spec-0007",
@@ -103,15 +106,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Your warehouse team lands parquet files in Azure Data Lake daily. Analysts want to JOIN that data with database tables using T-SQL, without importing it. What do you create?" },
       "options": [
-        { "id": "a", "text": { "en": "An external data source, an external file format, and an external table" } },
-        { "id": "b", "text": { "en": "A linked server to the storage account" } },
-        { "id": "c", "text": { "en": "A temporal table over the parquet files" } },
-        { "id": "d", "text": { "en": "A memory-optimized table loaded nightly" } }
+        { "id": "a", "text": { "en": "An external data source, a file format and an external table" } },
+        { "id": "b", "text": { "en": "A linked server, a credential and a synonym for each file" } },
+        { "id": "c", "text": { "en": "A temporal table, a history table and a retention period" } },
+        { "id": "d", "text": { "en": "A staging table, a nightly job and a columnstore index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "That trio is the data-virtualization pattern: queries read the parquet files in place. Linked servers ([[b]]) target other relational servers, not object storage with parquet. Temporal tables ([[c]]) have nothing to do with files. Importing into any local table ([[d]]) violates the 'without importing' requirement." },
+      "explanation": { "en": "With these three objects, queries read the parquet files in place. A linked server ([[b]]) connects to another server and not to files in a lake, a temporal table ([[c]]) keeps old row versions, and a staging table ([[d]]) imports the data." },
       "example": { "en": "CREATE EXTERNAL TABLE dbo.SalesExt (...) WITH (LOCATION='/2026/', DATA_SOURCE=Lake, FILE_FORMAT=ParquetFF);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/polybase/polybase-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/polybase/polybase-guide"],
+      "diagram": "d1-specialized-tables/external-table"
     },
     {
       "id": "d1-spec-0008",
@@ -119,15 +123,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which clauses declare graph tables in T-SQL?" },
       "options": [
-        { "id": "a", "text": { "en": "AS NODE for entity tables and AS EDGE for relationship tables" } },
+        { "id": "a", "text": { "en": "AS NODE and AS EDGE" } },
         { "id": "b", "text": { "en": "AS VERTEX and AS LINK" } },
-        { "id": "c", "text": { "en": "GRAPH = ON in the WITH options" } },
-        { "id": "d", "text": { "en": "CREATE GRAPH TABLE" } }
+        { "id": "c", "text": { "en": "AS ENTITY and AS PATH" } },
+        { "id": "d", "text": { "en": "AS GRAPH and AS MATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CREATE TABLE … AS NODE / AS EDGE is the SQL graph syntax; the engine adds implicit $node_id / $edge_id / $from_id / $to_id columns. VERTEX/LINK ([[b]]), a GRAPH option ([[c]]) and CREATE GRAPH TABLE ([[d]]) don't exist in T-SQL." },
+      "explanation": { "en": "The engine adds columns such as $node_id, $edge_id, $from_id and $to_id. VERTEX and LINK ([[b]]), ENTITY and PATH ([[c]]) and GRAPH ([[d]]) aren't T-SQL keywords for tables, and MATCH is used in queries." },
       "example": { "en": "CREATE TABLE dbo.Person (Id INT PRIMARY KEY, Name NVARCHAR(100)) AS NODE; CREATE TABLE dbo.Knows AS EDGE;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"],
+      "diagram": "d1-specialized-tables/graph-node-edge"
     },
     {
       "id": "d1-spec-0009",
@@ -143,7 +148,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no", "s4": "yes" },
       "explanation": { "en": "Append-only ledger blocks UPDATE/DELETE in the engine itself (no trigger involved — that's the point: nothing an admin can switch off silently). Updatable ledger tables version rows into a history table with a ledger view. Digests written to immutable storage (or Azure Confidential Ledger) let sp_verify_database_ledger prove integrity." },
       "example": { "en": "Msg 37359: 'Updates are not allowed for the append only Ledger table.'" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"],
+      "diagram": "d1-specialized-tables/ledger-chain"
     },
     {
       "id": "d1-spec-0010",
@@ -151,15 +157,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A hash index was created with BUCKET_COUNT = 1000 but the table now holds 50 million distinct keys. What is the performance consequence?" },
       "options": [
-        { "id": "a", "text": { "en": "Each bucket chains ~50,000 rows, so 'point lookups' degrade into long chain scans" } },
-        { "id": "b", "text": { "en": "The index automatically grows its bucket count" } },
-        { "id": "c", "text": { "en": "Inserts fail once buckets are full" } },
-        { "id": "d", "text": { "en": "Nothing — bucket count only affects memory usage" } }
+        { "id": "a", "text": { "en": "Many keys share a bucket, so each lookup reads a long chain" } },
+        { "id": "b", "text": { "en": "The number of buckets grows, so inserts have to wait" } },
+        { "id": "c", "text": { "en": "The buckets become full, so new inserts end with an error" } },
+        { "id": "d", "text": { "en": "The buckets use too much memory, so rows move to the disk" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "BUCKET_COUNT is fixed at creation; with vastly more keys than buckets, rows chain within buckets and every lookup walks a huge chain. It never auto-grows ([[b]]) — you must rebuild with a new count. Buckets don't 'fill up' and block inserts ([[c]]). Performance is exactly what suffers ([[d]] is wrong). Size buckets at 1–2× expected distinct keys." },
+      "explanation": { "en": "50 million keys in 1,000 buckets are about 50,000 rows per chain. The number of buckets is fixed until you change it ([[b]]), a bucket has no maximum size ([[c]]), and too few buckets use less memory, not more ([[d]]). A good value is 1 to 2 times the number of distinct keys." },
       "example": { "en": "ALTER TABLE dbo.T ALTER INDEX IX REBUILD WITH (BUCKET_COUNT = 100000000);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/hash-indexes-for-memory-optimized-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/hash-indexes-for-memory-optimized-tables"],
+      "diagram": "d1-specialized-tables/hash-buckets"
     },
     {
       "id": "d1-spec-0011",
@@ -183,7 +190,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4", "i5": "t5" },
       "explanation": { "en": "Each specialized type maps to its headline scenario: in-memory for extreme OLTP latency, temporal for historical state, ledger for cryptographic tamper-evidence, external for data virtualization, graph for multi-hop relationship traversal." },
       "example": { "en": "This mapping is the core decision table for 'choose the table type' exam questions." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/tables"],
+      "diagram": "d1-specialized-tables/pick-special-table"
     },
     {
       "id": "d1-spec-0012",
@@ -191,15 +199,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens when you UPDATE a row in a system-versioned temporal table?" },
       "options": [
-        { "id": "a", "text": { "en": "The old version is copied to the history table with its validity period closed, and the current table gets the new values" } },
-        { "id": "b", "text": { "en": "The update is rejected unless versioning is first disabled" } },
-        { "id": "c", "text": { "en": "Both tables receive the new values" } },
-        { "id": "d", "text": { "en": "A new row is appended to the current table, keeping the old one beside it" } }
+        { "id": "a", "text": { "en": "The old version goes to the history table, the new one stays" } },
+        { "id": "b", "text": { "en": "The new version goes to the history table, the old one stays" } },
+        { "id": "c", "text": { "en": "Both versions stay in the current table with different dates" } },
+        { "id": "d", "text": { "en": "The update fails until system versioning is turned off" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The engine transparently moves the prior version into the history table, stamping its ROW END, while the current table always holds exactly the live rows. Updates are perfectly legal ([[b]] — that's the append-only ledger behavior). History never receives current values ([[c]]), and the current table never accumulates versions ([[d]])." },
+      "explanation": { "en": "The engine closes the period of the old version and moves it. The current table always has the newest version ([[b]]) and only one per row ([[c]]), and updates work normally ([[d]]); an append-only ledger table is the one that rejects them." },
       "example": { "en": "UPDATE dbo.Price SET ListPrice = 99 WHERE ProductId = 7; -- old price now visible via FOR SYSTEM_TIME ALL" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"],
+      "diagram": "d1-specialized-tables/temporal-update"
     },
     {
       "id": "d1-spec-0013",
@@ -207,13 +216,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about natively compiled stored procedures is true?" },
       "options": [
-        { "id": "a", "text": { "en": "They are compiled to machine code and can access only memory-optimized tables" } },
-        { "id": "b", "text": { "en": "They can freely join disk-based and memory-optimized tables" } },
-        { "id": "c", "text": { "en": "They are interpreted at execution time for flexibility" } },
-        { "id": "d", "text": { "en": "They require the database to be read-only" } }
+        { "id": "a", "text": { "en": "They are compiled to machine code for memory-optimized tables" } },
+        { "id": "b", "text": { "en": "They are compiled to machine code for tables of both kinds" } },
+        { "id": "c", "text": { "en": "They are compiled again each time that they are executed" } },
+        { "id": "d", "text": { "en": "They are interpreted at run time, but kept in memory" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Natively compiled procedures (WITH NATIVE_COMPILATION, SCHEMABINDING, ATOMIC block) compile to a DLL and only touch memory-optimized objects. Cross-container access to disk-based tables requires interpreted T-SQL ([[b]]). They are the opposite of interpreted ([[c]]), and no read-only requirement exists ([[d]])." },
+      "explanation": { "en": "They become a DLL and can't read disk-based tables ([[b]]); for that you need a normal procedure. They are compiled once when they are created, and again after a restart, not at each execution ([[c]]), and they aren't interpreted ([[d]])." },
       "example": { "en": "CREATE PROCEDURE dbo.InsertSession ... WITH NATIVE_COMPILATION, SCHEMABINDING AS BEGIN ATOMIC WITH (TRANSACTION ISOLATION LEVEL = SNAPSHOT, LANGUAGE = N'English') ... END" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/natively-compiled-stored-procedures"]
     },
@@ -260,7 +269,8 @@
       "answer": ["a"],
       "explanation": { "en": "An edge connects two nodes via $from_id and $to_id, which you fill with the nodes' $node_id values. $edge_id is generated automatically ([[b]]). $source/$target and $parent_id/$child_id ([[c,d]]) are not SQL graph pseudo-columns." },
       "example": { "en": "INSERT INTO dbo.Follows ($from_id, $to_id) SELECT a.$node_id, b.$node_id FROM Person a, Person b WHERE a.Id=1 AND b.Id=2;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"],
+      "diagram": "d1-specialized-tables/graph-node-edge"
     },
     {
       "id": "d1-spec-0016",
@@ -268,13 +278,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need to export the result of a T-SQL query as parquet files into the data lake. Which statement does this?" },
       "options": [
-        { "id": "a", "text": { "en": "CREATE EXTERNAL TABLE AS SELECT (CETAS)" } },
-        { "id": "b", "text": { "en": "SELECT INTO OUTFILE" } },
-        { "id": "c", "text": { "en": "BULK EXPORT" } },
-        { "id": "d", "text": { "en": "bcp with the -parquet flag" } }
+        { "id": "a", "text": { "en": "CREATE EXTERNAL TABLE AS SELECT" } },
+        { "id": "b", "text": { "en": "CREATE EXTERNAL FILE FORMAT" } },
+        { "id": "c", "text": { "en": "BULK INSERT with FORMAT = 'PARQUET'" } },
+        { "id": "d", "text": { "en": "SELECT INTO with a file name" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CETAS creates an external table and writes the query's result set to files (e.g. parquet) at the external location in one statement. SELECT INTO OUTFILE is MySQL ([[b]]); BULK EXPORT doesn't exist ([[c]]); bcp exports delimited/native formats, with no parquet flag ([[d]])." },
+      "explanation": { "en": "CETAS writes the result to files and creates an external table over them. A file format ([[b]]) only describes how files are read or written, BULK INSERT ([[c]]) brings data into a table, and SELECT INTO ([[d]]) creates a table in the database." },
       "example": { "en": "CREATE EXTERNAL TABLE ext.Sales2026 WITH (LOCATION='/out/2026/', DATA_SOURCE=Lake, FILE_FORMAT=ParquetFF) AS SELECT * FROM dbo.Sales WHERE Year=2026;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-table-as-select-transact-sql"]
     },
@@ -284,15 +294,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why does a temporal table protect against accidental data loss but NOT satisfy a 'protection from malicious administrators' requirement?" },
       "options": [
-        { "id": "a", "text": { "en": "An administrator can disable SYSTEM_VERSIONING, alter history, and re-enable it without cryptographic evidence" } },
-        { "id": "b", "text": { "en": "Temporal history is stored in volatile memory" } },
-        { "id": "c", "text": { "en": "Temporal tables only keep history for 24 hours" } },
-        { "id": "d", "text": { "en": "History rows are encrypted and unreadable" } }
+        { "id": "a", "text": { "en": "An administrator can turn versioning off and change the history" } },
+        { "id": "b", "text": { "en": "An administrator can edit the history while versioning is on" } },
+        { "id": "c", "text": { "en": "An administrator can restart the server to clear the history" } },
+        { "id": "d", "text": { "en": "An administrator can wait a day until the history is deleted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Temporal integrity is procedural, not cryptographic: a sysadmin can SET (SYSTEM_VERSIONING = OFF), edit the history table and re-enable. Ledger tables close that gap with hash chains and externally stored digests. History is durable disk storage ([[b]]), has no 24-hour limit ([[c]] — retention is configurable), and is readable like any table ([[d]])." },
+      "explanation": { "en": "Afterwards versioning can be turned on again, and nothing proves the change. A ledger table closes this gap with hashes and digests that are stored outside. While versioning is on, the history can't be edited ([[b]]), it's stored on disk ([[c]]), and it stays until a retention period that you set ([[d]])." },
       "example": { "en": "Requirement keyword mapping: 'audit/history' → temporal; 'tamper-evident / prove integrity' → ledger." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"],
+      "diagram": "d1-specialized-tables/pick-special-table"
     },
     {
       "id": "d1-spec-0018",
@@ -303,12 +314,13 @@
         { "id": "a", "text": { "en": "EXTERNAL DATA SOURCE" } },
         { "id": "b", "text": { "en": "EXTERNAL FILE FORMAT" } },
         { "id": "c", "text": { "en": "EXTERNAL MODEL" } },
-        { "id": "d", "text": { "en": "LINKED SERVER" } }
+        { "id": "d", "text": { "en": "EXTERNAL LIBRARY" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "The data source says where the files live; the file format says how they're encoded (PARQUET, DELIMITEDTEXT…). EXTERNAL MODEL ([[c]]) is the AI-endpoint object — unrelated to files. Linked servers ([[d]]) connect to other servers, not required for external tables over storage." },
+      "explanation": { "en": "The data source says where the files are, and the file format says how they are written. An external model ([[c]]) describes an AI endpoint, and an external library ([[d]]) is a package for R or Python." },
       "example": { "en": "CREATE EXTERNAL DATA SOURCE Lake WITH (LOCATION='abs://...'); CREATE EXTERNAL FILE FORMAT PF WITH (FORMAT_TYPE=PARQUET);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-table-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-table-transact-sql"],
+      "diagram": "d1-specialized-tables/external-table"
     },
     {
       "id": "d1-spec-0019",
@@ -316,13 +328,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does the HIDDEN keyword do on temporal period columns?" },
       "options": [
-        { "id": "a", "text": { "en": "Excludes them from SELECT * and INSERT without column lists, while they remain queryable by name" } },
-        { "id": "b", "text": { "en": "Encrypts the period values" } },
-        { "id": "c", "text": { "en": "Prevents the optimizer from using them" } },
-        { "id": "d", "text": { "en": "Removes them from the history table" } }
+        { "id": "a", "text": { "en": "It leaves them out of SELECT *, but they can be named" } },
+        { "id": "b", "text": { "en": "It leaves them out of the history table to save space" } },
+        { "id": "c", "text": { "en": "It keeps them from the optimizer, so plans ignore them" } },
+        { "id": "d", "text": { "en": "It encrypts them, so that only the owner can read them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "HIDDEN keeps generated period columns out of star-expansion and implicit inserts so existing application code keeps working, yet SELECT ValidFrom still works explicitly. It has nothing to do with encryption ([[b]]), the optimizer ([[c]]), or history storage ([[d]])." },
+      "explanation": { "en": "Existing code with SELECT * or INSERT without a column list keeps working, and SELECT ValidFrom still returns the column. The history table has the columns too ([[b]]), queries by time use them ([[c]]), and HIDDEN isn't a protection ([[d]])." },
       "example": { "en": "ValidFrom DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/creating-a-system-versioned-temporal-table"]
     },
@@ -340,7 +352,8 @@
       "answer": ["a"],
       "explanation": { "en": "FOR SYSTEM_TIME ALL unions current and history rows. AS OF ([[b]]) returns a single point-in-time snapshot. CONTAINED IN ([[c]]) returns only versions fully inside a window — it excludes the open-ended current row. A 1900–1950 range ([[d]]) obviously misses modern versions." },
       "example": { "en": "SELECT *, ValidFrom, ValidTo FROM dbo.Price FOR SYSTEM_TIME ALL WHERE ProductId = 7 ORDER BY ValidFrom;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/querying-data-in-a-system-versioned-temporal-table"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/querying-data-in-a-system-versioned-temporal-table"],
+      "diagram": "d1-specialized-tables/temporal-update"
     },
     {
       "id": "d1-spec-0021",
@@ -365,12 +378,12 @@
       "text": { "en": "In a ledger-enabled database, which system view would you query to see transactions recorded in the database ledger?" },
       "options": [
         { "id": "a", "text": { "en": "sys.database_ledger_transactions" } },
-        { "id": "b", "text": { "en": "sys.dm_exec_requests" } },
-        { "id": "c", "text": { "en": "sys.ledger_log" } },
-        { "id": "d", "text": { "en": "sys.transaction_history" } }
+        { "id": "b", "text": { "en": "sys.dm_tran_active_transactions" } },
+        { "id": "c", "text": { "en": "sys.database_ledger_blocks" } },
+        { "id": "d", "text": { "en": "sys.ledger_table_history" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.database_ledger_transactions exposes the ledger's transaction records (with hashes). sys.dm_exec_requests ([[b]]) shows currently executing requests. sys.ledger_log and sys.transaction_history ([[c,d]]) don't exist." },
+      "explanation": { "en": "It has one row per transaction, with the user, the time and the hashes. The DMV ([[b]]) shows transactions that are running now, the blocks view ([[c]]) shows how transactions are grouped, and the history view ([[d]]) shows when ledger tables were created, renamed or dropped." },
       "example": { "en": "SELECT * FROM sys.database_ledger_transactions ORDER BY commit_time DESC;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-database-ledger-transactions-transact-sql"]
     },
@@ -389,7 +402,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "The dependency chain is: credential (authentication) → data source (references the credential) → file format → external table (references data source + format) → query. Each object references the previous one, so the order is fixed." },
       "example": { "en": "Swap steps 2 and 3 freely? No — while the file format doesn't depend on the data source, the canonical dependency for the table requires both to exist; the credential must precede the data source that uses it." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/polybase/polybase-configure-azure-blob-storage"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/polybase/polybase-configure-azure-blob-storage"],
+      "diagram": "d1-specialized-tables/external-table"
     },
     {
       "id": "d1-spec-0024",
@@ -397,13 +411,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which limitation applies to the history table of an active system-versioned temporal table?" },
       "options": [
-        { "id": "a", "text": { "en": "You cannot directly INSERT, UPDATE or DELETE its rows while versioning is on" } },
-        { "id": "b", "text": { "en": "It cannot be indexed" } },
-        { "id": "c", "text": { "en": "It must be in a different database" } },
-        { "id": "d", "text": { "en": "It is limited to one million rows" } }
+        { "id": "a", "text": { "en": "Its rows cannot be changed directly while versioning is on" } },
+        { "id": "b", "text": { "en": "Its rows cannot be read directly while versioning is on" } },
+        { "id": "c", "text": { "en": "Its columns cannot have an index while versioning is on" } },
+        { "id": "d", "text": { "en": "Its size cannot grow to more than one million rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The engine owns history content; direct DML fails until SYSTEM_VERSIONING is turned off. History tables can and should be indexed (clustered columnstore is common for big histories) ([[b]]). They live in the same database ([[c]]) and have no row cap ([[d]])." },
+      "explanation": { "en": "INSERT, UPDATE and DELETE fail until SYSTEM_VERSIONING is turned off. You can query the table by its own name ([[b]]), indexes are possible and often useful ([[c]]), and there's no limit for the number of rows ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.Price SET (SYSTEM_VERSIONING = OFF); -- maintenance window; then re-enable" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"]
     },
@@ -413,13 +427,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Your ledger database contains a table with a VECTOR column. What happens when you run sp_verify_database_ledger?" },
       "options": [
-        { "id": "a", "text": { "en": "It raises an error — ledger verification currently doesn't support databases containing vector columns" } },
-        { "id": "b", "text": { "en": "It silently skips the vector table" } },
-        { "id": "c", "text": { "en": "It verifies successfully; vector data is hashed like any other" } },
+        { "id": "a", "text": { "en": "It ends with an error, because of this column" } },
+        { "id": "b", "text": { "en": "It skips this table and checks the other ones" } },
+        { "id": "c", "text": { "en": "It checks the vectors like each other value" } },
         { "id": "d", "text": { "en": "It converts the vectors to varbinary first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A documented limitation: sp_verify_database_ledger generates an error if the database contains a table with a vector column. It doesn't skip ([[b]]), succeed ([[c]]), or transform data ([[d]]). Plan AI features and ledger requirements together." },
+      "explanation": { "en": "This is a documented limit of the procedure, so keep ledger data and vectors in separate databases. The table isn't skipped ([[b]]), the vectors can't be checked ([[c]]), and they aren't converted ([[d]])." },
       "example": { "en": "Workaround pattern: keep ledger-audited data and vector-search data in separate databases." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     },
@@ -445,13 +459,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which scenario is the classic fit for graph edge tables over a traditional junction table?" },
       "options": [
-        { "id": "a", "text": { "en": "Traversing variable-depth relationships, like 'friends of friends up to 3 hops'" } },
-        { "id": "b", "text": { "en": "Storing a simple one-to-many lookup" } },
-        { "id": "c", "text": { "en": "Archiving cold data" } },
-        { "id": "d", "text": { "en": "Enforcing column-level encryption" } }
+        { "id": "a", "text": { "en": "Following friends of friends over several steps" } },
+        { "id": "b", "text": { "en": "Looking up the country name of a single customer" } },
+        { "id": "c", "text": { "en": "Moving orders of past years to cheaper storage" } },
+        { "id": "d", "text": { "en": "Hiding a salary column from most of the users" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph MATCH (and SHORTEST_PATH) expresses multi-hop traversals that become painful recursive joins against junction tables. One-to-many lookups ([[b]]) need only a foreign key. Archiving ([[c]]) and encryption ([[d]]) are unrelated concerns." },
+      "explanation": { "en": "MATCH and SHORTEST_PATH describe such paths in one line, where a junction table needs a join per step. A lookup ([[b]]) needs a foreign key, old orders ([[c]]) are a case for partitions or archiving, and a hidden column ([[d]]) is a security topic." },
       "example": { "en": "SELECT p2.Name FROM Person p1, Follows f1, Person pm, Follows f2, Person p2 WHERE MATCH(p1-(f1)->pm-(f2)->p2) AND p1.Name='Alice';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
     },
@@ -490,13 +504,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does a ledger view (automatically created for an updatable ledger table) show?" },
       "options": [
-        { "id": "a", "text": { "en": "Every row version with the transaction id, sequence number and operation type (INSERT/DELETE pairs for updates)" } },
-        { "id": "b", "text": { "en": "Only the current rows" } },
-        { "id": "c", "text": { "en": "The raw hash chain blocks" } },
-        { "id": "d", "text": { "en": "Permission grants on the table" } }
+        { "id": "a", "text": { "en": "Each row version with its transaction and operation type" } },
+        { "id": "b", "text": { "en": "The current rows with the name of the user who wrote them" } },
+        { "id": "c", "text": { "en": "The hashes of the blocks with the time of their digests" } },
+        { "id": "d", "text": { "en": "The permissions on the table with the date of each grant" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The ledger view joins current and history data, annotating each version with ledger metadata (ledger_transaction_id, ledger_sequence_number, operation type) — an UPDATE appears as a DELETE of the old version plus an INSERT of the new. Current rows alone are the base table ([[b]]); hash blocks live in the database ledger structures ([[c]]); permissions are unrelated ([[d]])." },
+      "explanation": { "en": "An update appears as a DELETE of the old version and an INSERT of the new one. The current rows ([[b]]) are the table itself, the hashes ([[c]]) are in the database ledger views, and permissions ([[d]]) aren't part of the ledger." },
       "example": { "en": "SELECT * FROM dbo.Accounts_Ledger ORDER BY ledger_transaction_id; -- default view name <table>_Ledger" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-updatable-ledger-tables"]
     },
@@ -506,15 +520,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An UPDATE against an external table over parquet files fails. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "External tables over files are read-only; you can query them but not modify the underlying files via DML" } },
-        { "id": "b", "text": { "en": "The file format must be DELIMITEDTEXT for updates" } },
-        { "id": "c", "text": { "en": "You must first lock the data source" } },
-        { "id": "d", "text": { "en": "Parquet files only support DELETE" } }
+        { "id": "a", "text": { "en": "Tables over files are read-only for this statement" } },
+        { "id": "b", "text": { "en": "Tables over files accept updates only in CSV format" } },
+        { "id": "c", "text": { "en": "Tables over files accept DELETE, but not UPDATE" } },
+        { "id": "d", "text": { "en": "Tables over files must be locked before an update" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Data virtualization is read-oriented: INSERT/UPDATE/DELETE against file-backed external tables is not supported (new data is produced with CETAS or by the lake pipeline). The file format doesn't change that ([[b]]), there is no 'lock the data source' concept ([[c]]), and parquet supports no DML at all here ([[d]])." },
+      "explanation": { "en": "Data virtualization reads files; new files come from CETAS or from the pipeline of the lake. This is the same for each file format ([[b]]), DELETE isn't possible either ([[c]]), and there's no lock that would change it ([[d]])." },
       "example": { "en": "Pattern: query external data live, or CETAS a transformed copy — never DML in place." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-table-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-table-transact-sql"],
+      "diagram": "d1-specialized-tables/external-table"
     },
     {
       "id": "d1-spec-0031",
@@ -522,13 +537,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which workload symptom most strongly suggests migrating a table to In-Memory OLTP?" },
       "options": [
-        { "id": "a", "text": { "en": "Heavy PAGELATCH contention on the same hot pages from many concurrent sessions" } },
-        { "id": "b", "text": { "en": "Slow aggregation queries over years of history" } },
-        { "id": "c", "text": { "en": "Large TempDB spills during sorts" } },
-        { "id": "d", "text": { "en": "High disk usage from old audit data" } }
+        { "id": "a", "text": { "en": "Many sessions wait for latches on the same pages" } },
+        { "id": "b", "text": { "en": "Large reports read several years of old orders" } },
+        { "id": "c", "text": { "en": "Sort operations write many pages to tempdb" } },
+        { "id": "d", "text": { "en": "Old audit rows use most of the disk space" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Latch contention on hot pages (classic: last-page insert contention, session-state tables) is exactly what the latch-free in-memory engine eliminates. Aggregation over history ([[b]]) wants columnstore. TempDB spills ([[c]]) call for memory grants/query tuning. Old audit data ([[d]]) wants compression/archival." },
+      "explanation": { "en": "Memory-optimized tables have no latches, so hot pages stop being a problem. Large reports ([[b]]) need a columnstore index, sorts in tempdb ([[c]]) need tuning or a better memory grant, and old rows ([[d]]) need compression or archiving." },
       "example": { "en": "Diagnose with sys.dm_os_wait_stats: dominant PAGELATCH_EX/SH waits on a hot table → In-Memory OLTP candidate." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/overview-and-usage-scenarios"]
     },
@@ -538,15 +553,16 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "Which two statements about ledger digests are correct? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "They are hashes representing the state of the database ledger at a point in time" } },
-        { "id": "b", "text": { "en": "Storing them outside the database (immutable storage) is what makes tampering detectable" } },
-        { "id": "c", "text": { "en": "They contain a full copy of all table data" } },
-        { "id": "d", "text": { "en": "They must be regenerated manually after every transaction" } }
+        { "id": "a", "text": { "en": "They are hashes of the ledger at a point in time" } },
+        { "id": "b", "text": { "en": "They reveal changes when kept outside the database" } },
+        { "id": "c", "text": { "en": "They contain a compressed copy of the table data" } },
+        { "id": "d", "text": { "en": "They must be created by hand after each transaction" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "A digest is a small hash of the ledger blocks; keeping it in WORM/immutable storage means an attacker who alters the database can't also fix the externally stored digest — verification then fails. Digests are tiny hashes, not data copies ([[c]]), and generation can be automated (Azure SQL can upload them automatically) ([[d]])." },
+      "explanation": { "en": "Whoever changes the database can't change a digest in immutable storage, so the verification fails. A digest is small and has no table data ([[c]]), and Azure SQL can create and store the digests automatically ([[d]])." },
       "example": { "en": "EXEC sys.sp_generate_database_ledger_digest; then verify later with sp_verify_database_ledger." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-digest-management"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-digest-management"],
+      "diagram": "d1-specialized-tables/ledger-chain"
     },
     {
       "id": "d1-spec-0033",
@@ -554,13 +570,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "FOR SYSTEM_TIME BETWEEN @start AND @end differs from FROM @start TO @end in that BETWEEN:" },
       "options": [
-        { "id": "a", "text": { "en": "Includes row versions that became active exactly at @end" } },
-        { "id": "b", "text": { "en": "Excludes the upper boundary entirely" } },
-        { "id": "c", "text": { "en": "Returns only deleted rows" } },
-        { "id": "d", "text": { "en": "Is not valid temporal syntax" } }
+        { "id": "a", "text": { "en": "Includes the rows that became active exactly at @end" } },
+        { "id": "b", "text": { "en": "Leaves out the rows that became active exactly at @end" } },
+        { "id": "c", "text": { "en": "Returns one row for each key instead of its versions" } },
+        { "id": "d", "text": { "en": "Returns the rows that were deleted between the times" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "BETWEEN is inclusive of the upper boundary (rows whose ValidFrom equals @end are returned); FROM…TO is exclusive at the upper end. That inclusive/exclusive nuance is the entire difference — the subclauses are otherwise identical. Both are valid syntax and neither filters by operation type." },
+      "explanation": { "en": "FROM … TO leaves out that upper limit ([[b]]), and this is the whole difference. Both return each version that was active in the period ([[c]]), and neither one looks for deleted rows ([[d]])." },
       "example": { "en": "Edge-case questions hinge on a version starting exactly at @end: BETWEEN returns it, FROM…TO does not." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/querying-data-in-a-system-versioned-temporal-table"]
     },
@@ -593,7 +609,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Edges are real tables and may hold attributes. $node_id is generated by the engine — applications never insert it. A single edge table (e.g. 'linked') may connect different node types unless an edge constraint restricts the allowed pairs." },
       "example": { "en": "ALTER TABLE Follows ADD CONSTRAINT EC CONNECTION (Person TO Person); -- restrict endpoints with an edge constraint" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"],
+      "diagram": "d1-specialized-tables/graph-node-edge"
     },
     {
       "id": "d1-spec-0036",
@@ -601,13 +618,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement converts an existing regular table dbo.Accounts into a system-versioned temporal table?" },
       "options": [
-        { "id": "a", "text": { "en": "ALTER TABLE to add the period columns and PERIOD, then ALTER TABLE … SET (SYSTEM_VERSIONING = ON (…))" } },
-        { "id": "b", "text": { "en": "sp_rename to a name ending in _Temporal" } },
-        { "id": "c", "text": { "en": "It is impossible; temporal must be declared at CREATE TABLE" } },
-        { "id": "d", "text": { "en": "CREATE TEMPORAL INDEX ON dbo.Accounts" } }
+        { "id": "a", "text": { "en": "Add the period columns, then turn on SYSTEM_VERSIONING" } },
+        { "id": "b", "text": { "en": "Turn on SYSTEM_VERSIONING, then add the period columns" } },
+        { "id": "c", "text": { "en": "Create a trigger, then connect it to a history table" } },
+        { "id": "d", "text": { "en": "Create a new table, because an old one cannot be changed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Existing tables convert in two ALTERs: add ROW START/ROW END columns (with defaults for existing rows) and the PERIOD, then switch versioning on. Naming conventions ([[b]]) do nothing. Conversion is fully supported ([[c]] is false), and there is no TEMPORAL INDEX statement ([[d]])." },
+      "explanation": { "en": "The first ALTER TABLE adds the two columns with defaults and the PERIOD, the second one is SET (SYSTEM_VERSIONING = ON). Without a period it can't be turned on ([[b]]), the engine writes the history without a trigger ([[c]]), and existing tables can be converted ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.Accounts ADD ValidFrom DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL DEFAULT SYSUTCDATETIME(), ValidTo DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL DEFAULT '9999-12-31 23:59:59.9999999', PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo); ALTER TABLE dbo.Accounts SET (SYSTEM_VERSIONING = ON);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/creating-a-system-versioned-temporal-table"]
     },
@@ -617,13 +634,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why can't you simply add an updatable ledger table's history to a report of 'current account balances'?" },
       "options": [
-        { "id": "a", "text": { "en": "History/ledger views contain every version ever written, so summing them double-counts; current state lives in the base table only" } },
-        { "id": "b", "text": { "en": "Ledger history is encrypted" } },
-        { "id": "c", "text": { "en": "The ledger view cannot be joined to other tables" } },
-        { "id": "d", "text": { "en": "History is stored off-database" } }
+        { "id": "a", "text": { "en": "The history has old versions, so a sum counts them too" } },
+        { "id": "b", "text": { "en": "The history has no amounts, so a sum returns NULL" } },
+        { "id": "c", "text": { "en": "The history is encrypted, so a sum needs the ledger key" } },
+        { "id": "d", "text": { "en": "The history is in the digests, so a query cannot read it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The ledger view shows the full operation stream (each update = delete+insert version pair); aggregating it mixes old and new versions. Current state is just the base table. The data is not encrypted by ledger ([[b]]), the view joins like any view ([[c]]), and history lives in a normal history table in the database ([[d]])." },
+      "explanation": { "en": "An update is stored as a deleted version and an inserted one, so old balances would be added to the total. The current balance is in the table itself. The history has the same columns ([[b]]), it isn't encrypted ([[c]]), and it's a normal table that you can query ([[d]])." },
       "example": { "en": "Base table → state; ledger view → audit trail. Pick per question intent." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-updatable-ledger-tables"]
     },
@@ -678,13 +695,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which feature pairing is the documented combination for slowly changing dimension (SCD) style analysis without writing ETL merge logic?" },
       "options": [
-        { "id": "a", "text": { "en": "Temporal tables + FOR SYSTEM_TIME queries" } },
-        { "id": "b", "text": { "en": "Ledger tables + digests" } },
-        { "id": "c", "text": { "en": "Graph tables + MATCH" } },
-        { "id": "d", "text": { "en": "External tables + CETAS" } }
+        { "id": "a", "text": { "en": "Temporal tables and SYSTEM_TIME" } },
+        { "id": "b", "text": { "en": "Ledger tables and their digests" } },
+        { "id": "c", "text": { "en": "Graph tables and SHORTEST_PATH" } },
+        { "id": "d", "text": { "en": "External tables and OPENROWSET" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "System versioning automatically tracks attribute changes over time — an SCD Type 2-like history without MERGE pipelines; FOR SYSTEM_TIME reconstructs dimension state at any date. Ledger ([[b]]) is about tamper-evidence, graph ([[c]]) about relationships, external tables ([[d]]) about virtualization." },
+      "explanation": { "en": "The engine keeps each version of a dimension row, and FOR SYSTEM_TIME shows its state on a date, like SCD type 2. Ledger tables ([[b]]) prove that data wasn't changed, graph tables ([[c]]) describe relationships, and external tables ([[d]]) read files." },
       "example": { "en": "JOIN FactSales f ON ... JOIN DimCustomer FOR SYSTEM_TIME AS OF f.OrderDate d ON d.Id = f.CustomerId" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-table-usage-scenarios"]
     },
@@ -694,13 +711,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does the MATCH clause operate on?" },
       "options": [
-        { "id": "a", "text": { "en": "Graph node and edge tables listed in the FROM clause" } },
-        { "id": "b", "text": { "en": "Any pair of tables with foreign keys" } },
-        { "id": "c", "text": { "en": "JSON documents" } },
-        { "id": "d", "text": { "en": "Full-text indexes" } }
+        { "id": "a", "text": { "en": "Node and edge tables in the FROM clause" } },
+        { "id": "b", "text": { "en": "Tables with a foreign key in the FROM clause" } },
+        { "id": "c", "text": { "en": "Columns with a full-text index" } },
+        { "id": "d", "text": { "en": "JSON documents with nested objects" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MATCH expresses traversal patterns over AS NODE / AS EDGE tables (e.g. MATCH(p1-(Follows)->p2)). It cannot run against ordinary FK-related tables ([[b]]), JSON ([[c]]) or full-text indexes ([[d]])." },
+      "explanation": { "en": "It describes a path, such as MATCH(p1-(Follows)->p2). Normal tables ([[b]]) are joined with JOIN, full-text columns ([[c]]) are searched with CONTAINS, and JSON ([[d]]) is read with the JSON functions." },
       "example": { "en": "SELECT friend.Name FROM Person p, Follows f, Person friend WHERE MATCH(p-(f)->friend) AND p.Name = 'Alice';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -710,13 +727,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about converting a table to a ledger table is true?" },
       "options": [
-        { "id": "a", "text": { "en": "Ledger must be enabled at table creation — an existing table cannot simply be ALTERed into a ledger table" } },
-        { "id": "b", "text": { "en": "ALTER TABLE … SET (LEDGER = ON) works on any table" } },
-        { "id": "c", "text": { "en": "Only Azure SQL supports ledger" } },
-        { "id": "d", "text": { "en": "Ledger requires memory-optimized tables" } }
+        { "id": "a", "text": { "en": "An existing table cannot be converted; create a new ledger table" } },
+        { "id": "b", "text": { "en": "An existing table can be converted with ALTER TABLE … LEDGER = ON" } },
+        { "id": "c", "text": { "en": "An existing table can be converted when it is memory-optimized" } },
+        { "id": "d", "text": { "en": "An existing table can be converted in Azure SQL, not in SQL Server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LEDGER = ON is a create-time property; migrating existing data means creating a new ledger table and copying rows in. ([[b]]) is not supported syntax for existing tables. Ledger exists in SQL Server 2022+, Azure SQL Database and Managed Instance ([[c]]). It is disk-based, unrelated to In-Memory OLTP ([[d]])." },
+      "explanation": { "en": "LEDGER = ON belongs to CREATE TABLE, and the old rows are copied afterwards. ALTER TABLE can't add it ([[b]]), memory-optimized tables aren't supported ([[c]]), and the rule is the same in SQL Server 2022 and later and in Azure SQL ([[d]])." },
       "example": { "en": "Migration pattern: CREATE new ledger table → INSERT…SELECT → rename swap." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"]
     },
@@ -726,15 +743,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A memory-optimized table's queries filter WHERE CustomerId = @id (equality) 90% of the time, but a nightly job scans WHERE CreatedAt >= @since. What index design is right?" },
       "options": [
-        { "id": "a", "text": { "en": "HASH index on CustomerId plus a memory-optimized NONCLUSTERED index on CreatedAt" } },
-        { "id": "b", "text": { "en": "HASH indexes on both columns" } },
-        { "id": "c", "text": { "en": "One NONCLUSTERED index on (CustomerId, CreatedAt) only" } },
-        { "id": "d", "text": { "en": "A columnstore index on CreatedAt" } }
+        { "id": "a", "text": { "en": "HASH on CustomerId, NONCLUSTERED on CreatedAt" } },
+        { "id": "b", "text": { "en": "HASH on CustomerId, HASH on CreatedAt" } },
+        { "id": "c", "text": { "en": "NONCLUSTERED on CustomerId and CreatedAt together" } },
+        { "id": "d", "text": { "en": "HASH on CustomerId and CreatedAt together" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Equality lookups → hash; range scan → memory-optimized nonclustered (Bw-tree). A hash on CreatedAt ([[b]]) cannot serve ranges at all. A single composite nonclustered ([[c]]) serves both but gives up the O(1) hash lookups that dominate the workload. Columnstore on a single column of a memory-optimized table ([[d]]) isn't the range-scan tool here." },
+      "explanation": { "en": "A hash index is made for equality, and a nonclustered index is sorted and supports ranges. A hash index can't serve a range ([[b]]), with CustomerId first a condition on CreatedAt alone has to scan ([[c]]), and a hash over both columns needs both values ([[d]])." },
       "example": { "en": "INDEX IX_Cust HASH (CustomerId) WITH (BUCKET_COUNT=8000000), INDEX IX_Created NONCLUSTERED (CreatedAt)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/indexes-for-memory-optimized-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/in-memory-oltp/indexes-for-memory-optimized-tables"],
+      "diagram": "d1-specialized-tables/hash-buckets"
     },
     {
       "id": "d1-spec-0044",
@@ -742,13 +760,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In Fabric and Azure SQL scenarios, what is the primary benefit of querying lake data through OPENROWSET/external tables instead of importing it?" },
       "options": [
-        { "id": "a", "text": { "en": "No data duplication or sync pipelines — queries always see the current files" } },
-        { "id": "b", "text": { "en": "Faster performance than local tables in all cases" } },
-        { "id": "c", "text": { "en": "Automatic indexing of the files" } },
-        { "id": "d", "text": { "en": "Transactional updates of the files" } }
+        { "id": "a", "text": { "en": "The data is not copied, and queries read the current files" } },
+        { "id": "b", "text": { "en": "The data is not copied, and queries are faster than on tables" } },
+        { "id": "c", "text": { "en": "The files get an index, and queries can use a seek" } },
+        { "id": "d", "text": { "en": "The files can be updated, and changes use a transaction" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Virtualization avoids copies and staleness — one source of truth in the lake. Performance is usually *worse* than local optimized storage ([[b]]), files are not indexed by SQL ([[c]]), and file-backed external data is not transactionally updatable ([[d]])." },
+      "explanation": { "en": "There's one source of truth and no load process. Queries on files are usually slower than on local tables ([[b]]), the files have no SQL index ([[c]]), and they can't be updated with T-SQL ([[d]])." },
       "example": { "en": "Trade-off wording to watch: 'most current data, no duplication' → virtualize; 'fastest repeated analytics' → import/columnstore." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/polybase/polybase-guide"]
     },
@@ -766,7 +784,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Each modification closes the current version's period and archives it; after the delete, all three versions live in history and the key is absent from the current table. FOR SYSTEM_TIME ALL would show versions 1–3." },
       "example": { "en": "This lifecycle underlies every temporal 'how many rows in history?' calculation question." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables"],
+      "diagram": "d1-specialized-tables/temporal-update"
     },
     {
       "id": "d1-spec-0046",
@@ -774,15 +793,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which permission-related fact about ledger is important for auditors?" },
       "options": [
-        { "id": "a", "text": { "en": "Verification can prove tampering even if an attacker had sysadmin rights, provided digests were stored externally" } },
-        { "id": "b", "text": { "en": "Ledger removes the need for any database permissions" } },
-        { "id": "c", "text": { "en": "Only the sa login can read ledger tables" } },
-        { "id": "d", "text": { "en": "Ledger tables cannot be backed up" } }
+        { "id": "a", "text": { "en": "With external digests it reveals changes, even by a sysadmin" } },
+        { "id": "b", "text": { "en": "With external digests it blocks changes, even by a sysadmin" } },
+        { "id": "c", "text": { "en": "With ledger tables, other permissions are not needed" } },
+        { "id": "d", "text": { "en": "With ledger tables, the rows are readable for sysadmin only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "That is ledger's core value proposition: trust is anchored in externally stored digests, outside any database principal's reach. Normal permissions still apply for reading/writing ([[b,c]] are wrong), and backups work normally ([[d]])." },
+      "explanation": { "en": "Ledger is about proof: someone with full rights can't change digests that are stored elsewhere. It doesn't prevent an attack on the files ([[b]]), and the normal permissions still decide who writes ([[c]]) and who reads ([[d]])." },
       "example": { "en": "Azure SQL can automatically upload digests to immutable Azure Storage or Azure Confidential Ledger." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-digest-management"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-digest-management"],
+      "diagram": "d1-specialized-tables/ledger-chain"
     },
     {
       "id": "d1-spec-0047",
@@ -806,13 +826,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "After switching SYSTEM_VERSIONING OFF to fix bad history rows and back ON, what should you include to prevent the engine from checking that history is temporally consistent?" },
       "options": [
-        { "id": "a", "text": { "en": "DATA_CONSISTENCY_CHECK = OFF in the SET options" } },
-        { "id": "b", "text": { "en": "WITH NOCHECK on the table" } },
-        { "id": "c", "text": { "en": "TRUSTWORTHY ON at the database level" } },
-        { "id": "d", "text": { "en": "Nothing — consistency is never checked" } }
+        { "id": "a", "text": { "en": "DATA_CONSISTENCY_CHECK = OFF" } },
+        { "id": "b", "text": { "en": "HISTORY_RETENTION_PERIOD = INFINITE" } },
+        { "id": "c", "text": { "en": "WITH NOCHECK on the history table" } },
+        { "id": "d", "text": { "en": "TRUSTWORTHY ON for the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SYSTEM_VERSIONING = ON (DATA_CONSISTENCY_CHECK = OFF) skips the overlap validation (default is ON, which verifies ValidFrom ≤ ValidTo and non-overlap). WITH NOCHECK applies to FK/CHECK constraints ([[b]]). TRUSTWORTHY ([[c]]) concerns impersonation/CLR. The check absolutely exists by default ([[d]])." },
+      "explanation": { "en": "The option belongs to SYSTEM_VERSIONING = ON; by default, overlapping periods are checked. The retention period ([[b]]) decides how long history is kept, NOCHECK ([[c]]) is for CHECK and FOREIGN KEY constraints, and TRUSTWORTHY ([[d]]) is a security setting of the database." },
       "example": { "en": "Use OFF deliberately and rarely — inconsistent history breaks FOR SYSTEM_TIME semantics." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/stopping-system-versioning-on-a-system-versioned-temporal-table"]
     },
@@ -837,15 +857,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A retail company wants product-recommendation queries like 'customers who bought X also bought Y' traversed across millions of purchase relationships. Which modeling gives the most natural T-SQL for this?" },
       "options": [
-        { "id": "a", "text": { "en": "Customer and Product node tables with a Bought edge table, queried via MATCH" } },
-        { "id": "b", "text": { "en": "A temporal table on purchases" } },
-        { "id": "c", "text": { "en": "An append-only ledger table of purchases" } },
-        { "id": "d", "text": { "en": "A memory-optimized purchases table" } }
+        { "id": "a", "text": { "en": "Customers and products as nodes, purchases as edges" } },
+        { "id": "b", "text": { "en": "Purchases as a temporal table that is queried by date" } },
+        { "id": "c", "text": { "en": "Purchases as a ledger table with append-only rows" } },
+        { "id": "d", "text": { "en": "Purchases as a memory-optimized table with a hash index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The relationship-traversal pattern (X←bought−customer−bought→Y) is exactly what graph MATCH expresses concisely. Temporal ([[b]]) adds history, ledger ([[c]]) adds tamper-evidence, in-memory ([[d]]) adds speed — none changes the awkwardness of multi-hop self-joins that graph removes." },
+      "explanation": { "en": "The pattern goes from a product to its buyers and on to their other products, which is one MATCH. A temporal table ([[b]]) adds history, a ledger table ([[c]]) adds proof, and a memory-optimized table ([[d]]) adds speed, but the query stays a chain of self-joins." },
       "example": { "en": "SELECT p2.Name FROM Product p1, Bought b1, Customer c, Bought b2, Product p2 WHERE MATCH(p1<-(b1)-c-(b2)->p2) AND p1.Id = @x;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"],
+      "diagram": "d1-specialized-tables/graph-node-edge"
     }
   ]
 }

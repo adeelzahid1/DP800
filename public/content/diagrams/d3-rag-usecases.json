@@ -1,0 +1,324 @@
+{
+  "subtopic": "d3-rag-usecases",
+  "diagrams": [
+    {
+      "id": "rag-round-trip",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "One question through a RAG system", "roman": "RAG system mein ek sawal" },
+      "summary": {
+        "en": "**Retrieve, augment, generate.** The model only sees what you put into the prompt.",
+        "roman": "**Retrieve, augment, generate.** Model ko sirf woh nazar aata hai jo aap prompt mein dalte hain."
+      },
+      "actors": [
+        { "id": "u", "label": { "en": "User", "roman": "User" }, "tone": "plain" },
+        { "id": "o", "label": { "en": "App or SQL", "roman": "App ya SQL" } },
+        { "id": "d", "label": { "en": "Database", "roman": "Database" }, "tone": "accent" },
+        { "id": "l", "label": "LLM", "tone": "ok" }
+      ],
+      "events": [
+        { "id": "e1", "from": "u", "to": "o", "label": { "en": "\"Can I return my order?\"", "roman": "\"Can I return my order?\"" } },
+        { "id": "e2", "from": "o", "to": "d", "label": { "en": "search by meaning", "roman": "matlab se search" }, "tone": "accent" },
+        {
+          "id": "e3",
+          "from": "d",
+          "to": "o",
+          "label": { "en": "order + return policy", "roman": "order + return policy" },
+          "tone": "accent",
+          "reply": true
+        },
+        { "id": "e4", "at": "o", "label": { "en": "build the prompt", "roman": "prompt banayein" }, "tone": "warn" },
+        { "id": "e5", "from": "o", "to": "l", "label": { "en": "rules + context + question", "roman": "rules + context + sawal" } },
+        { "id": "e6", "from": "l", "to": "o", "label": { "en": "grounded answer", "roman": "grounded jawab" }, "tone": "ok", "reply": true },
+        { "id": "e7", "from": "o", "to": "u", "label": { "en": "answer with source", "roman": "source ke saath jawab" }, "tone": "ok", "reply": true }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The orchestrator can be a stored procedure or your application.",
+            "roman": "Orchestrator stored procedure ho sakta hai ya aap ki application."
+          },
+          "on": ["e1"]
+        },
+        { "text": { "en": "Retrieve: get the few rows that matter.", "roman": "Retrieve: woh chand rows lein jo kaam ki hain." }, "on": ["e2", "e3"] },
+        {
+          "text": {
+            "en": "Augment: put them into the prompt, with the rule to use only this data.",
+            "roman": "Augment: unhein prompt mein dalein, is rule ke saath ke sirf yahi data use ho."
+          },
+          "on": ["e4"]
+        },
+        {
+          "text": {
+            "en": "Generate: the model runs outside the database and writes the answer.",
+            "roman": "Generate: model database se bahar chalta hai aur jawab likhta hai."
+          },
+          "on": ["e5", "e6"]
+        },
+        {
+          "text": { "en": "With the order number in it, the answer can be checked.", "roman": "Order number saath ho to jawab check ho sakta hai." },
+          "on": ["e7"]
+        }
+      ]
+    },
+    {
+      "id": "rag-or-finetuning",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "RAG or fine-tuning?", "roman": "RAG ya fine-tuning?" },
+      "summary": { "en": "**Facts that change: RAG.** Style and format: fine-tuning.", "roman": "**Badalne wale facts: RAG.** Style aur format: fine-tuning." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "RAG", "Fine-tuning"],
+          "rows": [
+            [
+              { "en": "Price changes today", "roman": "Price aaj badli" },
+              { "en": "next answer is right", "roman": "agla jawab sahi" },
+              { "en": "old until retrained", "roman": "retrain tak purana" }
+            ],
+            [
+              { "en": "Which record?", "roman": "Kaun sa record?" },
+              { "en": "known, can be cited", "roman": "maloom, cite ho sakta hai" },
+              { "en": "unknown", "roman": "maloom nahi" }
+            ],
+            [
+              { "en": "Your data", "roman": "Aap ka data" },
+              { "en": "stays in the database", "roman": "database mein rehta hai" },
+              { "en": "goes into training", "roman": "training mein jata hai" }
+            ],
+            [
+              { "en": "Tone and format", "roman": "Lehja aur format" },
+              { "en": "by instructions", "roman": "instructions se" },
+              { "en": "learned well", "roman": "acha seekhta hai" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "RAG reads the database at the moment of the question.", "roman": "RAG sawal ke waqt database parhta hai." },
+          "on": ["t.r1"]
+        },
+        {
+          "text": { "en": "You know exactly which rows went into the prompt.", "roman": "Aap ko pata hai ke kaun si rows prompt mein gayin." },
+          "on": ["t.r2"]
+        },
+        {
+          "text": { "en": "Only the context of this one request leaves the database.", "roman": "Database se sirf is ek request ka context nikalta hai." },
+          "on": ["t.r3"]
+        },
+        {
+          "text": { "en": "Teaching a style is where fine-tuning is the better choice.", "roman": "Style sikhane mein fine-tuning behtar hai." },
+          "on": ["t.r4:accent"]
+        }
+      ]
+    },
+    {
+      "id": "is-rag-the-answer",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Is RAG the right tool?", "roman": "Kya RAG sahi tool hai?" },
+      "summary": {
+        "en": "RAG is for questions in **free text about your own data**. Sums belong to SQL.",
+        "roman": "RAG **apne data par khule sawalon** ke liye hai. Hisaab SQL ka kaam hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "A total, a count, a report?", "roman": "Total, ginti, report?" },
+          "yes": { "en": "SQL query", "roman": "SQL query" },
+          "tone": "primary"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "An action such as a refund?", "roman": "Refund jaisa action?" },
+          "yes": { "en": "Code with rules", "roman": "Rules wala code" },
+          "tone": "primary"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "General knowledge?", "roman": "Aam maloomat?" },
+          "yes": { "en": "The model alone", "roman": "Sirf model" },
+          "tone": "plain"
+        },
+        { "id": "r4", "ask": { "en": "A writing style?", "roman": "Likhne ka style?" }, "yes": "Fine-tuning", "tone": "plain" }
+      ],
+      "otherwise": { "en": "Your own, changing data: RAG", "roman": "Apna, badalta data: RAG" },
+      "steps": [
+        {
+          "text": {
+            "en": "\"Revenue by region last quarter\" has one exact answer. A model cannot add up millions of rows.",
+            "roman": "\"Revenue by region last quarter\" ka ek hi sahi jawab hai. Model millions rows jama nahi kar sakta."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "The model may suggest. Deciding is the job of tested code or a person.",
+            "roman": "Model mashwara de sakta hai. Faisla tested code ya insaan ka kaam hai."
+          },
+          "on": ["r2"]
+        },
+        { "text": { "en": "Nothing to retrieve, so no RAG needed.", "roman": "Retrieve karne ko kuch nahi, is liye RAG nahi." }, "on": ["r3"] },
+        { "text": { "en": "Style is not a fact that you could look up.", "roman": "Style koi fact nahi jo dhoonda ja sake." }, "on": ["r4"] },
+        {
+          "text": {
+            "en": "Support, policies, product advice: that is where it shines.",
+            "roman": "Support, policies, product mashwara: yahan yeh behtareen hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "where-to-orchestrate",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Orchestrate in T-SQL or in the app?", "roman": "Orchestration T-SQL mein ya app mein?" },
+      "summary": {
+        "en": "Simple and close to the data: **T-SQL**. Streaming and agents: **the application**.",
+        "roman": "Seedha aur data ke qareeb: **T-SQL**. Streaming aur agents: **application**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "You need …", "roman": "Aap ko chahiye …" }, "T-SQL", { "en": "Application", "roman": "Application" }],
+          "rows": [
+            [{ "en": "One procedure for all apps", "roman": "Sab apps ke liye ek procedure" }, "✓", "–"],
+            [{ "en": "Data does not travel first", "roman": "Data pehle safar na kare" }, "✓", "–"],
+            [{ "en": "Answer appears word by word", "roman": "Jawab lafz lafz aaye" }, "–", "✓"],
+            [{ "en": "Agents, several tools", "roman": "Agents, kai tools" }, "–", "✓"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A stored procedure embeds, searches, calls the model and returns the answer. Every client just calls it.",
+            "roman": "Stored procedure embed, search aur model call karke jawab deta hai. Har client bas isay call karta hai."
+          },
+          "on": ["t.r1:ok", "t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "Semantic Kernel or LangChain bring streaming, memory and multi-step plans.",
+            "roman": "Semantic Kernel ya LangChain streaming, memory aur multi-step plans dete hain."
+          },
+          "on": ["t.r3:accent", "t.r4:accent"]
+        },
+        { "text": { "en": "The retrieval stays in SQL in both cases.", "roman": "Dono soorton mein retrieval SQL mein hi rehta hai." }, "on": ["t"] }
+      ]
+    },
+    {
+      "id": "retrieval-respects-rls",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "The model repeats what you send", "roman": "Model wahi dohrata hai jo aap bhejte hain" },
+      "summary": {
+        "en": "Secure the **retrieval**. The prompt is no place for access control.",
+        "roman": "**Retrieval** ko mehfooz karein. Access control prompt ka kaam nahi."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "u", "x": 45, "y": 95, "label": { "en": "Ali: \"my orders?\"", "roman": "Ali: \"mere orders?\"" }, "w": 82, "h": 44 },
+        {
+          "id": "a",
+          "x": 165,
+          "y": 42,
+          "label": { "en": "Admin login", "roman": "Admin login" },
+          "w": 96,
+          "h": 36,
+          "tone": "err",
+          "note": { "en": "sees all rows", "roman": "sab rows" }
+        },
+        { "id": "r", "x": 165, "y": 148, "label": { "en": "Login of Ali + RLS", "roman": "Ali ka login + RLS" }, "w": 112, "h": 36, "tone": "ok" },
+        { "id": "x", "x": 280, "y": 42, "label": { "en": "orders of all", "roman": "sab ke orders" }, "w": 72, "h": 38, "tone": "err" },
+        { "id": "o", "x": 280, "y": 148, "label": { "en": "orders of Ali", "roman": "Ali ke orders" }, "w": 72, "h": 38, "tone": "ok" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "u", "to": "a", "tone": "err" },
+        { "id": "e2", "from": "a", "to": "x", "tone": "err" },
+        { "id": "e3", "from": "u", "to": "r", "tone": "ok" },
+        { "id": "e4", "from": "r", "to": "o", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The procedure runs as a powerful user and searches all orders.",
+            "roman": "Procedure taqatwar user ke taur par chalta hai aur sab orders mein dhoondta hai."
+          },
+          "on": ["u", "e1", "a"]
+        },
+        {
+          "text": {
+            "en": "Orders of other customers land in the prompt, and the model happily tells Ali about them.",
+            "roman": "Doosre customers ke orders prompt mein aate hain, aur model Ali ko bata deta hai."
+          },
+          "on": ["e2", "x"]
+        },
+        {
+          "text": {
+            "en": "With RLS or a tenant filter only the rows of Ali are found. Nothing else can leak.",
+            "roman": "RLS ya tenant filter se sirf Ali ki rows milti hain. Aur kuch leak ho hi nahi sakta."
+          },
+          "on": ["e3", "r", "e4", "o"]
+        }
+      ]
+    },
+    {
+      "id": "nothing-found",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Retrieval finds nothing. What now?", "roman": "Retrieval ko kuch nahi mila. Ab kya?" },
+      "summary": {
+        "en": "Without context a model **guesses convincingly**. Check first, and allow \"I don't know\".",
+        "roman": "Context ke baghair model **yaqeen se andaza** lagata hai. Pehle check karein, aur \"maloom nahi\" ki ijazat dein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "\"Do you repair drones?\"", "roman": "\"Do you repair drones?\"" },
+          "columns": [{ "en": "Design", "roman": "Design" }, { "en": "Context", "roman": "Context" }, { "en": "Answer", "roman": "Jawab" }],
+          "rows": [
+            [
+              { "en": "no check", "roman": "check nahi" },
+              "NULL",
+              { "en": "\"Yes, in 3 days!\" (invented)", "roman": "\"Haan, 3 din mein!\" (banaya hua)" }
+            ],
+            [
+              { "en": "rule in the system message", "roman": "system message mein rule" },
+              "NULL",
+              { "en": "\"I have no data on that.\"", "roman": "\"Is ka data mere paas nahi.\"" }
+            ],
+            [
+              { "en": "check before the call", "roman": "call se pehle check" },
+              "NULL",
+              { "en": "fixed text, no call", "roman": "fixed text, call nahi" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "That is a hallucination: fluent, confident and wrong.", "roman": "Yeh hallucination hai: rawan, pur-aitmaad aur ghalat." },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": {
+            "en": "\"Answer only from the data, and say when something is missing.\"",
+            "roman": "\"Sirf data se jawab do, aur kuch na ho to batao.\""
+          },
+          "on": ["t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "Even better: no rows, no model call. That also saves money.",
+            "roman": "Aur behtar: rows nahi to model call nahi. Is se paise bhi bachte hain."
+          },
+          "on": ["t.r3:ok"]
+        }
+      ]
+    }
+  ]
+}

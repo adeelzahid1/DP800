@@ -1,0 +1,254 @@
+{
+  "subtopic": "d2-query-analysis",
+  "diagrams": [
+    {
+      "id": "read-a-plan",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "Read a plan from right to left", "roman": "Plan ko right se left parhein" },
+      "summary": {
+        "en": "Data flows from the right to SELECT on the left. **Compare estimated and actual rows** at every arrow.",
+        "roman": "Data right se left par SELECT tak jata hai. Har arrow par **estimated aur actual rows** milayein."
+      },
+      "height": 170,
+      "nodes": [
+        { "id": "s", "x": 38, "y": 50, "label": "SELECT", "w": 62, "h": 34 },
+        { "id": "nl", "x": 125, "y": 50, "label": "Nested Loops", "w": 76, "h": 34 },
+        { "id": "is", "x": 255, "y": 50, "label": "Index Seek", "w": 104, "h": 40, "note": "est 12 · act 1.8M", "tone": "warn" },
+        {
+          "id": "kl",
+          "x": 255,
+          "y": 125,
+          "label": "Key Lookup",
+          "w": 104,
+          "h": 40,
+          "note": { "en": "1.8M executions", "roman": "1.8M executions" },
+          "tone": "err"
+        }
+      ],
+      "edges": [{ "id": "e1", "from": "is", "to": "nl" }, { "id": "e2", "from": "kl", "to": "nl", "tone": "err" }, { "id": "e3", "from": "nl", "to": "s" }],
+      "steps": [
+        {
+          "text": { "en": "Start at the right: the seek finds the rows.", "roman": "Right se shuru karein: seek rows dhoondta hai." },
+          "on": ["is", "e1"]
+        },
+        {
+          "text": {
+            "en": "Estimated 12, actual 1.8 million. The optimizer was badly wrong: old statistics or parameter sniffing.",
+            "roman": "Estimated 12, actual 1.8 million. Optimizer bohat ghalat tha: purani statistics ya parameter sniffing."
+          },
+          "on": ["is:warn"]
+        },
+        {
+          "text": {
+            "en": "For 12 rows, Nested Loops with a lookup is perfect. For 1.8 million it is a disaster.",
+            "roman": "12 rows ke liye Nested Loops aur lookup behtareen hai. 1.8 million ke liye tabahi."
+          },
+          "on": ["nl", "e2", "kl:err"]
+        },
+        {
+          "text": {
+            "en": "Fix the cause: update statistics, and cover the query with INCLUDE so that the lookup goes away.",
+            "roman": "Wajah theek karein: statistics update karein, aur INCLUDE se query cover karein taake lookup khatam ho."
+          },
+          "on": ["is:ok", "kl"]
+        }
+      ]
+    },
+    {
+      "id": "which-dmv",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Which view answers my question?", "roman": "Kaun sa view mere sawal ka jawab deta hai?" },
+      "summary": { "en": "First ask **when**: right now, or in the past?", "roman": "Pehle poochein **kab**: abhi, ya pehle?" },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "What is running or blocked right now?", "roman": "Abhi kya chal raha ya blocked hai?" },
+          "yes": "sys.dm_exec_requests",
+          "tone": "primary"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "What happened yesterday, even after a restart?", "roman": "Kal kya hua, restart ke baad bhi?" },
+          "yes": "Query Store",
+          "tone": "accent"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Which cached queries cost the most?", "roman": "Cache mein sab se mehngi queries?" },
+          "yes": "sys.dm_exec_query_stats",
+          "tone": "primary"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "What does the database wait for?", "roman": "Database kis ka intezar karta hai?" },
+          "yes": "sys.dm_db_wait_stats",
+          "tone": "primary"
+        },
+        {
+          "id": "r5",
+          "ask": { "en": "How close to the tier limits?", "roman": "Tier ki had se kitna qareeb?" },
+          "yes": "sys.dm_db_resource_stats",
+          "tone": "primary"
+        }
+      ],
+      "otherwise": { "en": "Unused or missing index: index usage and missing-index DMVs", "roman": "Bekaar ya missing index: index usage aur missing-index DMVs" },
+      "steps": [
+        {
+          "text": {
+            "en": "It shows wait type, blocking session and CPU for each request.",
+            "roman": "Har request ka wait type, blocking session aur CPU dikhata hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": { "en": "DMVs forget everything at a restart. Query Store does not.", "roman": "DMVs restart par sab bhool jati hain. Query Store nahi." },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "Cumulative numbers since the plan went into the cache.", "roman": "Plan cache mein aane ke baad se jama numbers." },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "In Azure SQL Database use this one, not the instance view.",
+            "roman": "Azure SQL Database mein yahi use karein, instance wala nahi."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "One row for every 15 seconds, for about an hour.", "roman": "Har 15 seconds ki ek row, taqreeban ek ghante tak." },
+          "on": ["r5"]
+        },
+        {
+          "text": {
+            "en": "`sys.dm_db_index_usage_stats` shows which indexes nobody reads.",
+            "roman": "`sys.dm_db_index_usage_stats` batata hai ke kaun se indexes koi nahi parhta."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "plan-regression",
+      "section": 2,
+      "kind": "lanes",
+      "title": { "en": "Query Store: catch and fix a plan regression", "roman": "Query Store: plan regression pakarna aur theek karna" },
+      "summary": {
+        "en": "Query Store remembers **both plans**, so you can go back to the good one without touching the code.",
+        "roman": "Query Store **dono plans** yaad rakhta hai, is liye code chhere baghair ache plan par wapas ja sakte hain."
+      },
+      "actors": [
+        { "id": "q", "label": { "en": "Query", "roman": "Query" } },
+        { "id": "s", "label": "Query Store", "tone": "accent" },
+        { "id": "y", "label": { "en": "You", "roman": "Aap" }, "tone": "plain" }
+      ],
+      "events": [
+        { "id": "e1", "from": "q", "to": "s", "label": { "en": "plan 7: 20 ms", "roman": "plan 7: 20 ms" }, "tone": "ok" },
+        { "id": "e2", "from": "q", "to": "s", "label": { "en": "plan 9: 4,000 ms", "roman": "plan 9: 4,000 ms" }, "tone": "err" },
+        { "id": "e3", "from": "s", "to": "y", "label": { "en": "Regressed Queries", "roman": "Regressed Queries" }, "tone": "warn" },
+        { "id": "e4", "from": "y", "to": "s", "label": { "en": "force plan 7", "roman": "plan 7 force" }, "tone": "primary" },
+        { "id": "e5", "from": "s", "to": "q", "label": { "en": "uses plan 7 again", "roman": "phir plan 7" }, "tone": "ok" },
+        { "id": "e6", "at": "y", "label": { "en": "then find the cause", "roman": "phir wajah dhoondein" }, "tone": "plain" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "All week the query runs with plan 7 in 20 ms. Query Store records it.",
+            "roman": "Poora hafta query plan 7 ke saath 20 ms mein chalti hai. Query Store record karta hai."
+          },
+          "on": ["e1"]
+        },
+        {
+          "text": {
+            "en": "After a statistics update the optimizer picks plan 9: 200 times slower.",
+            "roman": "Statistics update ke baad optimizer plan 9 chunta hai: 200 guna slow."
+          },
+          "on": ["e2"]
+        },
+        {
+          "text": { "en": "The report shows the query with both plans side by side.", "roman": "Report dono plans ke saath query dikhati hai." },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "`sp_query_store_force_plan` pins plan 7. No deployment, and you can undo it any time.",
+            "roman": "`sp_query_store_force_plan` plan 7 ko pin karta hai. Koi deployment nahi, aur kabhi bhi wapas le sakte hain."
+          },
+          "on": ["e4", "e5"]
+        },
+        {
+          "text": {
+            "en": "Forcing is first aid. Automatic plan correction in Azure SQL does this step for you.",
+            "roman": "Force karna first aid hai. Azure SQL mein automatic plan correction yeh kaam khud karta hai."
+          },
+          "on": ["e6"]
+        }
+      ]
+    },
+    {
+      "id": "diagnose-slow",
+      "section": 4,
+      "kind": "flow",
+      "title": { "en": "From \"it is slow\" to a fix", "roman": "\"Slow hai\" se hal tak" },
+      "summary": {
+        "en": "Go from **wide to narrow**: when, which query, why, fix, verify.",
+        "roman": "**Bare se chhote** ki taraf jayein: kab, kaun si query, kyun, hal, tasdeeq."
+      },
+      "nodes": [
+        {
+          "id": "w",
+          "label": { "en": "When?", "roman": "Kab?" },
+          "note": { "en": "now: dm_exec_requests\nbefore: Query Store", "roman": "abhi: dm_exec_requests\npehle: Query Store" },
+          "tone": "primary"
+        },
+        { "id": "q", "label": { "en": "Which query?", "roman": "Kaun si query?" }, "note": "Top Resource / Regressed", "tone": "primary" },
+        {
+          "id": "y",
+          "label": { "en": "Why?", "roman": "Kyun?" },
+          "note": { "en": "actual plan, waits", "roman": "actual plan, waits" },
+          "tone": "warn"
+        },
+        {
+          "id": "f",
+          "label": { "en": "Fix", "roman": "Hal" },
+          "note": { "en": "index, statistics, rewrite", "roman": "index, statistics, rewrite" },
+          "tone": "ok"
+        },
+        { "id": "v", "label": { "en": "Verify", "roman": "Tasdeeq" }, "note": "Query Store", "tone": "accent" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Slow right now needs live views. Slow yesterday needs history.", "roman": "Abhi slow ho to live views. Kal slow tha to history." },
+          "on": ["w"]
+        },
+        {
+          "text": { "en": "Find the query that uses the most or got worse.", "roman": "Woh query dhoondein jo sab se zyada leti hai ya kharab hui." },
+          "on": ["q"]
+        },
+        {
+          "text": {
+            "en": "Look for wrong estimates, scans, lookups, spills and implicit conversions.",
+            "roman": "Ghalat estimates, scans, lookups, spills aur implicit conversions dekhein."
+          },
+          "on": ["y"]
+        },
+        {
+          "text": {
+            "en": "Repair the cause. A forced plan or a hint can buy you time.",
+            "roman": "Wajah theek karein. Forced plan ya hint waqt dila sakta hai."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "Compare the runtime before and after. Do not trust the feeling.",
+            "roman": "Pehle aur baad ka runtime milayein. Andaze par na chalein."
+          },
+          "on": ["v"]
+        }
+      ]
+    }
+  ]
+}

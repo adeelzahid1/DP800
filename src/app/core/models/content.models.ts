@@ -102,6 +102,9 @@ export interface Question {
 
   /** Case-study grouping: id of a CaseStudy in the same bank. */
   caseId?: string;
+
+  /** Lesson diagram offered with the explanation: "subtopic/diagram-id". */
+  diagram?: string;
 }
 
 /** A question bank file: one per subtopic, lazily loaded. */
@@ -145,6 +148,8 @@ export interface SubtopicMeta {
   lessonFile: string;
   /** Relative URL of the question bank JSON under /content/ (absent for lesson-only). */
   questionFile?: string;
+  /** Relative URL of the lesson's diagrams JSON under /content/ (absent when it has none). */
+  diagramFile?: string;
   questionCount: number;
 }
 

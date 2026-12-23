@@ -1,0 +1,288 @@
+{
+  "subtopic": "d2-endpoint-security",
+  "diagrams": [
+    {
+      "id": "outbound-managed-identity",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "Azure SQL calls a model without a key", "roman": "Azure SQL key ke baghair model ko call karta hai" },
+      "summary": {
+        "en": "The credential says **who** and **where**. The role on the model resource says **yes**.",
+        "roman": "Credential batata hai **kaun** aur **kahan**. Model resource par role kehta hai **haan**."
+      },
+      "actors": [
+        { "id": "s", "label": "Azure SQL", "tone": "primary" },
+        { "id": "e", "label": "Entra ID", "tone": "accent" },
+        { "id": "m", "label": "Azure OpenAI", "tone": "ok" }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "at": "s",
+          "label": { "en": "credential: IDENTITY = 'Managed Identity'", "roman": "credential: IDENTITY = 'Managed Identity'" }
+        },
+        { "id": "e2", "from": "s", "to": "e", "label": { "en": "token for cognitiveservices", "roman": "cognitiveservices ka token" } },
+        { "id": "e3", "from": "e", "to": "s", "label": "token", "tone": "ok", "reply": true },
+        { "id": "e4", "from": "s", "to": "m", "label": { "en": "HTTPS + token", "roman": "HTTPS + token" } },
+        {
+          "id": "e5",
+          "at": "m",
+          "label": { "en": "role: Cognitive Services OpenAI User?", "roman": "role: Cognitive Services OpenAI User?" },
+          "tone": "warn"
+        },
+        { "id": "e6", "from": "m", "to": "s", "label": { "en": "embedding", "roman": "embedding" }, "tone": "ok", "reply": true }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The name of the credential is the URL of the endpoint. No key is stored.",
+            "roman": "Credential ka naam endpoint ka URL hai. Koi key save nahi hoti."
+          },
+          "on": ["e1"]
+        },
+        {
+          "text": {
+            "en": "The server identity gets a token for the resource id in the credential.",
+            "roman": "Server identity credential wale resource id ka token leti hai."
+          },
+          "on": ["e2", "e3"]
+        },
+        {
+          "text": {
+            "en": "The model resource checks the role. If the assignment is missing, you get 401 or 403.",
+            "roman": "Model resource role check karta hai. Role na ho to 401 ya 403 milta hai."
+          },
+          "on": ["e4", "e5"]
+        },
+        { "text": { "en": "All good: the vector comes back.", "roman": "Sab theek: vector wapas aata hai." }, "on": ["e6"] }
+      ]
+    },
+    {
+      "id": "credential-url-match",
+      "section": 0,
+      "kind": "decide",
+      "title": { "en": "Does the credential fit the URL?", "roman": "Kya credential URL par fit hai?" },
+      "summary": {
+        "en": "The credential name must be the **beginning of the called URL**, on an allowed domain.",
+        "roman": "Credential ka naam **call hone wale URL ka shuru** hona chahiye, allowed domain par."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Name has a query string (?…)?", "roman": "Naam mein query string (?…)?" },
+          "yes": { "en": "Invalid name", "roman": "Ghalat naam" },
+          "tone": "err"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "http, or another host name?", "roman": "http, ya doosra host?" },
+          "yes": { "en": "No match", "roman": "Match nahi" },
+          "tone": "err"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Path is not a prefix of the URL?", "roman": "Path URL ka prefix nahi?" },
+          "yes": { "en": "No match", "roman": "Match nahi" },
+          "tone": "err"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Domain not on the allowed list?", "roman": "Domain allowed list par nahi?" },
+          "yes": { "en": "Use API Management", "roman": "API Management use karein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Credential is used", "roman": "Credential use hota hai" },
+      "steps": [
+        {
+          "text": {
+            "en": "A credential name is a plain URL, for example `https://my.openai.azure.com`.",
+            "roman": "Credential ka naam seedha URL hai, jaise `https://my.openai.azure.com`."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "Protocol and full host name must be equal. Only HTTPS is allowed.",
+            "roman": "Protocol aur poora host name barabar hon. Sirf HTTPS ki ijazat hai."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "`…/openai` fits `…/openai/deployments/…`, but not the other way round.",
+            "roman": "`…/openai`, `…/openai/deployments/…` par fit hai, ulta nahi."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Azure SQL Database calls only known Azure domains. A third-party API needs a gateway in front.",
+            "roman": "Azure SQL Database sirf jaane pehchane Azure domains ko call karta hai. Third-party API ke aage gateway chahiye."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": {
+            "en": "The user also needs `REFERENCES` on the credential and `EXECUTE ANY EXTERNAL ENDPOINT`.",
+            "roman": "User ko credential par `REFERENCES` aur `EXECUTE ANY EXTERNAL ENDPOINT` bhi chahiye."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "dab-role",
+      "section": 2,
+      "kind": "decide",
+      "title": { "en": "Which role does DAB give a request?", "roman": "DAB request ko kaun sa role deta hai?" },
+      "summary": {
+        "en": "Every request runs with **exactly one role**. Roles are not added up.",
+        "roman": "Har request **sirf ek role** ke saath chalti hai. Roles jama nahi hote."
+      },
+      "rows": [
+        { "id": "r1", "ask": { "en": "No token?", "roman": "Token nahi?" }, "yes": "anonymous" },
+        { "id": "r2", "ask": { "en": "Token invalid or expired?", "roman": "Token ghalat ya expired?" }, "yes": "401", "tone": "err" },
+        { "id": "r3", "ask": { "en": "No X-MS-API-ROLE header?", "roman": "X-MS-API-ROLE header nahi?" }, "yes": "authenticated", "tone": "primary" },
+        { "id": "r4", "ask": { "en": "Header role not in the token?", "roman": "Header wala role token mein nahi?" }, "yes": "403", "tone": "err" }
+      ],
+      "otherwise": { "en": "The role from the header", "roman": "Header wala role" },
+      "steps": [
+        {
+          "text": {
+            "en": "Whatever `anonymous` may do is open to the whole internet.",
+            "roman": "`anonymous` jo kar sakta hai woh poore internet ke liye khula hai."
+          },
+          "on": ["r1"]
+        },
+        { "text": { "en": "401: DAB does not know who you are.", "roman": "401: DAB nahi jaanta ke aap kaun hain." }, "on": ["r2"] },
+        {
+          "text": { "en": "A valid token alone does not activate your special role.", "roman": "Sirf sahi token se aap ka khaas role active nahi hota." },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "403: we know you, but this role is not yours.", "roman": "403: hum aap ko jaante hain, lekin yeh role aap ka nahi." },
+          "on": ["r4"]
+        },
+        {
+          "text": {
+            "en": "Then the permissions of that role decide about the action, the fields and the rows.",
+            "roman": "Phir us role ki permissions action, fields aur rows ka faisla karti hain."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "dab-request-gates",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "Five gates for every request", "roman": "Har request ke liye paanch darwaze" },
+      "summary": {
+        "en": "Identity, role, action, fields, rows: **each gate narrows** what comes back.",
+        "roman": "Identity, role, action, fields, rows: **har darwaza** nateeja chhota karta hai."
+      },
+      "nodes": [
+        { "id": "t", "label": { "en": "Token", "roman": "Token" }, "note": { "en": "valid?", "roman": "sahi hai?" }, "tone": "primary" },
+        { "id": "r", "label": { "en": "Role", "roman": "Role" }, "note": { "en": "exactly one", "roman": "sirf ek" }, "tone": "primary" },
+        { "id": "a", "label": { "en": "Action", "roman": "Action" }, "note": { "en": "read allowed?", "roman": "read ki ijazat?" }, "tone": "warn" },
+        { "id": "f", "label": { "en": "Fields", "roman": "Fields" }, "note": { "en": "Salary excluded", "roman": "Salary excluded" }, "tone": "warn" },
+        { "id": "p", "label": { "en": "Rows", "roman": "Rows" }, "note": "@item.OwnerId eq @claims.userId", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Signature, audience and issuer of the JWT are checked.", "roman": "JWT ka signature, audience aur issuer check hota hai." },
+          "on": ["t"]
+        },
+        { "text": { "en": "One role becomes active for this request.", "roman": "Is request ke liye ek role active hota hai." }, "on": ["r"] },
+        {
+          "text": {
+            "en": "Does the entity allow this action for the role? Without an entry the answer is no.",
+            "roman": "Kya entity is role ko yeh action deti hai? Entry na ho to jawab nahi."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": { "en": "Excluded fields are neither returned nor accepted.", "roman": "Excluded fields na wapas aati hain na li jati hain." },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "The database policy becomes part of the WHERE clause. It works for read, update and delete.",
+            "roman": "Database policy WHERE clause ka hissa banti hai. Yeh read, update aur delete par chalti hai."
+          },
+          "on": ["p"]
+        }
+      ]
+    },
+    {
+      "id": "network-layers",
+      "section": 4,
+      "kind": "nest",
+      "title": { "en": "Defense in depth around the API", "roman": "API ke gird defense in depth" },
+      "summary": { "en": "If one layer fails, **the next one still holds**.", "roman": "Ek layer fail ho to **agli phir bhi rokti hai**." },
+      "boxes": [
+        {
+          "id": "n",
+          "label": { "en": "Network", "roman": "Network" },
+          "note": { "en": "private endpoints, firewall, TLS", "roman": "private endpoints, firewall, TLS" },
+          "tone": "accent",
+          "children": [
+            {
+              "id": "g",
+              "label": "API Management",
+              "note": { "en": "throttling, keys, IP filter", "roman": "throttling, keys, IP filter" },
+              "tone": "primary",
+              "children": [
+                {
+                  "id": "d",
+                  "label": "Data API builder",
+                  "note": { "en": "roles, fields, policies", "roman": "roles, fields, policies" },
+                  "tone": "warn",
+                  "children": [
+                    {
+                      "id": "s",
+                      "label": { "en": "Database", "roman": "Database" },
+                      "note": { "en": "least-privilege identity, RLS", "roman": "least-privilege identity, RLS" },
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Private endpoints keep the traffic off the public internet.",
+            "roman": "Private endpoints traffic ko public internet se door rakhte hain."
+          },
+          "on": ["n"]
+        },
+        {
+          "text": {
+            "en": "The gateway limits calls per partner, before they cost anything.",
+            "roman": "Gateway har partner ki calls ko had mein rakhta hai, kharcha hone se pehle."
+          },
+          "on": ["g"]
+        },
+        {
+          "text": {
+            "en": "DAB decides per role about actions, fields and rows.",
+            "roman": "DAB har role ke liye actions, fields aur rows ka faisla karta hai."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "Even a bug in the API cannot read more than its database identity and RLS allow.",
+            "roman": "API mein bug ho to bhi database identity aur RLS se zyada nahi parha ja sakta."
+          },
+          "on": ["s"]
+        }
+      ]
+    }
+  ]
+}

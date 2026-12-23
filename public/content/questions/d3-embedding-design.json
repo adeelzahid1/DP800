@@ -24,7 +24,8 @@
       "answer": ["a"],
       "explanation": { "en": "Embeddings work best on text with semantic meaning. IDs, SKUs, prices and dates add tokens without meaning; keep them as columns for exact filters and sorting." },
       "example": { "en": "CONCAT_WS(N' | ', N'Title: ' + Name, Description)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/embed-or-filter"
     },
     {
       "id": "d3-ed-0002",
@@ -32,15 +33,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Users search \"red waterproof jacket under $100\". How should price be handled?" },
       "options": [
-        { "id": "a", "text": { "en": "Keep Price as a relational column and filter with WHERE Price < 100 alongside the vector search on descriptive text" } },
-        { "id": "b", "text": { "en": "Add the price to the embedded text so the vector captures it" } },
-        { "id": "c", "text": { "en": "Create a separate embedding of the price" } },
-        { "id": "d", "text": { "en": "Ignore price; vectors understand budgets" } }
+        { "id": "a", "text": { "en": "Filter on the Price column, and use vector search for the description" } },
+        { "id": "b", "text": { "en": "Add the price to the text, and let vector search compare the amounts" } },
+        { "id": "c", "text": { "en": "Store the price as a second vector, and combine the two distances" } },
+        { "id": "d", "text": { "en": "Search the text first, and let the user sort the results by price" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Numeric constraints are exact and best expressed as predicates; vectors capture meaning, not reliable numeric comparisons. Latest vector indexes apply WHERE filters during the search (iterative filtering)." },
+      "explanation": { "en": "A numeric limit is exact and belongs in a predicate such as WHERE Price < 100; latest-version vector indexes apply it during the search. Vectors capture meaning, not reliable number comparisons ([[b,c]]), and sorting ([[d]]) still shows jackets above the budget." },
       "example": { "en": "SELECT TOP (10) WITH APPROXIMATE … FROM VECTOR_SEARCH(…) AS r WHERE p.Price < 100 ORDER BY r.distance;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-embedding-design/embed-or-filter"
     },
     {
       "id": "d3-ed-0003",
@@ -51,11 +53,11 @@
         { "id": "a", "text": { "en": "Customer review text" } },
         { "id": "b", "text": { "en": "Support ticket body" } },
         { "id": "c", "text": { "en": "Knowledge-base article title" } },
-        { "id": "d", "text": { "en": "OrderId" } },
-        { "id": "e", "text": { "en": "ModifiedDate" } }
+        { "id": "d", "text": { "en": "Order ID" } },
+        { "id": "e", "text": { "en": "Modified date" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Free-form text with meaning makes useful embeddings. Identifiers and timestamps belong in filters, joins and sorting." },
+      "explanation": { "en": "Free text with meaning makes useful embeddings. Identifiers ([[d]]) and timestamps ([[e]]) belong in filters, joins and sorting." },
       "example": { "en": "Embed the ticket body; filter on ModifiedDate in WHERE." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -65,15 +67,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Title, category name and description all help describe a product. What's a good way to build the embedding input?" },
       "options": [
-        { "id": "a", "text": { "en": "Concatenate them into one labeled text, e.g. 'Title: … | Category: … | Description: …'" } },
-        { "id": "b", "text": { "en": "Embed only the category name" } },
-        { "id": "c", "text": { "en": "Add the three vectors together element by element" } },
-        { "id": "d", "text": { "en": "Embed the CategoryId instead of its name" } }
+        { "id": "a", "text": { "en": "Combine them in one labeled text, such as 'Title: … | Category: …'" } },
+        { "id": "b", "text": { "en": "Embed each one separately, and add the three vectors together" } },
+        { "id": "c", "text": { "en": "Combine the keys in one text, such as '1042 | 17 | 3'" } },
+        { "id": "d", "text": { "en": "Embed the longest one, because it has the most information" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A composed, labeled text gives the model full context in one embedding. Category alone is too thin, vector addition isn't supported on the vector type, and IDs carry no meaning." },
+      "explanation": { "en": "A composed, labeled text gives the model the full context in one embedding. The vector type doesn't support addition ([[b]]), keys carry no meaning ([[c]]), and the longest column alone ([[d]]) may leave out the title or the category." },
       "example": { "en": "CONCAT_WS(N' | ', N'Title: ' + p.Name, N'Category: ' + c.Name, N'Description: ' + p.Description)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads", "https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads", "https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"],
+      "diagram": "d3-embedding-design/embedding-input-pipeline"
     },
     {
       "id": "d3-ed-0005",
@@ -81,13 +84,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A CaseNotes column often contains customer phone numbers and national ID numbers. What's the best embedding design choice?" },
       "options": [
-        { "id": "a", "text": { "en": "Redact or exclude the sensitive values before embedding, because the text is sent to the model endpoint" } },
-        { "id": "b", "text": { "en": "Embed it as is; embeddings can't be reversed, so it's always safe" } },
-        { "id": "c", "text": { "en": "Embed only the phone numbers" } },
-        { "id": "d", "text": { "en": "Apply dynamic data masking; it masks text sent to models" } }
+        { "id": "a", "text": { "en": "Remove or redact the sensitive values before the text is embedded" } },
+        { "id": "b", "text": { "en": "Mask the column with dynamic data masking, and embed the masked text" } },
+        { "id": "c", "text": { "en": "Embed the text as it is, because a vector cannot be read by people" } },
+        { "id": "d", "text": { "en": "Encrypt the vectors after they are created, and keep the text as it is" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Generating embeddings sends the source text to the model provider, so minimize sensitive content. Phone and ID numbers add no semantic value, and dynamic data masking only affects query results for unprivileged users, not what your embedding job sends." },
+      "explanation": { "en": "Generating an embedding sends the source text to the model endpoint, so take sensitive values out first; they add no meaning to the search anyway. Dynamic data masking ([[b]]) changes what unprivileged users see, not what a privileged job reads. An unreadable vector ([[c]]) or an encrypted one ([[d]]) doesn't change what was sent." },
       "example": { "en": "REGEXP_REPLACE(CaseNotes, '\\d{3}-\\d{3}-\\d{4}', '[PHONE]')" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -97,13 +100,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why does Microsoft Learn suggest storing vectors in a separate embeddings table rather than in the source table?" },
       "options": [
-        { "id": "a", "text": { "en": "It makes it easier to track the space vectors use and to rebuild embeddings without affecting the source data" } },
-        { "id": "b", "text": { "en": "Vector columns can't exist in tables that have text columns" } },
-        { "id": "c", "text": { "en": "It's required for VECTOR_DISTANCE to work" } },
-        { "id": "d", "text": { "en": "It encrypts the vectors automatically" } }
+        { "id": "a", "text": { "en": "It keeps the space for vectors visible and lets you rebuild them separately" } },
+        { "id": "b", "text": { "en": "It keeps the vectors encrypted and lets you hide them from other users" } },
+        { "id": "c", "text": { "en": "It is required for VECTOR_DISTANCE, which reads one vector column per table" } },
+        { "id": "d", "text": { "en": "It is required for vector indexes, which need a table without text columns" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A dedicated table isolates storage and regeneration work (and supports one-to-many chunks). Vectors can sit next to text, VECTOR_DISTANCE works anywhere, and separation doesn't encrypt anything." },
+      "explanation": { "en": "A separate table isolates storage and regeneration work, and it supports several chunks per source row. It doesn't encrypt anything ([[b]]), and neither VECTOR_DISTANCE ([[c]]) nor a vector index ([[d]]) requires it: vectors can sit next to text." },
       "example": { "en": "dbo.ProductEmbeddings(ProductId FK, Embedding VECTOR(1536), ModelVersion)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -121,7 +124,8 @@
       "answer": ["a"],
       "explanation": { "en": "Chunking addresses input limits, precision and prompt size. Whether a search is exact or approximate depends on kNN vs ANN, not on chunking." },
       "example": { "en": "A 60-page manual becomes ~150 focused chunks." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-size-tradeoff"
     },
     {
       "id": "d3-ed-0008",
@@ -129,13 +133,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In AI_GENERATE_CHUNKS with CHUNK_TYPE = FIXED, what unit is CHUNK_SIZE measured in?" },
       "options": [
-        { "id": "a", "text": { "en": "Characters" } },
-        { "id": "b", "text": { "en": "Tokens" } },
-        { "id": "c", "text": { "en": "Words" } },
-        { "id": "d", "text": { "en": "Bytes" } }
+        { "id": "a", "text": { "en": "In characters of the text" } },
+        { "id": "b", "text": { "en": "In tokens of the model" } },
+        { "id": "c", "text": { "en": "In words of the text" } },
+        { "id": "d", "text": { "en": "In bytes of UTF-16 storage" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CHUNK_SIZE sets the character count of each chunk. Models count tokens, so leave headroom when sizing chunks against a token limit." },
+      "explanation": { "en": "CHUNK_SIZE sets the number of characters per chunk. Models count tokens ([[b]]), so leave headroom when you size chunks against a token limit. It counts neither words ([[c]]) nor bytes ([[d]]), which matters for nvarchar text." },
       "example": { "en": "CHUNK_SIZE = 1500 → up to 1,500 characters per chunk." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -145,15 +149,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does OVERLAP = 10 mean in AI_GENERATE_CHUNKS(…, CHUNK_SIZE = 500, OVERLAP = 10)?" },
       "options": [
-        { "id": "a", "text": { "en": "Each chunk includes preceding text equal to 10% of the chunk size (50 characters)" } },
-        { "id": "b", "text": { "en": "Ten characters overlap between chunks" } },
-        { "id": "c", "text": { "en": "Ten chunks are returned" } },
-        { "id": "d", "text": { "en": "Chunks overlap by ten words" } }
+        { "id": "a", "text": { "en": "Each chunk repeats up to 50 characters of the preceding text" } },
+        { "id": "b", "text": { "en": "Each chunk repeats up to 10 characters of the preceding text" } },
+        { "id": "c", "text": { "en": "Each chunk repeats up to 10 words of the preceding text" } },
+        { "id": "d", "text": { "en": "Each chunk repeats up to 10 tokens of the preceding text" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OVERLAP is a percentage (0–50, default 0) applied to CHUNK_SIZE to compute how many characters of the previous text are repeated." },
+      "explanation": { "en": "OVERLAP is a percentage (0–50, default 0) of CHUNK_SIZE: 10% of 500 is 50 characters. It isn't a number of characters ([[b]]), words ([[c]]) or tokens ([[d]])." },
       "example": { "en": "Overlap helps when a key sentence falls on a chunk boundary." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-overlap"
     },
     {
       "id": "d3-ed-0010",
@@ -177,13 +182,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "On a database at compatibility level 160, a query using AI_GENERATE_CHUNKS fails because the function can't be found. What's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Raise the database compatibility level to 170 or higher" } },
-        { "id": "b", "text": { "en": "Enable 'clr enabled'" } },
-        { "id": "c", "text": { "en": "Create an external model first" } },
-        { "id": "d", "text": { "en": "Install Machine Learning Services" } }
+        { "id": "a", "text": { "en": "Set the compatibility level to 170 or higher" } },
+        { "id": "b", "text": { "en": "Turn on the PREVIEW_FEATURES configuration" } },
+        { "id": "c", "text": { "en": "Create an external model for the database" } },
+        { "id": "d", "text": { "en": "Install Machine Learning Services on the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AI_GENERATE_CHUNKS requires compatibility level 170; below that, the engine doesn't find it. It doesn't use CLR, an external model or ML Services (it only splits text)." },
+      "explanation": { "en": "AI_GENERATE_CHUNKS requires compatibility level 170; below that, the engine doesn't find the function. A preview setting ([[b]]) doesn't change the compatibility level, and because the function only splits text, it needs no model ([[c]]) and no extra service ([[d]])." },
       "example": { "en": "ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 170;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -211,13 +216,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does ENABLE_CHUNK_SET_ID = 1 add?" },
       "options": [
-        { "id": "a", "text": { "en": "A chunk_set_id column that groups all chunks produced from the same source value or row" } },
-        { "id": "b", "text": { "en": "A primary key on the output" } },
-        { "id": "c", "text": { "en": "The source table's primary key" } },
-        { "id": "d", "text": { "en": "An embedding for each chunk" } }
+        { "id": "a", "text": { "en": "A column that groups the chunks of the same source value" } },
+        { "id": "b", "text": { "en": "A column that numbers the chunks inside each source value" } },
+        { "id": "c", "text": { "en": "A column that holds the primary key of the source row" } },
+        { "id": "d", "text": { "en": "A column that holds the hash of the text in each chunk" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "chunk_set_id numbers each source's set of chunks; chunk_order and chunk_offset restart per set. It isn't your table's key, so still select the source key (e.g., d.DocumentId) alongside the chunks." },
+      "explanation": { "en": "chunk_set_id gives each source value its own number. The order inside a source ([[b]]) is chunk_order, which is always returned. The function doesn't know your key ([[c]]), so select it next to the chunks, and it doesn't return a hash ([[d]])." },
       "example": { "en": "SELECT d.DocumentId, c.chunk_set_id, c.chunk_order FROM dbo.Documents d CROSS APPLY AI_GENERATE_CHUNKS(…, ENABLE_CHUNK_SET_ID = 1) c;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -247,7 +252,8 @@
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c1" },
       "explanation": { "en": "A table-valued function that takes a column from the outer row needs CROSS APPLY. CHUNK_TYPE must be the literal FIXED (not a column value), and the overlap parameter is OVERLAP." },
       "example": { "en": "Add AI_GENERATE_EMBEDDINGS(c.chunk USE MODEL m) to the select list to embed in the same pass." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-overlap"
     },
     {
       "id": "d3-ed-0015",
@@ -271,13 +277,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A developer sets OVERLAP = 60 to maximize context. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "An error: OVERLAP must be a whole number from 0 to 50" } },
-        { "id": "b", "text": { "en": "Each chunk repeats 60% of the previous text" } },
-        { "id": "c", "text": { "en": "OVERLAP is silently capped at 50" } },
-        { "id": "d", "text": { "en": "OVERLAP is treated as 60 characters" } }
+        { "id": "a", "text": { "en": "An error is raised, because OVERLAP must be from 0 to 50" } },
+        { "id": "b", "text": { "en": "Each chunk repeats 60% of the chunk size from the previous text" } },
+        { "id": "c", "text": { "en": "The value is lowered to 50, and the chunks are returned" } },
+        { "id": "d", "text": { "en": "The value is read as 60 characters, and the chunks are returned" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OVERLAP is a percentage constrained to 0–50 and can't be NULL or negative; out-of-range values are invalid rather than capped or reinterpreted." },
+      "explanation": { "en": "OVERLAP is a whole-number percentage from 0 to 50 and can't be NULL or negative. A value outside that range is invalid: it isn't accepted ([[b]]), lowered to the maximum ([[c]]) or read in another unit ([[d]])." },
       "example": { "en": "Typical choices: 0–20% depending on how often ideas span boundaries." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -303,15 +309,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the main risk of making chunks very large (for example 20,000 characters)?" },
       "options": [
-        { "id": "a", "text": { "en": "Each vector blends many topics, so matches are less precise, inputs may exceed token limits, and RAG prompts carry irrelevant text" } },
-        { "id": "b", "text": { "en": "Vectors get more dimensions" } },
-        { "id": "c", "text": { "en": "Vector indexes can't be created" } },
-        { "id": "d", "text": { "en": "Chunks lose all context" } }
+        { "id": "a", "text": { "en": "Each vector mixes several topics, so matches become less precise" } },
+        { "id": "b", "text": { "en": "Each vector gets more dimensions, so it takes more space to store" } },
+        { "id": "c", "text": { "en": "Each chunk loses its context, so it is unclear what the text is about" } },
+        { "id": "d", "text": { "en": "Each chunk needs its own vector index, so searches become slower" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Oversized chunks dilute semantic focus and waste prompt tokens. Dimension count is fixed by the model, vector indexes don't care about chunk size, and losing context is the risk of chunks that are too small." },
+      "explanation": { "en": "Oversized chunks dilute the meaning, can exceed the token limit and fill RAG prompts with irrelevant text. The model fixes the number of dimensions ([[b]]), lost context ([[c]]) is the risk of chunks that are too small, and one vector index covers the whole column ([[d]])." },
       "example": { "en": "Retrieving one 20,000-character chunk for a one-line answer inflates LLM cost." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-size-tradeoff"
     },
     {
       "id": "d3-ed-0019",
@@ -319,15 +326,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Retrieved chunks like \"It must be renewed every 12 months.\" don't say what must be renewed. What's the likely cause and fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Chunks are too small or cut at bad boundaries; use larger or overlapping chunks, or prefix each chunk with its document/section title" } },
-        { "id": "b", "text": { "en": "The model has too few dimensions" } },
-        { "id": "c", "text": { "en": "The vector index uses the wrong metric" } },
-        { "id": "d", "text": { "en": "The text must be normalized with VECTOR_NORMALIZE" } }
+        { "id": "a", "text": { "en": "The chunks are too small; use larger or overlapping chunks with a title" } },
+        { "id": "b", "text": { "en": "The vectors are too small; use a model that returns more dimensions" } },
+        { "id": "c", "text": { "en": "The metric is wrong; use euclidean distance in place of cosine" } },
+        { "id": "d", "text": { "en": "The vectors are too long; use VECTOR_NORMALIZE before you store them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Missing context is a chunking problem. Adding overlap, structure-aware boundaries or a title prefix keeps the subject in each chunk. Dimensions, metrics and normalization don't restore missing words." },
+      "explanation": { "en": "Missing context is a chunking problem: overlap, better boundaries or a title prefix keeps the subject in each chunk. More dimensions ([[b]]), another metric ([[c]]) or normalized vectors ([[d]]) don't bring back words that the chunk doesn't contain." },
       "example": { "en": "AI_GENERATE_EMBEDDINGS(CONCAT(d.Title, N' - ', c.chunk) USE MODEL m)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunking-strategy"
     },
     {
       "id": "d3-ed-0020",
@@ -335,15 +343,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Why add overlap between fixed-size chunks?" },
       "options": [
-        { "id": "a", "text": { "en": "So an idea that straddles a chunk boundary still appears whole in at least one chunk" } },
-        { "id": "b", "text": { "en": "To reduce the number of chunks" } },
-        { "id": "c", "text": { "en": "To compress the text" } },
-        { "id": "d", "text": { "en": "To make chunks exact duplicates for redundancy" } }
+        { "id": "a", "text": { "en": "An idea that crosses a boundary stays whole in at least one chunk" } },
+        { "id": "b", "text": { "en": "A document gets fewer chunks, so it takes less space to store" } },
+        { "id": "c", "text": { "en": "A chunk that is lost can be restored from the text of the next one" } },
+        { "id": "d", "text": { "en": "A query matches more chunks, so the results contain more documents" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Overlap repeats some preceding text so boundary-spanning sentences remain retrievable. It slightly increases chunk count and storage rather than reducing them, and doesn't compress or duplicate whole chunks." },
+      "explanation": { "en": "Overlap repeats some of the preceding text, so sentences at a boundary can still be found. It increases the number of chunks and the storage ([[b]]), it isn't a backup ([[c]]), and more matching chunks usually come from the same document ([[d]])." },
       "example": { "en": "OVERLAP = 15 with CHUNK_SIZE = 1000 repeats 150 characters." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-overlap"
     },
     {
       "id": "d3-ed-0021",
@@ -360,7 +369,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "Decide what text matters, shape it, cut it to size, embed each piece, then store with keys and index for search." },
       "example": { "en": "One INSERT … SELECT … CROSS APPLY can perform steps 2–5." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-embedding-design/embedding-input-pipeline"
     },
     {
       "id": "d3-ed-0022",
@@ -368,15 +378,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which table design best supports chunked documents for search and RAG citations?" },
       "options": [
-        { "id": "a", "text": { "en": "A child table with one row per chunk: key, DocumentId (FK), ChunkOrder, ChunkText and the vector" } },
-        { "id": "b", "text": { "en": "One vector column on dbo.Documents holding the average of all chunk vectors" } },
-        { "id": "c", "text": { "en": "One JSON column on dbo.Documents containing all chunk texts, without vectors" } },
-        { "id": "d", "text": { "en": "A separate table per document" } }
+        { "id": "a", "text": { "en": "A child table with one row per chunk: document key, order, text and vector" } },
+        { "id": "b", "text": { "en": "One vector column in the documents table with the average of the chunk vectors" } },
+        { "id": "c", "text": { "en": "One JSON column in the documents table with the text of all chunks" } },
+        { "id": "d", "text": { "en": "One table per document, with the text and the vector of each chunk" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A one-to-many chunk table lets you search chunks, return their text for prompts, cite their order, and join back to the document. Averaging loses precision, JSON blobs can't be vector-searched, and per-document tables don't scale." },
+      "explanation": { "en": "One row per chunk lets you search chunks, return their text for a prompt, cite their position and join back to the document. An average ([[b]]) loses the details, a JSON column without vectors ([[c]]) can't be searched by meaning, and a table per document ([[d]]) doesn't scale." },
       "example": { "en": "SELECT d.Title, ch.ChunkOrder, ch.ChunkText FROM … JOIN dbo.Documents d ON d.DocumentId = ch.DocumentId" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-table"
     },
     {
       "id": "d3-ed-0023",
@@ -384,15 +395,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You want paragraph-based chunks (split on blank lines) inside the database. AI_GENERATE_CHUNKS only offers FIXED. What can you use?" },
       "options": [
-        { "id": "a", "text": { "en": "REGEXP_SPLIT_TO_TABLE with a blank-line pattern, then embed each paragraph (optionally re-chunking long paragraphs)" } },
-        { "id": "b", "text": { "en": "VECTOR_NORMALIZE" } },
-        { "id": "c", "text": { "en": "STRING_AGG" } },
-        { "id": "d", "text": { "en": "It isn't possible in T-SQL" } }
+        { "id": "a", "text": { "en": "REGEXP_SPLIT_TO_TABLE with a pattern for blank lines" } },
+        { "id": "b", "text": { "en": "STRING_SPLIT with two line breaks as the separator" } },
+        { "id": "c", "text": { "en": "AI_GENERATE_CHUNKS with CHUNK_TYPE = PARAGRAPH" } },
+        { "id": "d", "text": { "en": "STRING_AGG with a line break as the separator" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_SPLIT_TO_TABLE splits a string into rows by a regular expression, enabling structure-aware chunking. VECTOR_NORMALIZE works on vectors, and STRING_AGG concatenates rather than splits." },
+      "explanation": { "en": "REGEXP_SPLIT_TO_TABLE splits a string into rows with a regular expression; afterwards you can split long paragraphs again. The separator of STRING_SPLIT is a single character ([[b]]), FIXED is the only chunk type ([[c]]), and STRING_AGG ([[d]]) joins strings instead of splitting them." },
       "example": { "en": "SELECT value FROM REGEXP_SPLIT_TO_TABLE(@body, '\\r?\\n\\s*\\r?\\n');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-split-to-table-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-split-to-table-transact-sql"],
+      "diagram": "d3-embedding-design/chunking-strategy"
     },
     {
       "id": "d3-ed-0024",
@@ -400,15 +412,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A vector search over DocumentChunks returns three chunks from the same document in the top 5. The UI should list each document once. What should the query do?" },
       "options": [
-        { "id": "a", "text": { "en": "Run the vector search in a subquery, then group by DocumentId (keeping the best distance) and join to Documents" } },
-        { "id": "b", "text": { "en": "Store only one chunk per document" } },
-        { "id": "c", "text": { "en": "Add DISTINCT directly to SELECT TOP (5) WITH APPROXIMATE" } },
-        { "id": "d", "text": { "en": "Sort by DocumentId DESC inside VECTOR_SEARCH" } }
+        { "id": "a", "text": { "en": "Search in a subquery, then group by document and keep the best distance" } },
+        { "id": "b", "text": { "en": "Search with SELECT DISTINCT TOP (5) on the document key and the distance" } },
+        { "id": "c", "text": { "en": "Search as before, and sort the result by the document key in the application" } },
+        { "id": "d", "text": { "en": "Search for the first chunk of each document, and skip the other chunks" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Aggregation and DISTINCT require the subquery pattern with TOP … WITH APPROXIMATE; then group by document and keep MIN(distance). Storing one chunk loses content, and VECTOR_SEARCH only orders by distance ascending." },
+      "explanation": { "en": "Grouping needs the subquery pattern with TOP … WITH APPROXIMATE; then keep MIN(distance) per DocumentId and join to Documents. DISTINCT ([[b]]) keeps rows whose distances differ, sorting ([[c]]) still lists duplicates, and searching first chunks ([[d]]) misses the rest of the content." },
       "example": { "en": "SELECT DocumentId, MIN(distance) AS best FROM (SELECT TOP (50) WITH APPROXIMATE …) v GROUP BY DocumentId" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-table"
     },
     {
       "id": "d3-ed-0025",
@@ -432,13 +445,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does chunk_offset report?" },
       "options": [
-        { "id": "a", "text": { "en": "The position where the chunk starts within the source text" } },
-        { "id": "b", "text": { "en": "The number of tokens in the chunk" } },
-        { "id": "c", "text": { "en": "The distance from the query vector" } },
-        { "id": "d", "text": { "en": "The overlap percentage" } }
+        { "id": "a", "text": { "en": "The position in the source text where the chunk starts" } },
+        { "id": "b", "text": { "en": "The position of the chunk among the chunks of the source" } },
+        { "id": "c", "text": { "en": "The number of characters in the text of the chunk" } },
+        { "id": "d", "text": { "en": "The number of characters shared with the previous chunk" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "chunk_offset is the chunk's position relative to the start of the source (1, 51, 101… in the docs' 50-character example). Token counts, distances and overlap aren't reported." },
+      "explanation": { "en": "chunk_offset is the start position of the chunk in the source. The position among the chunks ([[b]]) is chunk_order, the number of characters ([[c]]) is chunk_length, and the overlap ([[d]]) isn't returned." },
       "example": { "en": "Store ChunkOffset to highlight the matched passage in the original document." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -448,13 +461,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's an advantage of defining chunking rules in T-SQL near the source tables?" },
       "options": [
-        { "id": "a", "text": { "en": "You can change chunk size or splitting behavior by adjusting a query instead of changing application code" } },
-        { "id": "b", "text": { "en": "It removes the need to re-embed after changing rules" } },
-        { "id": "c", "text": { "en": "It makes embeddings smaller" } },
-        { "id": "d", "text": { "en": "It eliminates token limits" } }
+        { "id": "a", "text": { "en": "You can change the rules in a query, without a new version of the app" } },
+        { "id": "b", "text": { "en": "You can change the rules in a query, without creating new embeddings" } },
+        { "id": "c", "text": { "en": "You can make the vectors smaller, because SQL compresses the chunks" } },
+        { "id": "d", "text": { "en": "You can send longer texts, because SQL removes the limit of the model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keeping chunking in SQL centralizes the rules next to the data. You still have to regenerate chunks and embeddings when rules change, vector size is set by the model, and token limits still apply." },
+      "explanation": { "en": "Chunking in SQL keeps the rules next to the data. After a change you still have to regenerate the chunks and embeddings ([[b]]), the model decides the size of a vector ([[c]]), and its token limit still applies ([[d]])." },
       "example": { "en": "Parameterize CHUNK_SIZE in a stored procedure used by the embedding job." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -464,13 +477,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Wikipedia-style articles are searched both by title (\"find the article about X\") and by content (\"which article explains Y\"). What embedding design fits?" },
       "options": [
-        { "id": "a", "text": { "en": "Two vector columns, such as title_vector and content_vector, queried depending on the search type" } },
-        { "id": "b", "text": { "en": "One vector of the article ID" } },
-        { "id": "c", "text": { "en": "Only a title vector" } },
-        { "id": "d", "text": { "en": "One vector of title and content multiplied together" } }
+        { "id": "a", "text": { "en": "Two vector columns, one for the title and one for the content" } },
+        { "id": "b", "text": { "en": "One vector column, for the title and the article ID combined" } },
+        { "id": "c", "text": { "en": "One vector column, for the content without the title" } },
+        { "id": "d", "text": { "en": "Two vector columns, both for the content, with different metrics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Separate embeddings per field let each search use the most relevant representation (the Microsoft sample uses title_vector and content_vector). IDs carry no meaning, title-only misses content questions, and vectors can't be multiplied with the vector type." },
+      "explanation": { "en": "A separate embedding per field lets each search use the best representation, as in the Microsoft sample with title_vector and content_vector. An ID adds no meaning, and the content can't be searched ([[b]]). Content alone ([[c]]) weakens title searches, and the metric isn't a property of a column ([[d]])." },
       "example": { "en": "VECTOR_SEARCH(TABLE = dbo.wikipedia_articles AS t, COLUMN = content_vector, …)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
     },
@@ -480,15 +493,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Agents often search for exact part numbers like \"PX-4410-B\". What's the best approach for those lookups?" },
       "options": [
-        { "id": "a", "text": { "en": "Equality or full-text search on the code column; use embeddings for descriptive questions" } },
-        { "id": "b", "text": { "en": "Embed the part number alone and use cosine distance" } },
-        { "id": "c", "text": { "en": "Increase the embedding dimensions" } },
-        { "id": "d", "text": { "en": "Chunk the part number into characters" } }
+        { "id": "a", "text": { "en": "Equality or full-text search on the column with the part number" } },
+        { "id": "b", "text": { "en": "Vector search on an embedding of the part number by itself" } },
+        { "id": "c", "text": { "en": "Vector search on embeddings with a larger number of dimensions" } },
+        { "id": "d", "text": { "en": "Vector search on chunks with one character of the part number each" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Embeddings capture meaning and can blur near-identical codes; exact identifiers are better matched exactly or with full-text. More dimensions or character chunks don't make vectors exact." },
+      "explanation": { "en": "Exact identifiers are matched best exactly or with full-text; keep embeddings for descriptive questions. Embeddings can blur nearly identical codes, whether you embed the code alone ([[b]]), with more dimensions ([[c]]) or in small pieces ([[d]])." },
       "example": { "en": "WHERE PartNumber = @code — or hybrid search combining full-text and vectors." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/embed-or-filter"
     },
     {
       "id": "d3-ed-0030",
@@ -496,15 +510,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why prefix each chunk with its document title before embedding?" },
       "options": [
-        { "id": "a", "text": { "en": "So each chunk's vector carries the document's subject even when the chunk text doesn't mention it" } },
-        { "id": "b", "text": { "en": "To make chunks shorter" } },
-        { "id": "c", "text": { "en": "Because AI_GENERATE_EMBEDDINGS requires a title" } },
-        { "id": "d", "text": { "en": "To avoid needing a DocumentId" } }
+        { "id": "a", "text": { "en": "The vector reflects the subject, even if the chunk text leaves it out" } },
+        { "id": "b", "text": { "en": "The vector becomes shorter, because the title replaces some of the text" } },
+        { "id": "c", "text": { "en": "The function requires a title before it accepts the text of a chunk" } },
+        { "id": "d", "text": { "en": "The table needs no document key, because the title identifies the row" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A short context prefix grounds chunks that use pronouns or omit the topic. It slightly lengthens input, isn't required by the function, and you still need the key to join back." },
+      "explanation": { "en": "A short prefix helps chunks that use pronouns or don't mention the topic. It makes the input slightly longer and doesn't change the size of the vector ([[b]]), AI_GENERATE_EMBEDDINGS doesn't require it ([[c]]), and you still need the key to join back ([[d]])." },
       "example": { "en": "CONCAT(N'Employee Handbook > Leave policy: ', c.chunk)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunking-strategy"
     },
     {
       "id": "d3-ed-0031",
@@ -512,16 +527,17 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two symptoms suggest your chunks are too large? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Embedding requests fail with input-too-long errors" } },
-        { "id": "b", "text": { "en": "Retrieved chunks contain the answer buried among unrelated topics" } },
-        { "id": "c", "text": { "en": "Retrieved chunks lack the subject they refer to" } },
-        { "id": "d", "text": { "en": "Vectors have the wrong number of dimensions" } },
-        { "id": "e", "text": { "en": "The chunk table has millions of tiny rows" } }
+        { "id": "a", "text": { "en": "Embedding requests fail because the input is too long" } },
+        { "id": "b", "text": { "en": "Retrieved chunks hide the answer among unrelated topics" } },
+        { "id": "c", "text": { "en": "Retrieved chunks leave out the subject they refer to" } },
+        { "id": "d", "text": { "en": "Stored vectors have the wrong number of dimensions" } },
+        { "id": "e", "text": { "en": "Retrieved chunks end in the middle of a short sentence" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Token-limit failures and noisy, multi-topic matches point to oversized chunks. Missing context and huge numbers of tiny rows indicate chunks that are too small; dimension errors come from the model or column definition." },
+      "explanation": { "en": "Token-limit errors and results with many topics point to chunks that are too large. A missing subject ([[c]]) and cut-off sentences ([[e]]) point to chunks that are too small or cut in the wrong place, and dimension errors ([[d]]) come from the model settings or the column definition." },
       "example": { "en": "Reduce CHUNK_SIZE or split on section headings." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-size-tradeoff"
     },
     {
       "id": "d3-ed-0032",
@@ -529,13 +545,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You size chunks for a model limit of 8,192 tokens, but CHUNK_SIZE counts characters. What's a sensible approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Choose a character size well below the limit (English averages roughly 4 characters per token) and test with real text, leaving room for prefixes" } },
-        { "id": "b", "text": { "en": "Set CHUNK_SIZE = 8192 because characters equal tokens" } },
-        { "id": "c", "text": { "en": "Set CHUNK_SIZE = 8192 × 10 to be safe" } },
-        { "id": "d", "text": { "en": "Token limits don't apply to embeddings" } }
+        { "id": "a", "text": { "en": "Choose a size well below the limit, and test it with real text" } },
+        { "id": "b", "text": { "en": "Choose 8,192 characters, because one character is one token" } },
+        { "id": "c", "text": { "en": "Choose 32,768 characters, because one token is four characters" } },
+        { "id": "d", "text": { "en": "Choose the largest size, because the function counts the tokens" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Characters and tokens differ (and vary by language), so size with headroom and verify. For retrieval quality you'll usually choose chunks far smaller than the model maximum anyway. Larger sizes would exceed the limit." },
+      "explanation": { "en": "English averages about 4 characters per token, but that varies with language and content, so leave headroom and test, also for prefixes. One character isn't one token ([[b]]), a size that depends on the average ([[c]]) fails for denser text, and the function counts characters, not tokens ([[d]])." },
       "example": { "en": "CHUNK_SIZE = 2000 characters ≈ 500 tokens for typical English prose." },
       "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/embeddings"]
     },
@@ -545,13 +561,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Many products have a NULL or empty Description. What should the embedding job do?" },
       "options": [
-        { "id": "a", "text": { "en": "Filter them out (or embed a fallback such as the name) instead of sending empty text" } },
-        { "id": "b", "text": { "en": "Send empty strings; the model returns a meaningful default" } },
-        { "id": "c", "text": { "en": "Embed the ProductId instead" } },
-        { "id": "d", "text": { "en": "Store a zero vector for every such row" } }
+        { "id": "a", "text": { "en": "Skip these rows, or embed another text such as the product name" } },
+        { "id": "b", "text": { "en": "Send an empty string, and store the vector that the model returns" } },
+        { "id": "c", "text": { "en": "Store a vector of zeros, so that each row has a value to compare" } },
+        { "id": "d", "text": { "en": "Send the product ID, so that each row has a different vector" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Empty input wastes calls and produces useless vectors. Zero vectors break cosine similarity and pollute results; IDs carry no meaning." },
+      "explanation": { "en": "Empty input wastes calls and gives useless vectors ([[b]]). A zero vector has no direction, which breaks cosine distance ([[c]]), and an ID carries no meaning ([[d]])." },
       "example": { "en": "WHERE LEN(TRIM(ISNULL(Description, N''))) > 0" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -561,15 +577,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Product descriptions are stored as HTML with tags and inline styles. What should you do before embedding?" },
       "options": [
-        { "id": "a", "text": { "en": "Strip markup and boilerplate (for example with REGEXP_REPLACE) so tokens are spent on meaningful text" } },
-        { "id": "b", "text": { "en": "Embed the raw HTML; tags improve meaning" } },
-        { "id": "c", "text": { "en": "Convert the HTML to varbinary" } },
-        { "id": "d", "text": { "en": "Embed only the CSS" } }
+        { "id": "a", "text": { "en": "Remove the tags and styles, so that the meaningful text is left" } },
+        { "id": "b", "text": { "en": "Keep the tags and styles, because they show what is important" } },
+        { "id": "c", "text": { "en": "Convert the HTML to varbinary, so that it uses fewer tokens" } },
+        { "id": "d", "text": { "en": "Split the HTML at each tag, and embed the pieces separately" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Markup adds tokens and noise that pull vectors toward formatting rather than meaning. Binary or CSS-only input makes no sense for text embeddings." },
+      "explanation": { "en": "Markup adds tokens and noise that pull vectors toward the formatting; REGEXP_REPLACE is one way to strip it. Tags don't add meaning for the search ([[b]]), a text model expects text rather than binary data ([[c]]), and splitting at each tag ([[d]]) tears sentences apart and still embeds the markup." },
       "example": { "en": "REGEXP_REPLACE(DescriptionHtml, '<[^>]+>', ' ')" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-replace-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-replace-transact-sql"],
+      "diagram": "d3-embedding-design/embedding-input-pipeline"
     },
     {
       "id": "d3-ed-0035",
@@ -592,7 +609,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "CONCAT_WS joins values with a separator and skips NULLs (N'Brand: ' + NULL is NULL, so that part disappears). STRING_AGG aggregates rows and JSON_ARRAY builds JSON. Use IS NOT NULL — '= NULL' never matches." },
       "example": { "en": "Title: Trail Runner | Brand: Contoso | Description: Lightweight shoe…" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/concat-ws-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/concat-ws-transact-sql"],
+      "diagram": "d3-embedding-design/embedding-input-pipeline"
     },
     {
       "id": "d3-ed-0036",
@@ -600,13 +618,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You change CHUNK_SIZE from 2,000 to 800 characters. What must happen to existing chunks?" },
       "options": [
-        { "id": "a", "text": { "en": "Delete and regenerate the chunks and their embeddings so all rows follow the new rule" } },
-        { "id": "b", "text": { "en": "Nothing; old and new chunks mix without issues" } },
-        { "id": "c", "text": { "en": "Only the vector index must be rebuilt" } },
-        { "id": "d", "text": { "en": "Run VECTOR_NORMALIZE on old chunks" } }
+        { "id": "a", "text": { "en": "Create the chunks and their embeddings again, by the new rule" } },
+        { "id": "b", "text": { "en": "Rebuild the vector index, and keep the chunks and embeddings" } },
+        { "id": "c", "text": { "en": "Keep the old chunks, and use the new rule for new documents" } },
+        { "id": "d", "text": { "en": "Create the embeddings again, and keep the text of the chunks" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Mixed chunking rules make results inconsistent (large old chunks compete with small new ones). Regenerate chunks and embeddings; rebuilding an index or normalizing doesn't change the chunk text." },
+      "explanation": { "en": "Old chunks of 2,000 characters would compete with new ones of 800, which makes results inconsistent ([[c]]). Rebuilding the index ([[b]]) or embedding the same text again ([[d]]) doesn't change the size of the chunks." },
       "example": { "en": "DELETE FROM dbo.DocumentChunks WHERE DocumentId = @id; INSERT … CROSS APPLY AI_GENERATE_CHUNKS(…, CHUNK_SIZE = 800) …" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -630,7 +648,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Rich text is embedded (chunked if long), numeric values are filters, short meaningful attributes add context to the input, and sensitive data stays out of model requests." },
       "example": { "en": "Brand is also kept as a column if users filter by brand." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/embed-or-filter"
     },
     {
       "id": "d3-ed-0038",
@@ -638,13 +657,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Each product has dozens of customer reviews. Users ask \"which shoes do reviewers say run small?\" How should reviews be embedded?" },
       "options": [
-        { "id": "a", "text": { "en": "Embed each review separately in a reviews table linked to the product" } },
-        { "id": "b", "text": { "en": "Concatenate all reviews into one giant text per product" } },
-        { "id": "c", "text": { "en": "Embed only the average star rating" } },
-        { "id": "d", "text": { "en": "Don't embed reviews" } }
+        { "id": "a", "text": { "en": "Embed each review separately, in a table linked to the product" } },
+        { "id": "b", "text": { "en": "Embed all reviews of a product together, as one long text" } },
+        { "id": "c", "text": { "en": "Embed the average rating of each product, as a short text" } },
+        { "id": "d", "text": { "en": "Embed the longest review of each product, as an example" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "One vector per review keeps opinions focused and searchable; one giant blob dilutes them and may exceed limits. Ratings are numbers best used as filters." },
+      "explanation": { "en": "One vector per review keeps each opinion searchable. One long text ([[b]]) blurs the opinions and may exceed the token limit, a rating ([[c]]) is a number for a filter and doesn't mention the fit, and one example ([[d]]) leaves out what the other reviewers say." },
       "example": { "en": "dbo.ReviewEmbeddings(ReviewId, ProductId, Embedding)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -654,13 +673,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You'll store 100,000 documents averaging 5 chunks each as VECTOR(1536) float32. Roughly how much space do the vector values need?" },
       "options": [
-        { "id": "a", "text": { "en": "About 3 GB (500,000 × 1,536 × 4 bytes)" } },
-        { "id": "b", "text": { "en": "About 300 MB" } },
-        { "id": "c", "text": { "en": "About 30 GB" } },
-        { "id": "d", "text": { "en": "About 3 MB" } }
+        { "id": "a", "text": { "en": "About 3 GB" } },
+        { "id": "b", "text": { "en": "About 600 MB" } },
+        { "id": "c", "text": { "en": "About 1.5 GB" } },
+        { "id": "d", "text": { "en": "About 6 GB" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "500,000 vectors × 6,144 bytes ≈ 3.07 GB, before chunk text and indexes. Chunk count multiplies storage, which is why chunk size and dimensions are design decisions." },
+      "explanation": { "en": "100,000 × 5 = 500,000 vectors × 1,536 dimensions × 4 bytes ≈ 3.07 GB, before the chunk text and indexes. 600 MB ([[b]]) is the result for one chunk per document, 1.5 GB ([[c]]) would be float16, and 6 GB ([[d]]) would be 8 bytes per dimension." },
       "example": { "en": "Halve it with float16, or reduce dimensions if quality allows." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     },
@@ -670,13 +689,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Thousands of product rows share an identical boilerplate description. What should you do before creating a vector index?" },
       "options": [
-        { "id": "a", "text": { "en": "Deduplicate or enrich the text; many duplicate embeddings hurt result quality and waste resources" } },
-        { "id": "b", "text": { "en": "Nothing; duplicates improve recall" } },
-        { "id": "c", "text": { "en": "Use the dot metric to ignore duplicates" } },
-        { "id": "d", "text": { "en": "Store duplicates as float16" } }
+        { "id": "a", "text": { "en": "Remove the duplicates, or add text that makes each row different" } },
+        { "id": "b", "text": { "en": "Keep the duplicates, because they help the index find neighbors" } },
+        { "id": "c", "text": { "en": "Keep the duplicates, and use dot as the metric so they are ignored" } },
+        { "id": "d", "text": { "en": "Keep the duplicates, and use float16 so they take less space" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Microsoft advises against indexing datasets with a high proportion of duplicate vectors: they crowd out better matches and add cost. Metrics and precision don't fix duplication." },
+      "explanation": { "en": "Many identical vectors crowd out better matches and add build and maintenance cost. They don't improve the index ([[b]]), and neither the metric ([[c]]) nor the precision ([[d]]) makes the duplicates disappear." },
       "example": { "en": "Embed name + key features so each product's text is distinct." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
     },
@@ -686,15 +705,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In a RAG solution, why do well-sized chunks matter beyond retrieval accuracy?" },
       "options": [
-        { "id": "a", "text": { "en": "Retrieved chunks become the prompt context, so focused chunks reduce LLM tokens, cost and distraction" } },
-        { "id": "b", "text": { "en": "Chunk size changes the LLM's model version" } },
-        { "id": "c", "text": { "en": "Chunks are cached by the LLM permanently" } },
-        { "id": "d", "text": { "en": "Smaller chunks make embeddings exact" } }
+        { "id": "a", "text": { "en": "They become the prompt context, so focused chunks save tokens" } },
+        { "id": "b", "text": { "en": "They decide which version of the language model is called" } },
+        { "id": "c", "text": { "en": "They stay in the memory of the model for later questions" } },
+        { "id": "d", "text": { "en": "They make vector search exact, so no answers are missed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The chunks you retrieve are sent to the model, so their size directly drives prompt size and answer quality. Chunk size doesn't change models, isn't cached permanently by the LLM, and doesn't make search exact." },
+      "explanation": { "en": "The retrieved chunks are sent to the model, so their size drives the prompt size, the cost and the quality of the answer. They don't select a model version ([[b]]), the model doesn't remember them after the request ([[c]]), and chunk size doesn't make a search exact ([[d]])." },
       "example": { "en": "Top 5 chunks × 400 tokens = 2,000 prompt tokens of context." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/02-understand-evaluate-models-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/02-understand-evaluate-models-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-size-tradeoff"
     },
     {
       "id": "d3-ed-0042",
@@ -702,13 +722,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Where is AI_GENERATE_CHUNKS available?" },
       "options": [
-        { "id": "a", "text": { "en": "SQL Server 2025, Azure SQL Database, Azure SQL Managed Instance (SQL Server 2025 or Always-up-to-date policy) and SQL database in Fabric" } },
-        { "id": "b", "text": { "en": "SQL Server 2019 and later" } },
-        { "id": "c", "text": { "en": "Only Azure Synapse dedicated pools" } },
-        { "id": "d", "text": { "en": "Only through Azure AI Search" } }
+        { "id": "a", "text": { "en": "In SQL Server 2025, Azure SQL Database, Managed Instance and Fabric SQL database" } },
+        { "id": "b", "text": { "en": "In SQL Server 2022 and later, Azure SQL Database and Azure Synapse Analytics" } },
+        { "id": "c", "text": { "en": "In Azure SQL Database and SQL database in Fabric, but not in SQL Server" } },
+        { "id": "d", "text": { "en": "In SQL Server 2025 with Machine Learning Services, but not in Azure SQL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The function belongs to the SQL Server 2025 generation of AI features across the SQL Database Engine family. Older SQL Server versions and Synapse dedicated pools don't have it." },
+      "explanation": { "en": "The function belongs to the SQL Server 2025 generation of AI features (Managed Instance needs the SQL Server 2025 or Always-up-to-date policy). SQL Server 2022 and Azure Synapse Analytics ([[b]]) don't have it, SQL Server 2025 does ([[c]]), and it needs no Machine Learning Services ([[d]])." },
       "example": { "en": "Check the MI update policy before relying on it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -719,13 +739,13 @@
       "caseId": "case-ed-legal",
       "text": { "en": "What should Contoso Legal embed?" },
       "options": [
-        { "id": "a", "text": { "en": "Section/clause text chunks from Body; keep ClientId, Jurisdiction and SignedDate as filter columns" } },
-        { "id": "b", "text": { "en": "One embedding of the entire Body per contract" } },
-        { "id": "c", "text": { "en": "Embeddings of Jurisdiction and SignedDate" } },
-        { "id": "d", "text": { "en": "Only the contract Title" } }
+        { "id": "a", "text": { "en": "The clauses of Body; keep client, jurisdiction and date as filter columns" } },
+        { "id": "b", "text": { "en": "The full Body as one text; keep the title and the date as filter columns" } },
+        { "id": "c", "text": { "en": "The clauses of Body, with the client and the date inside each vector" } },
+        { "id": "d", "text": { "en": "The Title with the jurisdiction; keep Body as a full-text column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Clause-level chunks match clause-level questions and allow citations. Whole-contract vectors blur dozens of topics (and exceed limits), metadata belongs in WHERE filters, and titles alone miss clause content." },
+      "explanation": { "en": "Clause-level chunks match clause-level questions and make exact citations possible. One vector for 30–80 pages ([[b]]) blurs dozens of topics and exceeds the token limit, metadata inside the vector ([[c]]) doesn't filter reliably, and titles ([[d]]) don't say what a clause contains." },
       "example": { "en": "WHERE c.Jurisdiction = 'DE' AND c.SignedDate >= '2025-01-01'" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
     },
@@ -736,15 +756,16 @@
       "caseId": "case-ed-legal",
       "text": { "en": "Which chunking strategy fits contracts with numbered sections best?" },
       "options": [
-        { "id": "a", "text": { "en": "Split on section boundaries (e.g., REGEXP_SPLIT_TO_TABLE on section numbers), cap long sections with FIXED chunks and modest overlap, and prefix each chunk with contract title and section heading" } },
-        { "id": "b", "text": { "en": "FIXED chunks of 50 characters with no overlap" } },
-        { "id": "c", "text": { "en": "One chunk per page regardless of structure" } },
-        { "id": "d", "text": { "en": "No chunking; rely on the model to find clauses" } }
+        { "id": "a", "text": { "en": "Split at section numbers, limit long sections, and add title and heading" } },
+        { "id": "b", "text": { "en": "Split after a fixed 500 characters without overlap, and add the page number" } },
+        { "id": "c", "text": { "en": "Split at page breaks, keep each page as one chunk, and add title and date" } },
+        { "id": "d", "text": { "en": "Split the contract in two halves, with overlap, and add title and client" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Structure-aware chunks align with how lawyers ask and cite; a size cap with overlap handles long sections, and the prefix preserves context. Tiny fixed chunks lose meaning, pages cut clauses arbitrarily, and unchunked contracts exceed model limits." },
+      "explanation": { "en": "Chunks that follow the sections match how lawyers ask and cite; a size limit with some overlap handles long sections, and the prefix keeps the context. A fixed size ([[b]]) and page breaks ([[c]]) cut through clauses, and half a contract ([[d]]) covers far too many topics." },
       "example": { "en": "Prefix: 'Master Services Agreement – §12 Termination: …'" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql", "https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-split-to-table-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql", "https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-split-to-table-transact-sql"],
+      "diagram": "d3-embedding-design/chunking-strategy"
     },
     {
       "id": "d3-ed-0045",
@@ -753,15 +774,16 @@
       "caseId": "case-ed-legal",
       "text": { "en": "Which table supports citing the exact matched section?" },
       "options": [
-        { "id": "a", "text": { "en": "dbo.ContractChunks(ChunkId PK, ContractId FK, SectionNo, ChunkOrder, ChunkText, Embedding VECTOR(1536))" } },
-        { "id": "b", "text": { "en": "A vector column added to dbo.Contracts" } },
-        { "id": "c", "text": { "en": "dbo.ContractVectors(ContractId, Embedding) without text" } },
-        { "id": "d", "text": { "en": "A JSON column listing section numbers" } }
+        { "id": "a", "text": { "en": "ContractChunks (ChunkId, ContractId, SectionNo, ChunkOrder, ChunkText, Embedding)" } },
+        { "id": "b", "text": { "en": "ContractChunks (ChunkId, ContractId, Embedding), with the text in Contracts.Body" } },
+        { "id": "c", "text": { "en": "Contracts (ContractId, …, Body, Embedding), with one vector for each contract" } },
+        { "id": "d", "text": { "en": "Contracts (ContractId, …, Body, Sections), with the section numbers as JSON" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keeping section number, order and text per chunk lets the app cite and show the passage, and the FK reaches contract metadata. One vector per contract or vectors without text can't cite sections." },
+      "explanation": { "en": "With section number, order and text per chunk, the app can cite and show the passage, and ContractId leads to the metadata. Chunks without text and section ([[b]]) can't be cited, one vector per contract ([[c]]) doesn't say which section matched, and a list of numbers ([[d]]) can't be searched by meaning." },
       "example": { "en": "Return: Contract title, SectionNo, ChunkText, distance." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/04-design-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-table"
     },
     {
       "id": "d3-ed-0046",
@@ -770,13 +792,13 @@
       "caseId": "case-ed-legal",
       "text": { "en": "How should the query for \"termination for convenience clauses in German contracts signed after 2024\" be built?" },
       "options": [
-        { "id": "a", "text": { "en": "Embed the question, run VECTOR_SEARCH on ContractChunks joined to Contracts, and filter Jurisdiction = 'DE' AND SignedDate >= '2025-01-01' in WHERE" } },
-        { "id": "b", "text": { "en": "Embed \"German 2025\" and rely on distance only" } },
-        { "id": "c", "text": { "en": "Filter with LIKE '%convenience%' only" } },
-        { "id": "d", "text": { "en": "Search Contracts.Title with VECTOR_DISTANCE" } }
+        { "id": "a", "text": { "en": "Embed the question, search the chunks, and filter jurisdiction and date in WHERE" } },
+        { "id": "b", "text": { "en": "Embed the question with \"German 2025\" added, search the chunks, and sort by date" } },
+        { "id": "c", "text": { "en": "Embed the question, search the contract titles, and filter jurisdiction in WHERE" } },
+        { "id": "d", "text": { "en": "Search the chunks with LIKE '%termination%', and filter jurisdiction and date in WHERE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Semantic matching handles the clause meaning while exact metadata filters handle jurisdiction and dates (applied during the search with latest vector indexes). Embedding metadata is unreliable, LIKE misses paraphrases, and titles don't contain clauses." },
+      "explanation": { "en": "The vector search finds the meaning of the clause, and exact filters (SignedDate >= '2025-01-01') handle the metadata. Extra words in the question ([[b]]) don't filter reliably, titles ([[c]]) don't contain the clauses, and LIKE ([[d]]) misses clauses with other wording." },
       "example": { "en": "SELECT TOP (10) WITH APPROXIMATE … INNER JOIN VECTOR_SEARCH(TABLE = dbo.ContractChunks AS ch, …) … WHERE c.Jurisdiction = 'DE' … ORDER BY vs.distance;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -802,13 +824,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Fixed-size chunks sometimes split words and sentences, hurting matches. Which mitigation is most appropriate?" },
       "options": [
-        { "id": "a", "text": { "en": "Add overlap and/or split on sentence or paragraph boundaries before applying a size cap" } },
-        { "id": "b", "text": { "en": "Use the euclidean metric" } },
-        { "id": "c", "text": { "en": "Store vectors as float16" } },
-        { "id": "d", "text": { "en": "Increase max-page-size" } }
+        { "id": "a", "text": { "en": "Use overlap, or split at sentences and paragraphs before a size limit" } },
+        { "id": "b", "text": { "en": "Use a larger number of dimensions, or a model with a larger token limit" } },
+        { "id": "c", "text": { "en": "Use the euclidean metric, or a vector index with a higher parallelism" } },
+        { "id": "d", "text": { "en": "Use float16 vectors, or a shorter text in the question of the user" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Boundary problems are solved at chunking time with overlap or structure-aware splitting. Metrics, precision and paging don't change chunk boundaries." },
+      "explanation": { "en": "Boundary problems are solved while chunking. Dimensions and token limits ([[b]]), the metric and the index build ([[c]]), and precision or shorter questions ([[d]]) don't change where the text is cut." },
       "example": { "en": "Paragraphs via REGEXP_SPLIT_TO_TABLE, then AI_GENERATE_CHUNKS with OVERLAP = 10 for long paragraphs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
     },
@@ -818,15 +840,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why store a ModelVersion (or similar) column with each chunk's embedding?" },
       "options": [
-        { "id": "a", "text": { "en": "To know which model produced each vector, so you can re-embed progressively and avoid mixing vector spaces" } },
-        { "id": "b", "text": { "en": "Because the vector type requires it" } },
-        { "id": "c", "text": { "en": "To set the vector index metric" } },
-        { "id": "d", "text": { "en": "To compress vectors" } }
+        { "id": "a", "text": { "en": "To see which model made each vector, so you can re-embed step by step" } },
+        { "id": "b", "text": { "en": "To let the vector index choose the distance metric of each model" } },
+        { "id": "c", "text": { "en": "To let VECTOR_DISTANCE convert vectors between two model versions" } },
+        { "id": "d", "text": { "en": "To meet a rule of the vector type, which stores the model name" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Tracking the model lets you migrate and query consistently (filter on the current version during migration). It's not required by the type and doesn't affect metric or compression." },
+      "explanation": { "en": "With the version per row, you can migrate gradually and compare only vectors from the same model. The metric is set when the index is created ([[b]]), distances can't be converted between models ([[c]]), and the vector type stores only values and dimensions ([[d]])." },
       "example": { "en": "WHERE ModelVersion = 'text-embedding-3-small' during a re-embedding rollout" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-design/chunk-table"
     },
     {
       "id": "d3-ed-0050",
@@ -834,15 +857,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does AI_GENERATE_CHUNKS do?" },
       "options": [
-        { "id": "a", "text": { "en": "Splits text into fragments (rows) based on a chunk type, size and optional overlap" } },
-        { "id": "b", "text": { "en": "Generates embeddings for text" } },
-        { "id": "c", "text": { "en": "Summarizes text with an LLM" } },
-        { "id": "d", "text": { "en": "Creates a vector index" } }
+        { "id": "a", "text": { "en": "It splits a text into fragments and returns one row for each" } },
+        { "id": "b", "text": { "en": "It splits a text into fragments and returns a vector for each" } },
+        { "id": "c", "text": { "en": "It shortens a text to a summary of the size that you specify" } },
+        { "id": "d", "text": { "en": "It joins short texts into one text of the size that you specify" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "It's a table-valued function that returns chunks. Embeddings come from AI_GENERATE_EMBEDDINGS, summaries need a chat model, and indexes come from CREATE VECTOR INDEX." },
+      "explanation": { "en": "It's a table-valued function that returns chunks by type, size and optional overlap. Vectors ([[b]]) come from AI_GENERATE_EMBEDDINGS, a summary ([[c]]) needs a chat model, and joining strings ([[d]]) is what STRING_AGG does." },
       "example": { "en": "SELECT * FROM AI_GENERATE_CHUNKS(SOURCE = @text, CHUNK_TYPE = FIXED, CHUNK_SIZE = 500);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-chunks-transact-sql"],
+      "diagram": "d3-embedding-design/chunk-overlap"
     }
   ]
 }

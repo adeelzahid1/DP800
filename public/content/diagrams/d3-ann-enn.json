@@ -1,0 +1,374 @@
+{
+  "subtopic": "d3-ann-enn",
+  "diagrams": [
+    {
+      "id": "enn-or-ann",
+      "section": 0,
+      "kind": "decide",
+      "title": { "en": "Exact or approximate?", "roman": "Exact ya approximate?" },
+      "summary": {
+        "en": "Count the vectors that are **left after your filters**, not the rows of the table.",
+        "roman": "Woh vectors ginein jo **filters ke baad bachte** hain, table ki rows nahi."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Fewer than about 50,000 left?", "roman": "Taqreeban 50,000 se kam bache?" },
+          "yes": { "en": "Exact (ENN)", "roman": "Exact (ENN)" },
+          "tone": "ok"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "A guarantee or a threshold needed?", "roman": "Guarantee ya threshold chahiye?" },
+          "yes": { "en": "Exact (ENN)", "roman": "Exact (ENN)" },
+          "tone": "ok"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Ground truth for a test?", "roman": "Test ke liye sahi jawab?" },
+          "yes": { "en": "Exact (ENN)", "roman": "Exact (ENN)" },
+          "tone": "ok"
+        }
+      ],
+      "otherwise": { "en": "Many vectors, speed counts: approximate (ANN)", "roman": "Bohat vectors, speed zaroori: approximate (ANN)" },
+      "steps": [
+        {
+          "text": {
+            "en": "Millions of chunks, but one tenant has 2,000? Exact is fine.",
+            "roman": "Millions chunks, lekin ek tenant ke 2,000? Exact theek hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "\"Everything within distance 0.3\" must not miss a row.",
+            "roman": "\"0.3 distance ke andar sab kuch\" mein koi row nahi chhootni chahiye."
+          },
+          "on": ["r2"]
+        },
+        { "text": { "en": "The exact list is the yardstick for the index.", "roman": "Exact list index ko naapne ka paimana hai." }, "on": ["r3"] },
+        {
+          "text": {
+            "en": "A recall a little under 1 rarely changes an answer, but the time drops a lot.",
+            "roman": "1 se thora kam recall jawab kam hi badalta hai, lekin waqt bohat kam ho jata hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "recall-at-k",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Recall@5 by hand", "roman": "Recall@5 haath se" },
+      "summary": {
+        "en": "Run the same query **exactly and approximately**, then count the common rows.",
+        "roman": "Wahi query **exact aur approximate** chalayein, phir mushtarak rows ginein."
+      },
+      "tables": [
+        {
+          "id": "x",
+          "title": { "en": "Exact top 5", "roman": "Exact top 5" },
+          "columns": ["VECTOR_DISTANCE"],
+          "rows": [["A"], ["B"], ["C"], ["D"], ["E"]]
+        },
+        { "id": "n", "title": { "en": "ANN top 5", "roman": "ANN top 5" }, "columns": ["VECTOR_SEARCH"], "rows": [["A"], ["B"], ["D"], ["E"], ["G"]] }
+      ],
+      "steps": [
+        { "text": { "en": "The exact search shows the truth: A to E.", "roman": "Exact search sach dikhati hai: A se E." }, "on": ["x"] },
+        { "text": { "en": "The index returns its own five.", "roman": "Index apne paanch deta hai." }, "on": ["n"], "show": ["n"] },
+        {
+          "text": { "en": "A, B, D and E are in both lists: four.", "roman": "A, B, D aur E dono mein hain: chaar." },
+          "on": ["x.r1:ok", "x.r2:ok", "x.r4:ok", "x.r5:ok", "n.r1:ok", "n.r2:ok", "n.r3:ok", "n.r4:ok"]
+        },
+        {
+          "text": { "en": "C was missed and G slipped in. Recall@5 = 4 ÷ 5 = 0.8.", "roman": "C chhoot gaya aur G aa gaya. Recall@5 = 4 ÷ 5 = 0.8." },
+          "on": ["x.r3:err", "n.r5:warn"]
+        },
+        {
+          "text": {
+            "en": "One query proves nothing. Take the average over many real ones.",
+            "roman": "Ek query se kuch sabit nahi hota. Bohat si asal queries ka average lein."
+          },
+          "on": ["x", "n"]
+        }
+      ]
+    },
+    {
+      "id": "diskann-walk",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "How a DiskANN index finds neighbors", "roman": "DiskANN index parosi kaise dhoondta hai" },
+      "summary": {
+        "en": "It **walks through a graph** and always moves closer. Most vectors are never looked at.",
+        "roman": "Yeh **graph mein chalta** hai aur hamesha qareeb jata hai. Zyada tar vectors dekhe hi nahi jate."
+      },
+      "height": 205,
+      "nodes": [
+        { "id": "s", "x": 30, "y": 40, "label": { "en": "start", "roman": "start" }, "shape": "dot", "tone": "primary", "side": "t" },
+        { "id": "n1", "x": 100, "y": 30, "shape": "dot" },
+        { "id": "n2", "x": 90, "y": 105, "shape": "dot" },
+        { "id": "n3", "x": 40, "y": 165, "shape": "dot" },
+        { "id": "n4", "x": 170, "y": 62, "shape": "dot" },
+        { "id": "n5", "x": 160, "y": 170, "shape": "dot" },
+        { "id": "n6", "x": 190, "y": 125, "shape": "dot" },
+        { "id": "n7", "x": 250, "y": 32, "shape": "dot" },
+        { "id": "n8", "x": 238, "y": 152, "shape": "dot" },
+        { "id": "n9", "x": 285, "y": 172, "shape": "dot" },
+        { "id": "q", "x": 268, "y": 118, "label": { "en": "query", "roman": "query" }, "shape": "dot", "tone": "accent", "side": "t" }
+      ],
+      "edges": [
+        { "id": "g1", "from": "s", "to": "n1", "arrow": "none" },
+        { "id": "g2", "from": "s", "to": "n2", "arrow": "none" },
+        { "id": "g3", "from": "n2", "to": "n3", "arrow": "none" },
+        { "id": "g4", "from": "n1", "to": "n4", "arrow": "none" },
+        { "id": "g5", "from": "n2", "to": "n4", "arrow": "none" },
+        { "id": "g6", "from": "n2", "to": "n5", "arrow": "none" },
+        { "id": "g7", "from": "n4", "to": "n7", "arrow": "none" },
+        { "id": "g8", "from": "n4", "to": "n6", "arrow": "none" },
+        { "id": "g9", "from": "n5", "to": "n6", "arrow": "none" },
+        { "id": "g10", "from": "n6", "to": "n8", "arrow": "none" },
+        { "id": "g11", "from": "n8", "to": "n9", "arrow": "none" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Every vector is a point with links to some neighbors. The walk begins at a fixed point.",
+            "roman": "Har vector ek point hai jo chand parosiyon se jura hai. Safar ek tay point se shuru hota hai."
+          },
+          "on": ["s", "q"]
+        },
+        {
+          "text": { "en": "Look at the neighbors. Which one is closer to the query?", "roman": "Parosiyon ko dekhein. Query ke zyada qareeb kaun hai?" },
+          "on": ["s", "g1", "g2", "n1", "n2", "q"]
+        },
+        {
+          "text": { "en": "Go there and ask again.", "roman": "Wahan jayein aur phir poochein." },
+          "on": ["g2:ok", "n2:ok", "g5", "g6", "n4", "n5", "q"]
+        },
+        { "text": { "en": "Each hop comes nearer.", "roman": "Har hop aur qareeb." }, "on": ["g5:ok", "n4:ok", "g8:ok", "n6:ok", "q"] },
+        {
+          "text": {
+            "en": "No neighbor is closer: finished. Only a few points were compared.",
+            "roman": "Koi parosi zyada qareeb nahi: khatam. Sirf chand points ka muqabla hua."
+          },
+          "on": ["g10:ok", "n8:ok", "q"]
+        },
+        {
+          "text": {
+            "en": "These were skipped or barely seen. That saves time, and now and then a true neighbor is missed.",
+            "roman": "Yeh chhoot gaye ya bas nazar se guzre. Is se waqt bachta hai, aur kabhi kabhi asal parosi reh jata hai."
+          },
+          "on": ["n1", "n3", "n7", "n9"]
+        }
+      ]
+    },
+    {
+      "id": "approximate-query-parts",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "The approximate query, line by line", "roman": "Approximate query, line by line" },
+      "summary": {
+        "en": "`TOP … WITH APPROXIMATE`, `VECTOR_SEARCH` and `ORDER BY distance` belong **together**.",
+        "roman": "`TOP … WITH APPROXIMATE`, `VECTOR_SEARCH` aur `ORDER BY distance` **saath** chalte hain."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Line", "roman": "Line" }, { "en": "What it does", "roman": "Kya karta hai" }],
+          "rows": [
+            ["SELECT TOP (10)\nWITH APPROXIMATE", { "en": "how many, and: the index may be used", "roman": "kitni, aur: index use ho sakta hai" }],
+            ["t.Title, r.distance", { "en": "t = the table, r = the search", "roman": "t = table, r = search" }],
+            [
+              "FROM VECTOR_SEARCH(\nTABLE = dbo.Docs AS t, …",
+              { "en": "table, column, query vector, metric", "roman": "table, column, query vector, metric" }
+            ],
+            ["WHERE t.Lang = 'en'", { "en": "applied during the search", "roman": "search ke dauran lagta hai" }],
+            ["ORDER BY r.distance", { "en": "required, only this column, ascending", "roman": "zaroori, sirf yahi column, ascending" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Without `WITH APPROXIMATE` the same query runs exactly.", "roman": "`WITH APPROXIMATE` ke baghair yahi query exact chalti hai." },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "Two aliases: columns come from the table alias, distance from the search alias.",
+            "roman": "Do aliases: columns table alias se, distance search alias se."
+          },
+          "on": ["t.r2"]
+        },
+        { "text": { "en": "The metric must be the one of the index.", "roman": "Metric wahi ho jo index ka hai." }, "on": ["t.r3"] },
+        {
+          "text": {
+            "en": "Latest indexes keep searching until enough rows pass the filter.",
+            "roman": "Nayi version ke indexes tab tak dhoondte hain jab tak kaafi rows filter se guzar jayein."
+          },
+          "on": ["t.r4:ok"]
+        },
+        {
+          "text": {
+            "en": "No second sort column and no DESC. For ties, sort again outside in a subquery.",
+            "roman": "Doosra sort column nahi aur DESC nahi. Ties ke liye bahar subquery mein dobara sort karein."
+          },
+          "on": ["t.r5:warn"]
+        }
+      ]
+    },
+    {
+      "id": "filter-after-or-during",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Filter after the search, or during it?", "roman": "Filter search ke baad, ya us ke dauran?" },
+      "summary": {
+        "en": "Filtering **afterwards** throws hits away. Filtering **during** the search finds replacements.",
+        "roman": "**Baad mein** filter hits phenk deta hai. **Dauran** filter unki jagah naye dhoondta hai."
+      },
+      "tables": [
+        {
+          "id": "a",
+          "title": { "en": "After (earlier version)", "roman": "Baad mein (pehle wali version)" },
+          "columns": [{ "en": "Hit", "roman": "Hit" }, { "en": "Category", "roman": "Category" }],
+          "rows": [["1", "Sport"], ["2", "Tech"], ["3", "Food"], ["4", "Sport"], ["5", "Tech"]]
+        },
+        {
+          "id": "d",
+          "title": { "en": "During (latest version)", "roman": "Dauran (nayi version)" },
+          "columns": [{ "en": "Hit", "roman": "Hit" }, { "en": "Category", "roman": "Category" }],
+          "rows": [["2", "Tech"], ["5", "Tech"], ["9", "Tech"], ["14", "Tech"], ["20", "Tech"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "You want 5 Tech articles. The earlier version takes the 5 nearest of all.",
+            "roman": "Aap ko 5 Tech articles chahiye. Pehle wali version sab mein se 5 qareeb tareen leti hai."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "Then it filters. Only two are left. The workaround was a larger `TOP_N`.",
+            "roman": "Phir filter karti hai. Sirf do bachte hain. Hal bara `TOP_N` tha."
+          },
+          "on": ["a.r1:err", "a.r3:err", "a.r4:err", "a.r2:ok", "a.r5:ok"]
+        },
+        {
+          "text": {
+            "en": "The latest version keeps walking until it has five that qualify.",
+            "roman": "Nayi version chalti rehti hai jab tak paanch sahi na mil jayein."
+          },
+          "on": ["d:ok"]
+        }
+      ]
+    },
+    {
+      "id": "subquery-pattern",
+      "section": 2,
+      "kind": "nest",
+      "title": { "en": "Search inside, everything else outside", "roman": "Search andar, baqi sab bahar" },
+      "summary": {
+        "en": "The approximate search stays **alone in a subquery**. Grouping and numbering happen around it.",
+        "roman": "Approximate search **subquery mein akeli** rehti hai. Grouping aur numbering us ke bahar."
+      },
+      "boxes": [
+        {
+          "id": "o",
+          "label": { "en": "Outer query", "roman": "Bahar ki query" },
+          "note": "GROUP BY, ROW_NUMBER, DISTINCT, UNION",
+          "tone": "primary",
+          "children": [
+            {
+              "id": "i",
+              "label": { "en": "Subquery", "roman": "Subquery" },
+              "note": "SELECT TOP (100) WITH APPROXIMATE …",
+              "tone": "accent",
+              "children": [{ "id": "v", "label": "VECTOR_SEARCH(…)", "note": "ORDER BY r.distance", "tone": "ok" }]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Inside: only the search with its TOP and its ORDER BY.", "roman": "Andar: sirf search, apne TOP aur ORDER BY ke saath." },
+          "on": ["v", "i"]
+        },
+        {
+          "text": {
+            "en": "Outside you are free: count per product line, number the rows, add a second sort column.",
+            "roman": "Bahar aap azaad hain: har product line ki ginti, rows ke number, doosra sort column."
+          },
+          "on": ["o"]
+        },
+        {
+          "text": {
+            "en": "Put a GROUP BY or a window function next to `WITH APPROXIMATE` and you get an error.",
+            "roman": "`WITH APPROXIMATE` ke saath hi GROUP BY ya window function rakhein to error milta hai."
+          },
+          "on": ["i:err"]
+        }
+      ]
+    },
+    {
+      "id": "index-used-or-not",
+      "section": 2,
+      "kind": "decide",
+      "title": { "en": "Will this query use the vector index?", "roman": "Kya yeh query vector index use karegi?" },
+      "summary": {
+        "en": "**Any** missing piece silently turns the search into an exact scan.",
+        "roman": "**Koi bhi** cheez kam ho to search chup chaap exact scan ban jati hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "ORDER BY VECTOR_DISTANCE?", "roman": "ORDER BY VECTOR_DISTANCE?" },
+          "yes": { "en": "No: always exact", "roman": "Nahi: hamesha exact" },
+          "tone": "warn"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "WITH APPROXIMATE missing?", "roman": "WITH APPROXIMATE nahi?" },
+          "yes": { "en": "No: exact", "roman": "Nahi: exact" },
+          "tone": "warn"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "No index, or another metric?", "roman": "Index nahi, ya doosra metric?" },
+          "yes": { "en": "No: kNN scan", "roman": "Nahi: kNN scan" },
+          "tone": "warn"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Filter leaves very few rows?", "roman": "Filter ke baad bohat kam rows?" },
+          "yes": { "en": "Often a kNN scan", "roman": "Aksar kNN scan" },
+          "tone": "plain"
+        }
+      ],
+      "otherwise": { "en": "Yes, the index is used", "roman": "Haan, index use hota hai" },
+      "steps": [
+        { "text": { "en": "This function computes every distance.", "roman": "Yeh function har distance nikalta hai." }, "on": ["r1"] },
+        {
+          "text": { "en": "`TOP` and `ORDER BY` alone mean an exact search.", "roman": "Sirf `TOP` aur `ORDER BY` ka matlab exact search." },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "An index for euclidean does not help a cosine query.", "roman": "Euclidean ka index cosine query ki madad nahi karta." },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "For 300 rows the scan is cheaper. The optimizer is right, that is no problem.",
+            "roman": "300 rows ke liye scan sasta hai. Optimizer sahi hai, yeh masla nahi."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "`FORCE_ANN_ONLY` insists on it. Check the actual plan.", "roman": "`FORCE_ANN_ONLY` isi par zor deta hai. Actual plan dekhein." },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

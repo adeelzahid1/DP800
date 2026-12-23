@@ -1,0 +1,258 @@
+{
+  "subtopic": "d1-graph-error",
+  "diagrams": [
+    {
+      "id": "match-two-hops",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "MATCH: friends of friends", "roman": "MATCH: doston ke dost" },
+      "summary": {
+        "en": "The arrow in the pattern points the same way as the **edge in the data**: from source to target.",
+        "roman": "Pattern ka arrow data ke **edge** ki simt mein hota hai: source se target."
+      },
+      "height": 165,
+      "nodes": [
+        { "id": "q", "x": 130, "y": 14, "label": "MATCH(a-(f1)->b-(f2)->c)", "shape": "text", "w": 220 },
+        { "id": "a", "x": 45, "y": 70, "label": "Alice", "shape": "circle", "w": 48, "h": 48, "tone": "primary" },
+        { "id": "m", "x": 160, "y": 70, "label": "Bob", "shape": "circle", "w": 48, "h": 48 },
+        { "id": "c", "x": 275, "y": 54, "label": "Cara", "shape": "circle", "w": 48, "h": 48, "tone": "ok" },
+        { "id": "d", "x": 275, "y": 125, "label": "Dan", "shape": "circle", "w": 48, "h": 48, "tone": "ok" },
+        { "id": "z", "x": 100, "y": 138, "label": "Zoe", "shape": "circle", "w": 48, "h": 48 }
+      ],
+      "edges": [
+        { "id": "f1", "from": "a", "to": "m", "label": "f1" },
+        { "id": "f2", "from": "m", "to": "c", "label": "f2" },
+        { "id": "f3", "from": "m", "to": "d", "label": "f2" },
+        { "id": "x", "from": "z", "to": "a", "dashed": true }
+      ],
+      "steps": [
+        {
+          "text": { "en": "`WHERE a.Name = 'Alice'` fixes the starting node.", "roman": "`WHERE a.Name = 'Alice'` shuru ka node tay karta hai." },
+          "on": ["q", "a"]
+        },
+        { "text": { "en": "First hop: whom does Alice follow? Bob.", "roman": "Pehla hop: Alice kisay follow karti hai? Bob." }, "on": ["f1", "m"] },
+        {
+          "text": {
+            "en": "Second hop: whom does Bob follow? Cara and Dan are the result.",
+            "roman": "Doosra hop: Bob kisay follow karta hai? Cara aur Dan nateeja hain."
+          },
+          "on": ["f2", "f3", "c", "d"]
+        },
+        {
+          "text": {
+            "en": "Zoe follows Alice. That edge points the other way, so this pattern does not find it.",
+            "roman": "Zoe, Alice ko follow karti hai. Yeh edge ulti simt mein hai, is liye is pattern se nahi milta."
+          },
+          "on": ["x:err", "z"]
+        }
+      ]
+    },
+    {
+      "id": "shortest-path",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "SHORTEST_PATH: ring by ring", "roman": "SHORTEST_PATH: ring ke baad ring" },
+      "summary": {
+        "en": "The search spreads one hop at a time and **stops at the first arrival**: that is a shortest path.",
+        "roman": "Talaash ek waqt mein ek hop phailti hai aur **pehli pohanch par ruk jati hai**: wahi shortest path hai."
+      },
+      "height": 170,
+      "nodes": [
+        { "id": "a", "x": 40, "y": 85, "label": "Alice", "shape": "circle", "w": 50, "h": 50, "tone": "primary" },
+        { "id": "b1", "x": 125, "y": 35, "label": "Bob", "shape": "circle", "w": 46, "h": 46 },
+        { "id": "d", "x": 160, "y": 135, "label": "Dan", "shape": "circle", "w": 46, "h": 46 },
+        { "id": "c", "x": 210, "y": 35, "label": "Cara", "shape": "circle", "w": 46, "h": 46 },
+        { "id": "z", "x": 280, "y": 85, "label": "Zoe", "shape": "circle", "w": 50, "h": 50, "tone": "accent" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "a", "to": "b1" },
+        { "id": "e2", "from": "a", "to": "d" },
+        { "id": "e3", "from": "b1", "to": "c" },
+        { "id": "e4", "from": "d", "to": "z" },
+        { "id": "e5", "from": "c", "to": "z" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Is there a chain of any length from Alice to Zoe? `(-(f)->p2)+` means one or more hops.",
+            "roman": "Kya Alice se Zoe tak kisi bhi lambai ki chain hai? `(-(f)->p2)+` ka matlab ek ya zyada hops."
+          },
+          "on": ["a", "z"]
+        },
+        { "text": { "en": "Hop 1 reaches Bob and Dan.", "roman": "Hop 1 Bob aur Dan tak pohanchta hai." }, "on": ["e1", "e2", "b1", "d"] },
+        {
+          "text": {
+            "en": "Hop 2 reaches Cara and also Zoe. Finished: two hops through Dan.",
+            "roman": "Hop 2 Cara aur Zoe dono tak pohanchta hai. Khatam: Dan ke zariye do hops."
+          },
+          "on": ["e3", "e4", "c", "z:ok"]
+        },
+        {
+          "text": {
+            "en": "`STRING_AGG(p2.Name, ' → ') WITHIN GROUP (GRAPH PATH)` lists the names on the way.",
+            "roman": "`STRING_AGG(p2.Name, ' → ') WITHIN GROUP (GRAPH PATH)` raaste ke naam deta hai."
+          },
+          "on": ["e2:ok", "e4:ok", "a", "d", "z"]
+        },
+        {
+          "text": {
+            "en": "The path through Bob and Cara has three hops and is not returned. Only one shortest path is.",
+            "roman": "Bob aur Cara wala raasta teen hops ka hai aur wapas nahi aata. Sirf ek shortest path aata hai."
+          },
+          "on": ["e1", "e3", "e5", "b1", "c"]
+        }
+      ]
+    },
+    {
+      "id": "try-catch",
+      "section": 2,
+      "kind": "lanes",
+      "title": { "en": "An error inside TRY", "roman": "TRY ke andar error" },
+      "summary": {
+        "en": "Control **jumps to CATCH at once**. The rest of TRY never runs.",
+        "roman": "Control **foran CATCH par** jata hai. TRY ka baqi hissa kabhi nahi chalta."
+      },
+      "actors": [
+        { "id": "t", "label": "TRY" },
+        { "id": "c", "label": "CATCH", "tone": "warn" },
+        { "id": "a", "label": { "en": "Caller", "roman": "Caller" }, "tone": "plain" }
+      ],
+      "events": [
+        { "id": "e1", "at": "t", "label": "BEGIN TRAN" },
+        { "id": "e2", "at": "t", "label": "INSERT Orders ✓", "tone": "ok" },
+        { "id": "e3", "at": "t", "label": { "en": "UPDATE Stock ✗ error 547", "roman": "UPDATE Stock ✗ error 547" }, "tone": "err" },
+        { "id": "e4", "from": "t", "to": "c", "label": { "en": "jump", "roman": "jump" }, "tone": "err" },
+        { "id": "e5", "at": "t", "label": { "en": "COMMIT (never reached)", "roman": "COMMIT (kabhi nahi)" }, "tone": "plain" },
+        { "id": "e6", "at": "c", "label": "IF XACT_STATE() <> 0 ROLLBACK", "tone": "warn" },
+        { "id": "e7", "from": "c", "to": "a", "label": "THROW", "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "A transaction starts and the first statement works.", "roman": "Transaction shuru hoti hai aur pehla statement chal jata hai." },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "The second one breaks a constraint. SQL Server leaves TRY at this line.",
+            "roman": "Doosra constraint tor deta hai. SQL Server isi line par TRY chhor deta hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": { "en": "COMMIT is skipped. The transaction is still open!", "roman": "COMMIT reh jata hai. Transaction ab bhi khuli hai!" },
+          "on": ["e5:warn"]
+        },
+        {
+          "text": {
+            "en": "So CATCH must clean up. The rollback also removes the inserted order.",
+            "roman": "Is liye CATCH ko safai karni hai. Rollback daala hua order bhi hata deta hai."
+          },
+          "on": ["e6"]
+        },
+        {
+          "text": {
+            "en": "`THROW` without arguments sends the original error, with number and line, to the caller.",
+            "roman": "Baghair arguments `THROW` asal error, number aur line ke saath, caller ko bhejta hai."
+          },
+          "on": ["e7"]
+        }
+      ]
+    },
+    {
+      "id": "xact-state",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "XACT_STATE() in CATCH: what may I do?", "roman": "CATCH mein XACT_STATE(): kya kar sakte hain?" },
+      "summary": {
+        "en": "With `SET XACT_ABORT ON` most errors make the transaction **doomed**: only ROLLBACK is left.",
+        "roman": "`SET XACT_ABORT ON` ke saath zyada tar errors transaction ko **doomed** kar dete hain: sirf ROLLBACK bachta hai."
+      },
+      "rows": [
+        { "id": "r1", "ask": "XACT_STATE() = -1", "yes": { "en": "Doomed: ROLLBACK only", "roman": "Doomed: sirf ROLLBACK" }, "tone": "err" },
+        {
+          "id": "r2",
+          "ask": "XACT_STATE() = 1",
+          "yes": { "en": "Still good: COMMIT or ROLLBACK", "roman": "Theek hai: COMMIT ya ROLLBACK" },
+          "tone": "ok"
+        }
+      ],
+      "otherwise": { "en": "0: no open transaction, nothing to do", "roman": "0: koi open transaction nahi, kuch nahi karna" },
+      "steps": [
+        {
+          "text": {
+            "en": "Writing is forbidden now. A log INSERT before the ROLLBACK fails with error 3930.",
+            "roman": "Ab likhna mana hai. ROLLBACK se pehle log ka INSERT error 3930 deta hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "The error undid just one statement. You may keep the rest or roll back.",
+            "roman": "Error ne sirf ek statement wapas kiya. Baqi rakhein ya rollback karein."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "A ROLLBACK here would itself raise an error. `IF XACT_STATE() <> 0 ROLLBACK` handles all three cases.",
+            "roman": "Yahan ROLLBACK khud error dega. `IF XACT_STATE() <> 0 ROLLBACK` teenon soorton ko sambhalta hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "throw-or-raiserror",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "THROW or RAISERROR?", "roman": "THROW ya RAISERROR?" },
+      "summary": {
+        "en": "THROW is the default for new code. RAISERROR stays for its **extra options**.",
+        "roman": "Naye code ke liye THROW default hai. RAISERROR apne **extra options** ke liye."
+      },
+      "rows": [
+        { "id": "r1", "ask": { "en": "Pass on the original error from CATCH?", "roman": "CATCH se asal error aage bhejna hai?" }, "yes": "THROW;" },
+        {
+          "id": "r2",
+          "ask": { "en": "Choose the severity, or write to the log?", "roman": "Severity chunni hai, ya log mein likhna hai?" },
+          "yes": "RAISERROR … WITH LOG",
+          "tone": "warn"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "printf placeholders, or progress messages at once?", "roman": "printf placeholders, ya foran progress messages?" },
+          "yes": "RAISERROR … WITH NOWAIT",
+          "tone": "warn"
+        }
+      ],
+      "otherwise": "THROW 50001, 'message', 1;",
+      "steps": [
+        {
+          "text": {
+            "en": "Number, message and line stay the same. RAISERROR would create a new error.",
+            "roman": "Number, message aur line wahi rehti hain. RAISERROR naya error banata."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": { "en": "THROW always uses severity 16 for its own errors.", "roman": "THROW apne errors ke liye hamesha severity 16 use karta hai." },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "THROW takes finished text only. Build it with `FORMATMESSAGE()` first.",
+            "roman": "THROW sirf tayyar text leta hai. Pehle `FORMATMESSAGE()` se banayein."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "The number must be 50000 or higher, and the statement before needs its semicolon.",
+            "roman": "Number 50000 ya us se zyada ho, aur pichle statement par semicolon ho."
+          },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

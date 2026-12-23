@@ -51,9 +51,10 @@ export class LocaleService {
     return tables[this.locale()]?.[key] ?? tables['en']?.[key] ?? key;
   }
 
-  /** Localized content text, falling back to English. */
-  lt(text: LocalizedText | undefined): string {
+  /** Localized content text, falling back to English. A plain string is the same in every language. */
+  lt(text: LocalizedText | string | undefined): string {
     if (!text) return '';
+    if (typeof text === 'string') return text;
     return text[this.locale()] ?? text.en ?? '';
   }
 }

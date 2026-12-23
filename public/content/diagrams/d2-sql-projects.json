@@ -1,0 +1,203 @@
+{
+  "subtopic": "d2-sql-projects",
+  "diagrams": [
+    {
+      "id": "project-to-database",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "From .sql files to a changed database", "roman": ".sql files se badli hui database tak" },
+      "summary": {
+        "en": "You describe the **target state**. SqlPackage works out the ALTERs.",
+        "roman": "Aap **aakhri haalat** likhte hain. ALTERs SqlPackage nikalta hai."
+      },
+      "nodes": [
+        { "id": "f", "label": ".sql files", "note": "CREATE TABLE …", "tone": "primary" },
+        { "id": "b", "label": "dotnet build", "note": { "en": "checks references", "roman": "references check" }, "tone": "warn" },
+        { "id": "d", "label": ".dacpac", "note": { "en": "model of the schema", "roman": "schema ka model" }, "tone": "accent" },
+        { "id": "p", "label": "SqlPackage Publish", "note": { "en": "compares with the target", "roman": "target se muqabla" }, "tone": "primary" },
+        { "id": "t", "label": { "en": "Database", "roman": "Database" }, "note": "ALTER TABLE …", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Only CREATE statements: how the schema should look.", "roman": "Sirf CREATE statements: schema kaisa hona chahiye." },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "No database needed. A view on a missing column stops the build.",
+            "roman": "Database ki zaroorat nahi. Ghaib column par view build rok deta hai."
+          },
+          "on": ["b"]
+        },
+        {
+          "text": { "en": "One file that you can test and then deploy everywhere.", "roman": "Ek file jo test ho aur phir har jagah deploy ho." },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "Compares model and target and writes the script. `Script` and `DeployReport` only show it.",
+            "roman": "Model aur target ka muqabla karke script banata hai. `Script` aur `DeployReport` sirf dikhate hain."
+          },
+          "on": ["p"]
+        },
+        {
+          "text": {
+            "en": "Only the difference is applied. The same dacpac also creates an empty database.",
+            "roman": "Sirf farq lagta hai. Yahi dacpac khaali database bhi bana deta hai."
+          },
+          "on": ["t"]
+        }
+      ]
+    },
+    {
+      "id": "deployment-order",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "What runs when during a publish", "roman": "Publish mein kya kab chalta hai" },
+      "summary": {
+        "en": "Pre-deployment, schema, post-deployment. A pre-script **cannot see new tables yet**.",
+        "roman": "Pre-deployment, schema, post-deployment. Pre-script ko **nayi tables abhi nazar nahi aatin**."
+      },
+      "nodes": [
+        { "id": "c", "label": { "en": "Compare", "roman": "Muqabla" }, "note": { "en": "plan is made", "roman": "plan banta hai" } },
+        {
+          "id": "a",
+          "label": { "en": "Pre-deployment", "roman": "Pre-deployment" },
+          "note": { "en": "old schema", "roman": "purana schema" },
+          "tone": "warn"
+        },
+        { "id": "s", "label": { "en": "Schema changes", "roman": "Schema changes" }, "note": "CREATE / ALTER", "tone": "primary" },
+        {
+          "id": "z",
+          "label": { "en": "Post-deployment", "roman": "Post-deployment" },
+          "note": { "en": "MERGE reference data", "roman": "reference data ka MERGE" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The deployment plan is calculated first, before any script runs.",
+            "roman": "Pehle deployment plan banta hai, kisi script se pehle."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "Use it to repair data that would block the change. Tables of this release do not exist yet.",
+            "roman": "Us data ko theek karein jo change ko rokta. Is release ki tables abhi nahi hain."
+          },
+          "on": ["a"]
+        },
+        { "text": { "en": "Now the tables, views and procedures change.", "roman": "Ab tables, views aur procedures badalte hain." }, "on": ["s"] },
+        {
+          "text": {
+            "en": "Seed lookup rows here. It runs at every deployment, so use MERGE and not a plain INSERT.",
+            "roman": "Lookup rows yahan dalein. Yeh har deployment par chalta hai, is liye seedha INSERT nahi, MERGE."
+          },
+          "on": ["z"]
+        }
+      ]
+    },
+    {
+      "id": "merge-converges",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "MERGE makes every run end the same", "roman": "MERGE se har run ka anjaam ek jaisa" },
+      "summary": {
+        "en": "An idempotent script can run **ten times** and the table still holds the expected rows.",
+        "roman": "Idempotent script **das baar** chale, table mein phir bhi wahi rows hoti hain."
+      },
+      "tables": [
+        {
+          "id": "s",
+          "title": { "en": "In source control", "roman": "Source control mein" },
+          "columns": ["Id", "Name"],
+          "rows": [["1", "New"], ["2", "Paid"], ["3", "Shipped"]]
+        },
+        { "id": "t", "title": { "en": "Target before", "roman": "Target pehle" }, "columns": ["Id", "Name"], "rows": [["1", "New"], ["2", "Payed"]] },
+        {
+          "id": "r",
+          "title": { "en": "After any run", "roman": "Kisi bhi run ke baad" },
+          "columns": ["Id", "Name"],
+          "rows": [["1", "New"], ["2", "Paid"], ["3", "Shipped"]]
+        }
+      ],
+      "arrow": "MERGE",
+      "steps": [
+        {
+          "text": {
+            "en": "The list in Git is the truth. The table has a typo and one row too few.",
+            "roman": "Git ki list sach hai. Table mein typo hai aur ek row kam."
+          },
+          "on": ["s", "t"]
+        },
+        {
+          "text": { "en": "Id 1 is equal: nothing to do.", "roman": "Id 1 barabar hai: kuch nahi karna." },
+          "on": ["s.r1", "t.r1", "r.r1"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": { "en": "Id 2 differs: `WHEN MATCHED THEN UPDATE`.", "roman": "Id 2 alag hai: `WHEN MATCHED THEN UPDATE`." },
+          "on": ["s.r2", "t.r2:warn", "r.r2:ok"],
+          "show": ["r.r2"]
+        },
+        {
+          "text": {
+            "en": "Id 3 is missing: `WHEN NOT MATCHED THEN INSERT`. A second run changes nothing.",
+            "roman": "Id 3 nahi hai: `WHEN NOT MATCHED THEN INSERT`. Doosra run kuch nahi badalta."
+          },
+          "on": ["s.r3", "r.r3:ok"],
+          "show": ["r.r3"]
+        }
+      ]
+    },
+    {
+      "id": "sqlpackage-action",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "Which SqlPackage action?", "roman": "Kaun sa SqlPackage action?" },
+      "summary": {
+        "en": "Only **Publish** changes the target. The others produce files.",
+        "roman": "Target ko sirf **Publish** badalta hai. Baqi files banate hain."
+      },
+      "rows": [
+        { "id": "r1", "ask": { "en": "Apply the changes?", "roman": "Changes lagane hain?" }, "yes": "Publish", "tone": "ok" },
+        { "id": "r2", "ask": { "en": "T-SQL for review, without running it?", "roman": "Review ke liye T-SQL, chalaye baghair?" }, "yes": "Script" },
+        { "id": "r3", "ask": { "en": "A list of what would change?", "roman": "Kya kya badlega, uski list?" }, "yes": "DeployReport" },
+        {
+          "id": "r4",
+          "ask": { "en": "What did someone change since the last deployment?", "roman": "Pichli deployment ke baad kis ne kya badla?" },
+          "yes": "DriftReport",
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "dacpac from an existing database: Extract", "roman": "Maujooda database se dacpac: Extract" },
+      "steps": [
+        {
+          "text": { "en": "With default options it stops when data would be lost.", "roman": "Default options mein data zaya hone par ruk jata hai." },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "Attach it to the pull request, so reviewers see the real ALTERs.",
+            "roman": "Pull request ke saath lagayein taake reviewers asal ALTERs dekhein."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "XML that a pipeline can search, for example for table drops.",
+            "roman": "XML jisay pipeline check kar sakti hai, jaise table drops ke liye."
+          },
+          "on": ["r3"]
+        },
+        { "text": { "en": "Works for registered databases only.", "roman": "Sirf registered databases ke liye chalta hai." }, "on": ["r4"] },
+        {
+          "text": { "en": "The usual start when production exists and the project does not.", "roman": "Aam shuruaat jab production ho aur project na ho." },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

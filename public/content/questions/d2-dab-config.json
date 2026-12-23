@@ -24,7 +24,8 @@
       "answer": ["a"],
       "explanation": { "en": "data-source holds the database type and connection string, runtime holds global REST/GraphQL/host/cache/pagination settings, and entities lists each exposed object with its permissions. The other names describe MVC apps, servers or Functions bindings, not DAB." },
       "example": { "en": "{ \"$schema\": \"…dab.draft.schema.json\", \"data-source\": {…}, \"runtime\": {…}, \"entities\": {…} }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/"],
+      "diagram": "d2-dab-config/dab-config-map"
     },
     {
       "id": "d2-dab-0002",
@@ -33,14 +34,15 @@
       "text": { "en": "You're starting a new Data API builder project for Azure SQL Database. Which CLI command creates the initial configuration file?" },
       "options": [
         { "id": "a", "text": { "en": "dab init --database-type mssql --connection-string \"@env('SQL_CONN')\"" } },
-        { "id": "b", "text": { "en": "dab start --new" } },
-        { "id": "c", "text": { "en": "dab add --init" } },
-        { "id": "d", "text": { "en": "dotnet new webapi" } }
+        { "id": "b", "text": { "en": "dab add --database-type mssql --connection-string \"@env('SQL_CONN')\"" } },
+        { "id": "c", "text": { "en": "dab configure --database-type mssql --connection-string \"@env('SQL_CONN')\"" } },
+        { "id": "d", "text": { "en": "dab start --database-type mssql --connection-string \"@env('SQL_CONN')\"" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "dab init writes dab-config.json with the data source and runtime defaults. dab start runs the engine using an existing file, dab add adds entities to an existing file, and dotnet new webapi scaffolds a hand-written API, which DAB is meant to replace." },
+      "explanation": { "en": "It writes dab-config.json with the data source and the default settings. The command add ([[b]]) adds an entity, configure ([[c]]) changes settings of an existing file, and start ([[d]]) runs DAB with an existing file." },
       "example": { "en": "dab init --database-type mssql --connection-string \"@env('SQL_CONN')\" --host-mode development" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/dab-init"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/dab-init"],
+      "diagram": "d2-dab-config/dab-cli-order"
     },
     {
       "id": "d2-dab-0003",
@@ -49,12 +51,12 @@
       "text": { "en": "The configuration file already exists. Which command exposes the table dbo.Authors as a new entity named Author with anonymous read access?" },
       "options": [
         { "id": "a", "text": { "en": "dab add Author --source dbo.Authors --permissions \"anonymous:read\"" } },
-        { "id": "b", "text": { "en": "dab init Author --source dbo.Authors" } },
-        { "id": "c", "text": { "en": "dab configure --entity Author" } },
-        { "id": "d", "text": { "en": "dab validate --add Author" } }
+        { "id": "b", "text": { "en": "dab update Author --source dbo.Authors --permissions \"anonymous:read\"" } },
+        { "id": "c", "text": { "en": "dab init Author --source dbo.Authors --permissions \"anonymous:read\"" } },
+        { "id": "d", "text": { "en": "dab configure Author --source dbo.Authors --permissions \"anonymous:read\"" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "dab add creates a new entity with its source and permissions. dab init creates the file, dab configure changes runtime and data-source settings (not entities), and dab validate only checks the file." },
+      "explanation": { "en": "The entity is new, so it has to be added. The command update ([[b]]) changes an entity that exists, init ([[c]]) creates the file, and configure ([[d]]) is for the settings of the runtime and the data source." },
       "example": { "en": "dab add Author --source dbo.Authors --permissions \"anonymous:read\"" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/dab-add"]
     },
@@ -64,15 +66,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "dab-config.json is committed to Git. How should it reference the database connection string so no secret is stored in the file?" },
       "options": [
-        { "id": "a", "text": { "en": "\"connection-string\": \"@env('SQL_CONN')\" and set SQL_CONN as an environment variable or app setting at runtime" } },
-        { "id": "b", "text": { "en": "Base64-encode the connection string in the file" } },
-        { "id": "c", "text": { "en": "Put the connection string in the entity's description" } },
-        { "id": "d", "text": { "en": "Leave connection-string empty; DAB discovers the database automatically" } }
+        { "id": "a", "text": { "en": "\"connection-string\": \"@env('SQL_CONN')\"" } },
+        { "id": "b", "text": { "en": "\"connection-string\": \"@claims('SQL_CONN')\"" } },
+        { "id": "c", "text": { "en": "\"connection-string\": \"$(SQL_CONN)\"" } },
+        { "id": "d", "text": { "en": "\"connection-string\": \"U2VydmVyPXNxbDE7UHdkPQ==\"" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The @env('NAME') syntax makes DAB read the value from an environment variable (or a .env file locally), keeping secrets out of source control. Base64 is encoding, not protection; descriptions are documentation; DAB can't discover databases on its own." },
+      "explanation": { "en": "DAB reads the value from an environment variable, or from a .env file on your computer. @claims ([[b]]) is for values of the token in policies, $(…) ([[c]]) is the form of SQLCMD, and Base64 ([[d]]) can be decoded by everyone." },
       "example": { "en": "In Azure Container Apps, store SQL_CONN as a secret-backed environment variable, ideally with Authentication=Active Directory Managed Identity (no password)." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/data-source"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/data-source"],
+      "diagram": "d2-dab-config/dab-config-map"
     },
     {
       "id": "d2-dab-0005",
@@ -112,15 +115,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A client calls GET /api/Book without any paging parameter. The table has 5,000 rows and pagination settings are at their defaults. How many items does the response contain?" },
       "options": [
-        { "id": "a", "text": { "en": "100, plus a nextLink to the next page" } },
-        { "id": "b", "text": { "en": "All 5,000" } },
-        { "id": "c", "text": { "en": "1,000" } },
-        { "id": "d", "text": { "en": "50" } }
+        { "id": "a", "text": { "en": "100 items and a nextLink" } },
+        { "id": "b", "text": { "en": "100 items without a nextLink" } },
+        { "id": "c", "text": { "en": "1,000 items and a nextLink" } },
+        { "id": "d", "text": { "en": "5,000 items without a nextLink" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "runtime.pagination.default-page-size is 100, so DAB returns the first 100 items and a nextLink containing an $after continuation token. It never returns an unbounded result by default; 1,000 and 50 aren't defaults." },
+      "explanation": { "en": "The default page size is 100, and the nextLink leads to the next page. It's there because more rows exist ([[b]]), 1,000 isn't the default ([[c]]), and DAB doesn't return the whole table at once ([[d]])." },
       "example": { "en": "{ \"value\": [ …100 items… ], \"nextLink\": \"https://…/api/Book?$after=WyJ…\" }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"],
+      "diagram": "d2-dab-config/dab-paging"
     },
     {
       "id": "d2-dab-0008",
@@ -144,15 +148,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You added `\"cache\": { \"enabled\": true }` to the Book entity, but responses are never cached. The runtime section has no cache settings. What's wrong?" },
       "options": [
-        { "id": "a", "text": { "en": "Caching is disabled globally by default; you must also set runtime.cache.enabled to true" } },
-        { "id": "b", "text": { "en": "ttl-seconds must be at least 3600" } },
-        { "id": "c", "text": { "en": "Caching only works for stored procedures" } },
-        { "id": "d", "text": { "en": "The entity needs a level-2 Redis cache before any caching works" } }
+        { "id": "a", "text": { "en": "The cache is still off in the runtime section" } },
+        { "id": "b", "text": { "en": "The time to live is missing in the entity" } },
+        { "id": "c", "text": { "en": "The cache needs a Redis server to start" } },
+        { "id": "d", "text": { "en": "The cache works for stored procedures, not tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Caching needs both switches: runtime.cache.enabled (default false) and the entity's cache.enabled. When the global switch is off, entity settings are ignored. There's no minimum TTL (the global default is 5 seconds); caching targets entity reads, not just procedures; and level 2 is optional (L1 works alone)." },
+      "explanation": { "en": "Both switches are needed, and runtime.cache.enabled is false by default. Without a time to live, DAB uses a default ([[b]]), the memory cache works without Redis ([[c]]), and tables can be cached ([[d]])." },
       "example": { "en": "\"runtime\": { \"cache\": { \"enabled\": true, \"ttl-seconds\": 30 } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-1"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-1"],
+      "diagram": "d2-dab-config/dab-cache-levels"
     },
     {
       "id": "d2-dab-0010",
@@ -176,15 +181,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You expose the view dbo.vOrderSummary as an entity in DAB 2.0. Single-item reads by key fail because DAB has no key for the view. What's the recommended fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a fields entry for the key column with \"primary-key\": true" } },
+        { "id": "a", "text": { "en": "Mark the key column with \"primary-key\": true" } },
         { "id": "b", "text": { "en": "Add a PRIMARY KEY constraint to the view" } },
-        { "id": "c", "text": { "en": "Change source.type to table" } },
-        { "id": "d", "text": { "en": "Enable caching on the entity" } }
+        { "id": "c", "text": { "en": "Change the source type from view to table" } },
+        { "id": "d", "text": { "en": "Turn on the cache for single items" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Views have no primary key metadata, so you must declare one. In DAB 2.0 the fields array with primary-key: true replaces the deprecated source.key-fields. Views can't have PRIMARY KEY constraints, declaring a view as a table misdescribes it, and caching doesn't supply a key." },
+      "explanation": { "en": "You do this in the array fields, which replaces the older key-fields. A view can't have a PRIMARY KEY ([[b]]), as a table ([[c]]) the configuration would be wrong, and a cache ([[d]]) needs a key as well." },
       "example": { "en": "\"fields\": [ { \"name\": \"OrderId\", \"primary-key\": true } ]" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"],
+      "diagram": "d2-dab-config/entity-source"
     },
     {
       "id": "d2-dab-0012",
@@ -217,7 +223,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "You need a file before adding entities, entities before updating them, and a valid file before starting the engine. Validating before start catches schema, permission and metadata errors early." },
       "example": { "en": "dab init … && dab add Book … && dab update Book --relationship … && dab validate && dab start" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/"],
+      "diagram": "d2-dab-config/dab-cli-order"
     },
     {
       "id": "d2-dab-0014",
@@ -251,8 +258,8 @@
       "blanks": [
         { "id": "b1", "label": { "en": "BLANK1" }, "choices": [
           { "id": "c1", "text": { "en": "stored-procedure" } },
-          { "id": "c2", "text": { "en": "view" } },
-          { "id": "c3", "text": { "en": "function" } }
+          { "id": "c2", "text": { "en": "table-function" } },
+          { "id": "c3", "text": { "en": "scalar-function" } }
         ] },
         { "id": "b2", "label": { "en": "BLANK2" }, "choices": [
           { "id": "c1", "text": { "en": "post" } },
@@ -271,7 +278,7 @@
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c3", "b4": "c2" },
-      "explanation": { "en": "Procedures use type stored-procedure (function isn't a source type). Their REST method defaults to POST, so list get explicitly. Their GraphQL operation defaults to mutation, so set query. Procedures are invoked through the execute action; read/create apply to tables and views." },
+      "explanation": { "en": "A procedure has the type stored-procedure, and functions can't be the source of an entity. Its REST method is POST by default, so set get. Its GraphQL operation is a mutation by default, so set query. The action is execute, because read and create are for tables and views." },
       "example": { "en": "GET /api/SearchBooks?q=sql   |   { executeSearchBooks(q: \"sql\") { title } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
     },
@@ -289,7 +296,8 @@
       "answer": ["a"],
       "explanation": { "en": "For stored procedures, graphql.operation defaults to mutation, and DAB names the field execute{EntityName}. _by_pk queries belong to tables and views, DAB doesn't generate subscriptions, and the procedure is exposed even when operation is omitted." },
       "example": { "en": "mutation { executeArchiveOrders(beforeDate: \"2024-01-01\") { archived } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"],
+      "diagram": "d2-dab-config/entity-source"
     },
     {
       "id": "d2-dab-0017",
@@ -305,7 +313,8 @@
       "answer": ["a"],
       "explanation": { "en": "rest.methods applies only to stored procedures and defaults to POST. Add \"get\" (or replace the list) to allow GET calls with parameters in the query string. PUT and all methods aren't the default." },
       "example": { "en": "\"rest\": { \"methods\": [ \"get\", \"post\" ] }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"],
+      "diagram": "d2-dab-config/entity-source"
     },
     {
       "id": "d2-dab-0018",
@@ -321,7 +330,8 @@
       "answer": ["a"],
       "explanation": { "en": "The wildcard expands to execute for stored procedures, and to create, read, update and delete for tables and views. Wildcards are valid on procedures." },
       "example": { "en": "dab add GetBookById --source dbo.get_book_by_id --source.type stored-procedure --permissions \"anonymous:*\"" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"],
+      "diagram": "d2-dab-config/entity-source"
     },
     {
       "id": "d2-dab-0019",
@@ -346,13 +356,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does `\"graphql\": { \"type\": { \"singular\": \"Person\", \"plural\": \"People\" } }` change for an entity?" },
       "options": [
-        { "id": "a", "text": { "en": "The GraphQL type and query names, so clients query people and person_by_pk instead of default names" } },
-        { "id": "b", "text": { "en": "The REST URL of the entity" } },
-        { "id": "c", "text": { "en": "The database table name" } },
-        { "id": "d", "text": { "en": "Which roles may read the entity" } }
+        { "id": "a", "text": { "en": "The names in the GraphQL schema" } },
+        { "id": "b", "text": { "en": "The address of the REST endpoint" } },
+        { "id": "c", "text": { "en": "The name of the table in the database" } },
+        { "id": "d", "text": { "en": "The roles that can read the entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "graphql.type sets the GraphQL naming (singular for the type and _by_pk query, plural for the list query). REST paths come from rest.path, the table name from source.object, and access from permissions." },
+      "explanation": { "en": "Clients then ask for people and person_by_pk. The REST address ([[b]]) comes from rest.path, the table ([[c]]) from source.object, and the roles ([[d]]) from permissions." },
       "example": { "en": "{ people(first: 10) { items { id name } } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
     },
@@ -379,12 +389,12 @@
       "text": { "en": "Which GraphQL query returns books whose title contains \"SQL\"?" },
       "options": [
         { "id": "a", "text": { "en": "{ books(filter: { title: { contains: \"SQL\" } }) { items { id title } } }" } },
-        { "id": "b", "text": { "en": "{ books(where: \"title LIKE '%SQL%'\") { items { id title } } }" } },
-        { "id": "c", "text": { "en": "{ books(filter: \"title eq 'SQL'\") { items { id title } } }" } },
-        { "id": "d", "text": { "en": "{ books(search: \"SQL\") { id title } }" } }
+        { "id": "b", "text": { "en": "{ books(where: { title: { contains: \"SQL\" } }) { items { id title } } }" } },
+        { "id": "c", "text": { "en": "{ books(filter: { title: { like: \"%SQL%\" } }) { items { id title } } }" } },
+        { "id": "d", "text": { "en": "{ books(filter: \"contains(title, 'SQL')\") { items { id title } } }" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB GraphQL takes a filter input object per field, with operators like eq, neq, gt, lt, contains, startsWith and isNull. There's no where/search argument, the string filter is REST syntax, and list results are wrapped in items." },
+      "explanation": { "en": "The argument is filter, with an object per field and an operator. There's no argument where ([[b]]) and no operator like ([[c]]), and a text as the filter ([[d]]) is the style of REST." },
       "example": { "en": "{ books(filter: { and: [ { year: { gte: 2020 } }, { title: { contains: \"SQL\" } } ] }) { items { title } } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/keywords/filter-graphql"]
     },
@@ -402,7 +412,8 @@
       "answer": ["a"],
       "explanation": { "en": "DAB uses keyset (cursor) pagination: nextLink includes $after with an opaque token marking where the last page ended. DAB doesn't support $page or $skip, and the server keeps no per-client state." },
       "example": { "en": "GET /api/Book?$first=50&$after=WyJCb29rNTAiXQ==" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/keywords/after-rest"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/keywords/after-rest"],
+      "diagram": "d2-dab-config/dab-paging"
     },
     {
       "id": "d2-dab-0024",
@@ -419,7 +430,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "DAB connection results expose items, hasNextPage and endCursor; pass endCursor to the after argument on the next call. nextLink is the REST equivalent, and totalCount/pageNumber aren't part of the DAB connection type." },
       "example": { "en": "{ books(first: 20, after: \"eyJpZCI6MjB9\") { items { id } hasNextPage endCursor } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"],
+      "diagram": "d2-dab-config/dab-paging"
     },
     {
       "id": "d2-dab-0025",
@@ -443,13 +455,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Developers want Swagger UI for REST and a GraphQL IDE while working locally, without enabling them in production. Which setting should differ between the environments?" },
       "options": [
-        { "id": "a", "text": { "en": "runtime.host.mode: development locally, production in Azure" } },
-        { "id": "b", "text": { "en": "runtime.rest.request-body-strict" } },
-        { "id": "c", "text": { "en": "data-source.database-type" } },
+        { "id": "a", "text": { "en": "runtime.host.mode" } },
+        { "id": "b", "text": { "en": "runtime.rest.enabled" } },
+        { "id": "c", "text": { "en": "runtime.graphql.allow-introspection" } },
         { "id": "d", "text": { "en": "runtime.cache.enabled" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Development mode turns on Swagger UI and the Nitro GraphQL IDE (plus more detailed logging); production is the default and hides them. The other settings control body validation, the database provider and caching." },
+      "explanation": { "en": "The value development shows Swagger UI and the GraphQL IDE, and production, the default, hides them. The REST switch ([[b]]) turns off the whole endpoint, introspection ([[c]]) is only about the GraphQL schema, and the cache ([[d]]) is about speed." },
       "example": { "en": "dab init … --host-mode development (local config) and a production config for deployment." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -459,13 +471,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Caching is enabled for the Product entity. An admin screen sends a REST request with the header Cache-Control: no-cache. What does DAB do?" },
       "options": [
-        { "id": "a", "text": { "en": "Skips the cache, reads fresh data from the database, and refreshes the cache with the result" } },
-        { "id": "b", "text": { "en": "Returns the cached value even if it's stale" } },
-        { "id": "c", "text": { "en": "Returns 504 if the item isn't cached" } },
-        { "id": "d", "text": { "en": "Disables caching for the entity permanently" } }
+        { "id": "a", "text": { "en": "It reads the database and renews the cache" } },
+        { "id": "b", "text": { "en": "It reads the database and stores nothing" } },
+        { "id": "c", "text": { "en": "It reads the cache, even if the value is old" } },
+        { "id": "d", "text": { "en": "It turns off the cache for this entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "no-cache forces a database read and updates the cache. Returning stale data would ignore the directive, a 504 describes only-if-cached semantics, and request headers never change configuration." },
+      "explanation": { "en": "The admin sees fresh data, and later requests get it too. Reading without storing ([[b]]) doesn't describe this value, an old value ([[c]]) is what the header prevents, and a request can't change the configuration ([[d]])." },
       "example": { "en": "GET /api/Product/id/42 with Cache-Control: no-cache" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/http-headers"]
     },
@@ -475,13 +487,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "With caching enabled, a client sends Cache-Control: no-store on a REST read. How does DAB handle it?" },
       "options": [
-        { "id": "a", "text": { "en": "It uses a cached value if one exists; otherwise it queries the database without storing the new result" } },
-        { "id": "b", "text": { "en": "It always queries the database and then caches the result" } },
-        { "id": "c", "text": { "en": "It deletes the entity's cache" } },
-        { "id": "d", "text": { "en": "It rejects the request with 400" } }
+        { "id": "a", "text": { "en": "It uses the cache, but stores no new result" } },
+        { "id": "b", "text": { "en": "It reads the database and stores the result" } },
+        { "id": "c", "text": { "en": "It deletes the cached values of this entity" } },
+        { "id": "d", "text": { "en": "It refuses the request with the error 400" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "In DAB, no-store means 'don't write this response to the cache'; an existing entry can still be served. Option [[b]] describes no-cache. Neither directive purges the cache or causes an error." },
+      "explanation": { "en": "If there's no value in the cache, DAB reads the database and doesn't keep the answer. Reading and storing ([[b]]) belongs to no-cache, existing values aren't deleted ([[c]]), and the header is allowed ([[d]])." },
       "example": { "en": "Use no-store for one-off exports you don't want filling the cache." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/http-headers"]
     },
@@ -491,15 +503,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DAB runs as several scaled-out instances and each keeps its own in-memory cache, so hit rates are low. What improves this?" },
       "options": [
-        { "id": "a", "text": { "en": "Configure the level-2 (Redis) distributed cache and use cache level L1L2" } },
-        { "id": "b", "text": { "en": "Set cache level to L1 on every entity" } },
-        { "id": "c", "text": { "en": "Raise default-page-size" } },
-        { "id": "d", "text": { "en": "Disable request-body-strict" } }
+        { "id": "a", "text": { "en": "A shared Redis cache with the level L1L2" } },
+        { "id": "b", "text": { "en": "A longer time to live with the level L1" } },
+        { "id": "c", "text": { "en": "A larger page size for each instance" } },
+        { "id": "d", "text": { "en": "A second memory cache for each instance" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "L1L2 combines each instance's memory cache with a shared Redis cache, so a result cached by one instance helps all of them. L1 is memory only, per instance. Page size and body validation don't affect caching." },
+      "explanation": { "en": "A result that one instance stores then helps all others. With L1 ([[b]]) each instance has only its own memory, the page size ([[c]]) doesn't share anything, and more memory per instance ([[d]]) isn't shared either." },
       "example": { "en": "runtime.cache.level-2 with a Redis connection string; entity cache.level: L1L2 (the default level)." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-2"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-2"],
+      "diagram": "d2-dab-config/dab-cache-levels"
     },
     {
       "id": "d2-dab-0030",
@@ -555,13 +568,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Row-level security predicates in Azure SQL read SESSION_CONTEXT(N'oid'). What must you configure so requests through DAB populate it?" },
       "options": [
-        { "id": "a", "text": { "en": "data-source.options.set-session-context: true, so DAB sends the caller's token claims to SESSION_CONTEXT" } },
-        { "id": "b", "text": { "en": "runtime.host.mode: development" } },
-        { "id": "c", "text": { "en": "A database policy with @claims on the create action" } },
-        { "id": "d", "text": { "en": "Nothing; SQL always receives the JWT" } }
+        { "id": "a", "text": { "en": "\"set-session-context\": true in the data source" } },
+        { "id": "b", "text": { "en": "\"mode\": \"development\" in the host settings" } },
+        { "id": "c", "text": { "en": "A policy with @claims in each entity" } },
+        { "id": "d", "text": { "en": "Nothing, because the server reads the token" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With set-session-context enabled (SQL Server family), DAB calls sp_set_session_context with the authenticated user's claims before running queries, so RLS predicates can use them. Host mode doesn't do this, database policies don't support create, and SQL never sees the JWT by itself." },
+      "explanation": { "en": "DAB then sends the claims of the user to the database before each query. The mode ([[b]]) shows developer tools, a policy ([[c]]) is a filter in DAB and doesn't set the session context, and the server never sees the token ([[d]])." },
       "example": { "en": "CREATE FUNCTION Security.fn_owner(@OwnerId NVARCHAR(100)) … WHERE @OwnerId = CAST(SESSION_CONTEXT(N'oid') AS NVARCHAR(100));" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/security/row-level-security"]
     },
@@ -587,13 +600,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A browser SPA at https://shop.contoso.com calls DAB on a different domain, and the browser blocks the calls. Which setting fixes it?" },
       "options": [
-        { "id": "a", "text": { "en": "runtime.host.cors.origins: [\"https://shop.contoso.com\"]" } },
-        { "id": "b", "text": { "en": "runtime.rest.path: \"/shop\"" } },
-        { "id": "c", "text": { "en": "data-source.options.set-session-context: true" } },
-        { "id": "d", "text": { "en": "runtime.graphql.allow-introspection: true" } }
+        { "id": "a", "text": { "en": "runtime.host.cors.origins" } },
+        { "id": "b", "text": { "en": "runtime.host.authentication.provider" } },
+        { "id": "c", "text": { "en": "runtime.graphql.allow-introspection" } },
+        { "id": "d", "text": { "en": "runtime.rest.path" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cross-origin browser calls need the SPA's origin in the CORS allow-list (empty by default). The path, session context and introspection settings don't change CORS headers." },
+      "explanation": { "en": "The address of the web app has to be in this list, which is empty by default. The provider ([[b]]) checks the sign-in, introspection ([[c]]) shows the GraphQL schema, and the path ([[d]]) changes the address of the API." },
       "example": { "en": "dab init … --cors-origin \"https://shop.contoso.com\"" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -603,14 +616,14 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "The 'support' role may read Customer rows only for its own region and must never see the TaxId column. Which two permission settings achieve this? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "fields.exclude: [\"TaxId\"] on the read action" } },
-        { "id": "b", "text": { "en": "policy.database: \"@item.Region eq @claims.region\" on the read action" } },
-        { "id": "c", "text": { "en": "runtime.pagination.default-page-size: 10" } },
-        { "id": "d", "text": { "en": "cache.enabled: false on the entity" } },
-        { "id": "e", "text": { "en": "graphql.allow-introspection: false" } }
+        { "id": "a", "text": { "en": "Exclude the field TaxId in the read action" } },
+        { "id": "b", "text": { "en": "Add a policy for the region to the read action" } },
+        { "id": "c", "text": { "en": "Set the page size of the entity to 10" } },
+        { "id": "d", "text": { "en": "Turn off the cache of the entity" } },
+        { "id": "e", "text": { "en": "Turn off introspection for GraphQL" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Field include/exclude limits columns per role and action; a database policy adds a row predicate built from item fields and token claims (supported for read, update and delete). Page size, caching and introspection don't restrict which rows or columns a role can see." },
+      "explanation": { "en": "The first one limits the columns, the second one the rows: \"@item.Region eq @claims.region\". A smaller page ([[c]]) still shows rows of other regions, and neither the cache ([[d]]) nor introspection ([[e]]) decides what a role can read." },
       "example": { "en": "{ \"action\": \"read\", \"fields\": { \"include\": [\"*\"], \"exclude\": [\"TaxId\"] }, \"policy\": { \"database\": \"@item.Region eq @claims.region\" } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
     },
@@ -649,13 +662,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "The entity is named BookEntity, but the API URL should be /api/books. What do you configure?" },
       "options": [
-        { "id": "a", "text": { "en": "\"rest\": { \"path\": \"books\" } on the entity" } },
-        { "id": "b", "text": { "en": "runtime.rest.path: \"/api/books\"" } },
-        { "id": "c", "text": { "en": "\"graphql\": { \"type\": \"books\" }" } },
-        { "id": "d", "text": { "en": "Rename the database table to books" } }
+        { "id": "a", "text": { "en": "\"rest\": { \"path\": \"books\" } in the entity" } },
+        { "id": "b", "text": { "en": "\"rest\": { \"path\": \"books\" } in the runtime section" } },
+        { "id": "c", "text": { "en": "\"graphql\": { \"type\": \"books\" } in the entity" } },
+        { "id": "d", "text": { "en": "\"source\": { \"object\": \"books\" } in the entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The entity's rest.path overrides the default route (the entity name). runtime.rest.path changes the base path for every entity, graphql.type affects only GraphQL names, and renaming tables is unnecessary." },
+      "explanation": { "en": "Without it, the path is the name of the entity. In the runtime section ([[b]]) the path is the first part of the address for all entities, the GraphQL type ([[c]]) doesn't change REST, and the source ([[d]]) is the table." },
       "example": { "en": "dab update BookEntity --rest \"books\"" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
     },
@@ -681,13 +694,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "runtime.rest.enabled is false, but the Book entity has \"rest\": { \"enabled\": true }. What happens when a client calls GET /api/Book?" },
       "options": [
-        { "id": "a", "text": { "en": "No REST endpoint exists; the global switch turns off REST for all entities" } },
-        { "id": "b", "text": { "en": "The entity setting wins and the call succeeds" } },
-        { "id": "c", "text": { "en": "DAB fails to start because the settings conflict" } },
-        { "id": "d", "text": { "en": "The call is redirected to GraphQL" } }
+        { "id": "a", "text": { "en": "It fails, because REST is off for all entities" } },
+        { "id": "b", "text": { "en": "It works, because the setting of the entity wins" } },
+        { "id": "c", "text": { "en": "It fails, because DAB cannot start like this" } },
+        { "id": "d", "text": { "en": "It works, but the answer comes from GraphQL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The runtime REST switch is global: when it's off, no entity is reachable over REST, whatever the entity says. Entity-level settings can only narrow what the runtime allows. DAB still starts and doesn't redirect to GraphQL." },
+      "explanation": { "en": "The setting in runtime is for everything, and an entity can only limit it further. So it doesn't win ([[b]]), the configuration is valid and DAB starts ([[c]]), and nothing is sent to GraphQL ([[d]])." },
       "example": { "en": "Use runtime.rest.enabled false for a GraphQL-only API." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -697,13 +710,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Users need ranked keyword search across long product descriptions (full-text CONTAINSTABLE), which $filter with contains can't express. How do you expose it through DAB?" },
       "options": [
-        { "id": "a", "text": { "en": "Write a stored procedure that runs the full-text query and expose it as a stored-procedure entity with the execute action" } },
-        { "id": "b", "text": { "en": "Enable caching on the Product entity" } },
-        { "id": "c", "text": { "en": "Raise max-page-size and filter on the client" } },
-        { "id": "d", "text": { "en": "Use $orderby=rank" } }
+        { "id": "a", "text": { "en": "A stored procedure with the full-text query" } },
+        { "id": "b", "text": { "en": "A filter with contains on the description" } },
+        { "id": "c", "text": { "en": "A sort by rank with $orderby on the entity" } },
+        { "id": "d", "text": { "en": "A larger page size and a filter in the app" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB's built-in filters are simple predicates. For full-text, vector or other custom search logic, put the query in a stored procedure (or a view) and expose it as an entity. Caching, client-side filtering and ordering by a column that doesn't exist don't add ranked search." },
+      "explanation": { "en": "The procedure becomes an entity with the action execute. The filter ([[b]]) finds a part of a text but has no ranking, there's no column rank to sort by ([[c]]), and a filter in the app ([[d]]) needs all rows and has no ranking either." },
       "example": { "en": "GET /api/SearchProducts?q=waterproof%20jacket (procedure using CONTAINSTABLE ORDER BY RANK DESC)" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
     },
@@ -721,7 +734,8 @@
       "answer": ["a"],
       "explanation": { "en": "dab validate runs the configuration checks and fails the build on errors. dab start runs the engine, dab export generates artifacts such as the GraphQL schema, and init has no check option." },
       "example": { "en": "- run: dab validate -c dab-config.json" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/dab-validate"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/dab-validate"],
+      "diagram": "d2-dab-config/dab-cli-order"
     },
     {
       "id": "d2-dab-0043",
@@ -743,7 +757,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "dab configure edits runtime and data-source settings, dab update edits an existing entity (permissions, relationships, mappings), dab add creates an entity, and dab init creates the file." },
       "example": { "en": "dab update Book --relationship authors --target.entity Author --cardinality many …" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/command-line/"],
+      "diagram": "d2-dab-config/dab-config-map"
     },
     {
       "id": "d2-dab-0044",
@@ -752,15 +767,16 @@
       "caseId": "case-dab-books",
       "text": { "en": "Contoso wants catalog reads served from cache, with all three replicas sharing cached results. Prices may be up to a few minutes stale. What should you configure?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable runtime.cache with a Redis level-2 cache, and enable caching on the Book entity with level L1L2 and a TTL of a few minutes" } },
-        { "id": "b", "text": { "en": "Enable caching on the Book entity only, with level L1" } },
-        { "id": "c", "text": { "en": "Set default-page-size to 100,000 so clients cache locally" } },
-        { "id": "d", "text": { "en": "Turn on GraphQL introspection" } }
+        { "id": "a", "text": { "en": "A Redis cache with L1L2, on in runtime and entity" } },
+        { "id": "b", "text": { "en": "A Redis cache with L1L2, on in the entity alone" } },
+        { "id": "c", "text": { "en": "A memory cache with L1, on in runtime and entity" } },
+        { "id": "d", "text": { "en": "A page size of 100,000, and no cache on the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Caching needs the global and entity switches; level-2 Redis plus L1L2 lets replicas share entries, and a TTL of minutes matches the tolerated staleness. Entity-only settings do nothing while the global switch is off, and L1 isn't shared. Huge pages and introspection don't provide server caching." },
+      "explanation": { "en": "The replicas share the values, and a few minutes as the time to live fit the requirement. The switch in runtime is needed too ([[b]]), a memory cache ([[c]]) isn't shared, and large pages ([[d]]) make each request slower." },
       "example": { "en": "\"cache\": { \"enabled\": true, \"ttl-seconds\": 300, \"level\": \"L1L2\" }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-2"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/cache/level-2"],
+      "diagram": "d2-dab-config/dab-cache-levels"
     },
     {
       "id": "d2-dab-0045",
@@ -769,15 +785,16 @@
       "caseId": "case-dab-books",
       "text": { "en": "Why does the mobile app receive 100 books per page, and what's the right fix?" },
       "options": [
-        { "id": "a", "text": { "en": "DAB applies default-page-size (100) when no size is requested; the app should send $first=500 (allowed while max-page-size ≥ 500)" } },
-        { "id": "b", "text": { "en": "Azure Container Apps truncates responses; raise the ingress limit" } },
-        { "id": "c", "text": { "en": "The cache stores only 100 items; disable caching" } },
-        { "id": "d", "text": { "en": "Anonymous users are limited to 100 rows; make users sign in" } }
+        { "id": "a", "text": { "en": "It sends no page size; add $first=500 to the call" } },
+        { "id": "b", "text": { "en": "It is not signed in; use a role with more rows" } },
+        { "id": "c", "text": { "en": "It gets a cached page; turn off the cache" } },
+        { "id": "d", "text": { "en": "It is cut by the host; raise the limit there" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without $first, DAB returns default-page-size items (100) plus a nextLink. Requesting $first=500 works because it's below max-page-size (100,000 by default). Container Apps doesn't truncate, caching doesn't cap counts, and roles don't set page sizes." },
+      "explanation": { "en": "Without $first, DAB uses the default of 100. 500 is allowed, because the maximum is much higher. Roles don't have a page size ([[b]]), the cache doesn't limit the number ([[c]]), and Container Apps doesn't cut answers ([[d]])." },
       "example": { "en": "GET /api/Book?$first=500" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/keywords/first-rest"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/keywords/first-rest"],
+      "diagram": "d2-dab-config/dab-paging"
     },
     {
       "id": "d2-dab-0046",
@@ -803,13 +820,13 @@
       "caseId": "case-dab-books",
       "text": { "en": "How should Contoso deliver ranked keyword search over Description through the API?" },
       "options": [
-        { "id": "a", "text": { "en": "Create dbo.SearchBooks using CONTAINSTABLE, expose it as a stored-procedure entity with rest.methods [\"get\"], graphql.operation \"query\" and anonymous execute" } },
-        { "id": "b", "text": { "en": "Tell clients to use $filter=contains(Description,'word')" } },
-        { "id": "c", "text": { "en": "Expose the full-text catalog as an entity" } },
-        { "id": "d", "text": { "en": "Enable allow-introspection so clients discover the full-text index" } }
+        { "id": "a", "text": { "en": "Expose a procedure with GET and a GraphQL query" } },
+        { "id": "b", "text": { "en": "Expose the full-text catalog with GET as an entity" } },
+        { "id": "c", "text": { "en": "Let the clients send contains in the $filter" } },
+        { "id": "d", "text": { "en": "Turn on introspection, so clients see the index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ranked full-text search needs T-SQL (CONTAINSTABLE/FREETEXTTABLE), so wrap it in a procedure. Because it only reads, GET and a GraphQL query fit, with execute permission for anonymous. DAB's filters don't use the full-text index or ranking, full-text catalogs aren't entity sources, and introspection only describes the schema." },
+      "explanation": { "en": "The procedure uses CONTAINSTABLE and only reads, and anonymous gets execute. A catalog can't be an entity ([[b]]), contains ([[c]]) doesn't use the full-text index and has no ranking, and introspection ([[d]]) shows only the schema of the API." },
       "example": { "en": "GET /api/SearchBooks?q=database%20design" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures", "https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
     },
@@ -828,7 +845,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "L1 is in-memory only; L1L2 (the default) adds the distributed level-2 cache. There's no L2-only, Redis or Disk level; Redis is configured as the level-2 provider under runtime.cache." },
       "example": { "en": "\"cache\": { \"enabled\": true, \"level\": \"L1\" } for data that's fine to cache per instance." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"],
+      "diagram": "d2-dab-config/dab-cache-levels"
     },
     {
       "id": "d2-dab-0049",
@@ -858,13 +876,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "While migrating to DAB 2.0, a developer adds a fields array to an entity that still has a mappings section. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The configuration fails schema validation; fields can't coexist with mappings (or key-fields) on the same entity" } },
-        { "id": "b", "text": { "en": "mappings silently wins" } },
-        { "id": "c", "text": { "en": "fields silently wins" } },
-        { "id": "d", "text": { "en": "DAB merges them" } }
+        { "id": "a", "text": { "en": "The validation fails, because they cannot be mixed" } },
+        { "id": "b", "text": { "en": "The section fields wins, and mappings is ignored" } },
+        { "id": "c", "text": { "en": "The section mappings wins, and fields is ignored" } },
+        { "id": "d", "text": { "en": "The two sections are merged when DAB starts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The DAB 2.0 schema forbids mixing the new fields array with the deprecated mappings or source.key-fields on one entity. Migrate the aliases to fields[].alias and keys to fields[].primary-key, then remove the old properties; nothing is merged or chosen silently." },
+      "explanation": { "en": "Move the names to fields[].alias and remove mappings. DAB reports the problem and doesn't choose one of them ([[b,c]]) or combine them ([[d]])." },
       "example": { "en": "Replace \"mappings\": { \"sku_title\": \"title\" } with \"fields\": [ { \"name\": \"sku_title\", \"alias\": \"title\" } ]" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/entities"]
     }

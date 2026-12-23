@@ -23,15 +23,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In a tSQLt unit test, why use tSQLt.FakeTable on dbo.OrderLines?" },
       "options": [
-        { "id": "a", "text": { "en": "To replace the table with an empty, constraint-free copy so the test controls its data in isolation" } },
-        { "id": "b", "text": { "en": "To encrypt the table" } },
-        { "id": "c", "text": { "en": "To drop the table permanently" } },
-        { "id": "d", "text": { "en": "To speed up production queries" } }
+        { "id": "a", "text": { "en": "The test gets an empty copy without constraints" } },
+        { "id": "b", "text": { "en": "The test gets a full copy with all of the rows" } },
+        { "id": "c", "text": { "en": "The table is locked until the test is finished" } },
+        { "id": "d", "text": { "en": "The table is deleted when the test is finished" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FakeTable isolates the test from existing data and constraints; changes roll back after the test. It doesn't affect production or permanently drop anything." },
+      "explanation": { "en": "So the test inserts exactly the rows that it needs, and everything is rolled back at the end. The copy has no rows ([[b]]), locking isn't the purpose ([[c]]), and the real table comes back after the test ([[d]])." },
       "example": { "en": "EXEC tSQLt.FakeTable 'dbo.OrderLines'; INSERT test rows; assert." },
-      "sources": ["https://tsqlt.org/user-guide/isolating-dependencies/faketable/"]
+      "sources": ["https://tsqlt.org/user-guide/isolating-dependencies/faketable/"],
+      "diagram": "d2-testing-deployment/faketable"
     },
     {
       "id": "d2-test-0003",
@@ -39,13 +40,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What distinguishes an integration test from a unit test for database code?" },
       "options": [
-        { "id": "a", "text": { "en": "Integration tests exercise the deployed schema end-to-end (constraints, triggers, multiple objects, app access) against a real database" } },
-        { "id": "b", "text": { "en": "Integration tests never use a database" } },
-        { "id": "c", "text": { "en": "Unit tests always run in production" } },
-        { "id": "d", "text": { "en": "There's no difference" } }
+        { "id": "a", "text": { "en": "It uses several real objects together" } },
+        { "id": "b", "text": { "en": "It uses one object and fakes the others" } },
+        { "id": "c", "text": { "en": "It uses the production database" } },
+        { "id": "d", "text": { "en": "It uses the code without a database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Unit tests isolate one object; integration tests validate how objects (and apps) work together after deployment." },
+      "explanation": { "en": "It finds problems with constraints, triggers and the access of the app. One object with fakes ([[b]]) is a unit test, tests don't belong in production ([[c]]), and the real database is the point of it ([[d]])." },
       "example": { "en": "Deploy the dacpac to a container, run API tests that insert orders and read through RLS." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
     },
@@ -56,14 +57,15 @@
       "text": { "en": "Before deploying, you want to know whether anyone changed production's schema outside the pipeline since the last deployment. Which SqlPackage action?" },
       "options": [
         { "id": "a", "text": { "en": "DriftReport" } },
-        { "id": "b", "text": { "en": "Export" } },
-        { "id": "c", "text": { "en": "Import" } },
-        { "id": "d", "text": { "en": "Extract" } }
+        { "id": "b", "text": { "en": "DeployReport" } },
+        { "id": "c", "text": { "en": "Extract" } },
+        { "id": "d", "text": { "en": "Export" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DriftReport lists changes to a registered database since its last deployment. Export/Import handle bacpacs; Extract creates a dacpac." },
+      "explanation": { "en": "It shows what has changed in a registered database since the last deployment. DeployReport ([[b]]) shows what the next deployment would change, Extract ([[c]]) makes a dacpac, and Export ([[d]]) a bacpac with the data." },
       "example": { "en": "sqlpackage /Action:DriftReport /TargetConnectionString:\"…\" /OutputPath:drift.xml" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"],
+      "diagram": "d2-testing-deployment/schema-drift"
     },
     {
       "id": "d2-test-0005",
@@ -71,15 +73,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Every PR touching /src/Database must be approved by the DBA team. What enforces this in GitHub?" },
       "options": [
-        { "id": "a", "text": { "en": "A CODEOWNERS entry for /src/Database/ plus branch protection requiring Code Owner review" } },
-        { "id": "b", "text": { "en": "A README note" } },
-        { "id": "c", "text": { "en": "A label named 'dba'" } },
-        { "id": "d", "text": { "en": "A cron workflow" } }
+        { "id": "a", "text": { "en": "CODEOWNERS, and a rule that requires their review" } },
+        { "id": "b", "text": { "en": "A label, which the DBA team adds after its review" } },
+        { "id": "c", "text": { "en": "A workflow, which sends a message to the DBA team" } },
+        { "id": "d", "text": { "en": "A README, which names the DBA team as reviewers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CODEOWNERS maps paths to owners and, with 'Require review from Code Owners', makes their approval mandatory. Notes and labels don't enforce anything." },
+      "explanation": { "en": "The file connects the folder with the team, and the branch rule makes the review necessary. A label ([[b]]), a message ([[c]]) and a README ([[d]]) inform people, but the merge is still possible without them." },
       "example": { "en": "/src/Database/ @contoso/dba-team" },
-      "sources": ["https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"]
+      "sources": ["https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"],
+      "diagram": "d2-testing-deployment/pipeline-gates"
     },
     {
       "id": "d2-test-0006",
@@ -87,15 +90,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Production deployments must wait for a manual approval by release managers. Which GitHub feature implements this?" },
       "options": [
-        { "id": "a", "text": { "en": "An environment with required reviewers that the deploy job targets" } },
-        { "id": "b", "text": { "en": "Issue assignment" } },
-        { "id": "c", "text": { "en": "A draft release" } },
-        { "id": "d", "text": { "en": "Discussions" } }
+        { "id": "a", "text": { "en": "An environment with required reviewers" } },
+        { "id": "b", "text": { "en": "A branch rule with required reviews" } },
+        { "id": "c", "text": { "en": "A release that is saved as a draft" } },
+        { "id": "d", "text": { "en": "An issue that is assigned to a manager" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Environment protection rules pause jobs until listed reviewers approve; wait timers and branch restrictions add further control." },
+      "explanation": { "en": "The job waits until one of them approves. A branch rule ([[b]]) controls the merge and not the deployment, a draft release ([[c]]) doesn't stop a job, and an issue ([[d]]) is only a note." },
       "example": { "en": "jobs.deploy.environment: production (Settings → Environments → Required reviewers)" },
-      "sources": ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"]
+      "sources": ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"],
+      "diagram": "d2-testing-deployment/pipeline-gates"
     },
     {
       "id": "d2-test-0007",
@@ -111,7 +115,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Validate early, produce one artifact, test it deployed, then promote it with approval." },
       "example": { "en": "Build once, deploy many." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"],
+      "diagram": "d2-testing-deployment/pipeline-end-to-end"
     },
     {
       "id": "d2-test-0008",
@@ -151,15 +156,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why promote the SAME dacpac from test to production instead of rebuilding for each environment?" },
       "options": [
-        { "id": "a", "text": { "en": "Production then receives exactly the artifact that passed testing" } },
-        { "id": "b", "text": { "en": "Rebuilding is impossible" } },
-        { "id": "c", "text": { "en": "Dacpacs expire after one deployment" } },
-        { "id": "d", "text": { "en": "GitHub charges per build" } }
+        { "id": "a", "text": { "en": "Production gets exactly what was tested" } },
+        { "id": "b", "text": { "en": "Production gets a build with its own settings" } },
+        { "id": "c", "text": { "en": "A dacpac can be built once for each commit" } },
+        { "id": "d", "text": { "en": "A dacpac from a second build has no version" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'Build once, deploy many' prevents differences introduced by rebuilding (dependency or tool version changes). Environment differences come from publish profiles." },
+      "explanation": { "en": "A second build could use other versions of tools and packages. The settings come from the publish profile and not from the build ([[b]]), and building again is possible ([[c]]) and gives a version too ([[d]]), but it's no longer the tested file." },
       "example": { "en": "actions/upload-artifact → actions/download-artifact across jobs." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"],
+      "diagram": "d2-testing-deployment/pipeline-end-to-end"
     },
     {
       "id": "d2-test-0011",
@@ -172,23 +178,24 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "FakeTable" } },
-            { "id": "c2", "text": { "en": "DropTable" } },
-            { "id": "c3", "text": { "en": "LockTable" } }
+            { "id": "c2", "text": { "en": "SpyProcedure" } },
+            { "id": "c3", "text": { "en": "ApplyConstraint" } }
           ]
         },
         {
           "id": "b2", "label": { "en": "BLANK2" },
           "choices": [
             { "id": "c1", "text": { "en": "AssertEquals" } },
-            { "id": "c2", "text": { "en": "Print" } },
-            { "id": "c3", "text": { "en": "Commit" } }
+            { "id": "c2", "text": { "en": "AssertEmptyTable" } },
+            { "id": "c3", "text": { "en": "ExpectException" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "FakeTable isolates the table; AssertEquals verifies the result and fails the test otherwise. The other choices aren't tSQLt procedures for these purposes." },
+      "explanation": { "en": "FakeTable replaces the table with an empty copy, and AssertEquals compares the expected with the actual value. SpyProcedure replaces a procedure, ApplyConstraint adds one constraint to a fake table, AssertEmptyTable checks that a table has no rows, and ExpectException waits for an error." },
       "example": { "en": "tSQLt.AssertEqualsTable compares whole result tables." },
-      "sources": ["https://tsqlt.org/user-guide/assertions/assertequals/"]
+      "sources": ["https://tsqlt.org/user-guide/assertions/assertequals/"],
+      "diagram": "d2-testing-deployment/faketable"
     },
     {
       "id": "d2-test-0012",
@@ -221,7 +228,8 @@
       "answer": ["a"],
       "explanation": { "en": "BlockWhenDriftDetected stops updates to a registered database whose schema no longer matches its registration. Investigate the drift, back-port or accept, then redeploy." },
       "example": { "en": "/p:BlockWhenDriftDetected=False only after deliberately deciding to overwrite drift." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"],
+      "diagram": "d2-testing-deployment/schema-drift"
     },
     {
       "id": "d2-test-0014",
@@ -251,13 +259,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Integration tests need a clean SQL Server per pipeline run. Which approach is common on GitHub-hosted Linux runners?" },
       "options": [
-        { "id": "a", "text": { "en": "Run a SQL Server container as a job service, publish the dacpac, run tests" } },
-        { "id": "b", "text": { "en": "Use production" } },
-        { "id": "c", "text": { "en": "Install SQL Server manually each time on Windows" } },
-        { "id": "d", "text": { "en": "Skip integration tests" } }
+        { "id": "a", "text": { "en": "Start SQL Server in a container for each run" } },
+        { "id": "b", "text": { "en": "Share one test server between all of the runs" } },
+        { "id": "c", "text": { "en": "Use the production server when nobody works" } },
+        { "id": "d", "text": { "en": "Restore the same database before each release" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Containers provide disposable, consistent databases; the job publishes the build artifact and runs tests. Production testing is unsafe." },
+      "explanation": { "en": "The container is new each time and is gone afterwards. A shared server ([[b]]) keeps changes of earlier runs, production ([[c]]) isn't for tests, and a restore per release ([[d]]) isn't a clean database per run." },
       "example": { "en": "services: { mssql: { image: mcr.microsoft.com/mssql/server:2025-latest, env: { ACCEPT_EULA: Y, MSSQL_SA_PASSWORD: ${{ secrets.TEST_SA }} }, ports: ['1433:1433'] } }" },
       "sources": ["https://learn.microsoft.com/en-us/sql/linux/quickstart-install-connect-docker"]
     },
@@ -290,7 +298,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "tSQLt isolates tests via rollback and organizes them by schema. It's a development/test dependency — keep it out of production deployments." },
       "example": { "en": "Keep tests in a separate project that references the main project." },
-      "sources": ["https://tsqlt.org/"]
+      "sources": ["https://tsqlt.org/"],
+      "diagram": "d2-testing-deployment/faketable"
     },
     {
       "id": "d2-test-0018",
@@ -298,13 +307,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A deployment script contains a table rebuild (create new table, copy data, swap) for a 2-TB table because a column was inserted in the middle of the definition. How should the team avoid this?" },
       "options": [
-        { "id": "a", "text": { "en": "Add new columns at the end, or set IgnoreColumnOrder = true in the publish profile so column order changes don't force rebuilds" } },
-        { "id": "b", "text": { "en": "Deploy anyway during business hours" } },
-        { "id": "c", "text": { "en": "Disable the deployment script" } },
-        { "id": "d", "text": { "en": "Use NOLOCK" } }
+        { "id": "a", "text": { "en": "Set IgnoreColumnOrder, or add columns at the end" } },
+        { "id": "b", "text": { "en": "Set BlockOnPossibleDataLoss, or delete rows first" } },
+        { "id": "c", "text": { "en": "Run the script at night, with a longer timeout" } },
+        { "id": "d", "text": { "en": "Add a NOLOCK hint to the copy of the data" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Column order matters to DacFx comparisons; inserting a column mid-definition can trigger a full rebuild. IgnoreColumnOrder avoids that. Reviewing generated scripts in PRs catches it early." },
+      "explanation": { "en": "The position of a column has no meaning for queries, but the comparison sees a difference and builds the table again. The data loss option ([[b]]) doesn't look at the order, and at night ([[c]]) or with NOLOCK ([[d]]) 2 TB still have to be copied." },
       "example": { "en": "/p:IgnoreColumnOrder=True" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -314,13 +323,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which deployment-test practice best catches post-deployment script failures caused by real data before production?" },
       "options": [
-        { "id": "a", "text": { "en": "Publish to a staging copy of production data first" } },
-        { "id": "b", "text": { "en": "Only run unit tests with fakes" } },
-        { "id": "c", "text": { "en": "Skip staging to save time" } },
-        { "id": "d", "text": { "en": "Review the README" } }
+        { "id": "a", "text": { "en": "A deployment to a copy of production" } },
+        { "id": "b", "text": { "en": "A deployment to an empty database" } },
+        { "id": "c", "text": { "en": "A unit test with fake tables" } },
+        { "id": "d", "text": { "en": "A review of the script by two people" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Realistic data reveals constraint violations, data-loss blocks and long operations that empty test databases hide." },
+      "explanation": { "en": "Real rows show constraint errors, data loss and long run times. An empty database ([[b]]) and fake tables ([[c]]) don't have these rows, and people can't see all the data in a review ([[d]])." },
       "example": { "en": "Refresh staging from a masked production copy regularly." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
     },
@@ -359,13 +368,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In CODEOWNERS, when two patterns match the same file, which owner applies?" },
       "options": [
-        { "id": "a", "text": { "en": "The last matching pattern in the file" } },
-        { "id": "b", "text": { "en": "The first matching pattern" } },
-        { "id": "c", "text": { "en": "Both, always" } },
-        { "id": "d", "text": { "en": "None" } }
+        { "id": "a", "text": { "en": "The last pattern that matches" } },
+        { "id": "b", "text": { "en": "The first pattern that matches" } },
+        { "id": "c", "text": { "en": "The longest pattern that matches" } },
+        { "id": "d", "text": { "en": "All of the patterns that match" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CODEOWNERS uses last-match-wins precedence, so specific rules go below general ones." },
+      "explanation": { "en": "So write general rules at the top and special rules below. The order decides, not the first match ([[b]]) or the length ([[c]]), and owners from several lines aren't combined ([[d]])." },
       "example": { "en": "General /src/Database/ first, specific /src/Database/Security/ after." },
       "sources": ["https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"]
     },
@@ -375,15 +384,16 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two are ways to detect schema drift? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "SqlPackage DriftReport against a registered database" } },
-        { "id": "b", "text": { "en": "Schema compare between the project and the live database" } },
-        { "id": "c", "text": { "en": "sys.dm_os_wait_stats" } },
-        { "id": "d", "text": { "en": "Index rebuilds" } }
+        { "id": "a", "text": { "en": "A DriftReport of SqlPackage" } },
+        { "id": "b", "text": { "en": "A schema comparison with the project" } },
+        { "id": "c", "text": { "en": "A report of the wait statistics" } },
+        { "id": "d", "text": { "en": "A check with DBCC CHECKDB" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Both compare expected vs actual schema. Wait stats and index maintenance don't reveal schema differences." },
+      "explanation": { "en": "Both compare what should be there with what is there. Wait statistics ([[c]]) show why queries are slow, and CHECKDB ([[d]]) looks for damaged pages." },
       "example": { "en": "Nightly drift workflow posts results to the team channel." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"],
+      "diagram": "d2-testing-deployment/schema-drift"
     },
     {
       "id": "d2-test-0023",
@@ -414,7 +424,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "yes" },
       "explanation": { "en": "Branch restrictions block other branches; secrets are released after protection rules pass; GitHub provides a 'Prevent self-review' option — without it, a required reviewer could approve their own run." },
       "example": { "en": "Enable 'Prevent self-review' for separation of duties." },
-      "sources": ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"]
+      "sources": ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"],
+      "diagram": "d2-testing-deployment/pipeline-gates"
     },
     {
       "id": "d2-test-0025",
@@ -422,13 +433,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about testing RLS predicates is best practice?" },
       "options": [
-        { "id": "a", "text": { "en": "Integration-test them by executing queries as different users/session contexts and asserting visible rows" } },
-        { "id": "b", "text": { "en": "Don't test security; trust the code review" } },
-        { "id": "c", "text": { "en": "Test only as db_owner" } },
-        { "id": "d", "text": { "en": "Disable RLS in tests" } }
+        { "id": "a", "text": { "en": "Run queries as several users, and check the rows" } },
+        { "id": "b", "text": { "en": "Run queries as db_owner, and check the rows" } },
+        { "id": "c", "text": { "en": "Run queries with the policy off, and check the rows" } },
+        { "id": "d", "text": { "en": "Read the predicate, and check that it looks right" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Security logic is behavior worth testing. Testing as an owner (who may bypass) or with RLS disabled proves nothing." },
+      "explanation": { "en": "Each user should see exactly their own rows. As db_owner ([[b]]) you don't test what normal users see, with the policy off ([[c]]) there's nothing to test, and reading alone ([[d]]) misses mistakes." },
       "example": { "en": "EXECUTE AS USER = 'tenantA_user'; assert counts; REVERT;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security"]
     },
@@ -446,7 +457,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Gate, check drift/impact, deploy, verify and record. Skipping the pre-check risks overwriting hotfixes or surprising rebuilds." },
       "example": { "en": "Fail the job if the DeployReport contains unexpected drops." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"],
+      "diagram": "d2-testing-deployment/pipeline-end-to-end"
     },
     {
       "id": "d2-test-0027",
@@ -454,13 +466,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What permissions should the database identity used by the production deployment pipeline have?" },
       "options": [
-        { "id": "a", "text": { "en": "Only what deployments need (e.g. schema change permissions on the target database), not server-wide sysadmin" } },
-        { "id": "b", "text": { "en": "sysadmin on all servers" } },
-        { "id": "c", "text": { "en": "None" } },
-        { "id": "d", "text": { "en": "The same login as end users" } }
+        { "id": "a", "text": { "en": "To change the schema of the target database" } },
+        { "id": "b", "text": { "en": "To change the schema of each database" } },
+        { "id": "c", "text": { "en": "To manage the server, as a member of sysadmin" } },
+        { "id": "d", "text": { "en": "To read and write rows, as the app does" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Least privilege applies to automation too. A compromised pipeline with sysadmin could do far more damage. End-user logins shouldn't deploy schemas." },
+      "explanation": { "en": "That's what a deployment does, and a stolen identity can't do more. Each database ([[b]]) and the whole server ([[c]]) are too much, and with the rights of the app ([[d]]) a table can't be changed." },
       "example": { "en": "A dedicated Entra identity added to db_owner on the target database only (or narrower roles)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/securing-sql-server"]
     },
@@ -470,13 +482,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which artifact should a PR pipeline publish for reviewers to inspect the impact of a schema change?" },
       "options": [
-        { "id": "a", "text": { "en": "The generated deployment script or DeployReport" } },
-        { "id": "b", "text": { "en": "A database backup" } },
-        { "id": "c", "text": { "en": "A screenshot of SSMS" } },
-        { "id": "d", "text": { "en": "Nothing" } }
+        { "id": "a", "text": { "en": "The generated deployment script" } },
+        { "id": "b", "text": { "en": "The log of the last build" } },
+        { "id": "c", "text": { "en": "The list of the changed files" } },
+        { "id": "d", "text": { "en": "The backup of the test database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The script/report shows exactly what will run against the target, which is what reviewers need." },
+      "explanation": { "en": "It has the statements that will run, and a DeployReport is good too. The build log ([[b]]) shows errors of the build, the list of files ([[c]]) is already in the pull request, and a backup ([[d]]) can't be read." },
       "example": { "en": "actions/upload-artifact with deploy.sql" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-script"]
     },
@@ -486,13 +498,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A test project contains tSQLt tests. How should it relate to the main database project?" },
       "options": [
-        { "id": "a", "text": { "en": "Separate test project referencing the main project (same-database reference), deployed only to test environments" } },
-        { "id": "b", "text": { "en": "Mixed into the main project and deployed to production" } },
-        { "id": "c", "text": { "en": "Stored only on developer machines" } },
-        { "id": "d", "text": { "en": "Embedded in post-deployment scripts" } }
+        { "id": "a", "text": { "en": "A separate project that references the main one" } },
+        { "id": "b", "text": { "en": "A folder in the main project, deployed everywhere" } },
+        { "id": "c", "text": { "en": "A post-deployment script in the main project" } },
+        { "id": "d", "text": { "en": "A copy of the main project with tests added" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Separating tests keeps production clean while letting tests validate the same model. Tests on laptops aren't automated; post-deployment scripts run in production." },
+      "explanation": { "en": "It's deployed only to test databases. In the main project ([[b]]) or its scripts ([[c]]) the tests reach production, and a copy ([[d]]) soon differs from the original." },
       "example": { "en": "Sales.sqlproj + Sales.Tests.sqlproj (references Sales)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"]
     },
@@ -516,7 +528,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "These four controls map to the study guide's 'controls for deployment pipelines' bullet: branching policies, approvals, authentication and code owners." },
       "example": { "en": "Layer them for defense in depth." },
-      "sources": ["https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"]
+      "sources": ["https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"],
+      "diagram": "d2-testing-deployment/pipeline-gates"
     },
     {
       "id": "d2-test-0031",
@@ -524,13 +537,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How should a failed production deployment be rolled back in a declarative SQL project workflow?" },
       "options": [
-        { "id": "a", "text": { "en": "Fix forward or redeploy the previous dacpac version — mindful that data changes may not be reversible" } },
-        { "id": "b", "text": { "en": "Delete the Git history" } },
-        { "id": "c", "text": { "en": "Revert by restarting the server" } },
-        { "id": "d", "text": { "en": "Rollback is automatic for all changes" } }
+        { "id": "a", "text": { "en": "Deploy a fix or the previous dacpac" } },
+        { "id": "b", "text": { "en": "Restart the server, so changes are undone" } },
+        { "id": "c", "text": { "en": "Remove the commit, so the schema goes back" } },
+        { "id": "d", "text": { "en": "Wait, because the tool undoes the changes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Publishing the previous version computes changes back, but dropped data can't be recovered by schema deployment; backups/point-in-time restore cover worst cases. Prefer backward-compatible changes so fix-forward is easy." },
+      "explanation": { "en": "Data that was dropped comes back only from a backup, so plan changes that work with the old version too. A restart ([[b]]) doesn't undo committed changes, Git ([[c]]) doesn't change a database, and a rollback isn't automatic for everything ([[d]])." },
       "example": { "en": "Azure SQL point-in-time restore for catastrophic failures." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -557,11 +570,11 @@
       "options": [
         { "id": "a", "text": { "en": "tSQLt.AssertEqualsTable" } },
         { "id": "b", "text": { "en": "tSQLt.AssertEquals" } },
-        { "id": "c", "text": { "en": "tSQLt.Fail" } },
-        { "id": "d", "text": { "en": "tSQLt.SpyProcedure" } }
+        { "id": "c", "text": { "en": "tSQLt.AssertEmptyTable" } },
+        { "id": "d", "text": { "en": "tSQLt.AssertObjectExists" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AssertEqualsTable compares an expected table to an actual one. AssertEquals compares scalars, Fail forces failure, SpyProcedure replaces a procedure to record calls." },
+      "explanation": { "en": "It compares the table with the expected rows with the actual one. AssertEquals ([[b]]) compares two single values, AssertEmptyTable ([[c]]) checks for no rows, and AssertObjectExists ([[d]]) checks that an object is there." },
       "example": { "en": "EXEC tSQLt.AssertEqualsTable 'expected', 'actual';" },
       "sources": ["https://tsqlt.org/user-guide/assertions/assertequalstable/"]
     },
@@ -571,13 +584,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A procedure calls dbo.SendEmail internally. In a unit test you want to verify it's called without sending email. Which tSQLt feature?" },
       "options": [
-        { "id": "a", "text": { "en": "tSQLt.SpyProcedure on dbo.SendEmail, then check the spy's log table" } },
-        { "id": "b", "text": { "en": "tSQLt.FakeTable on dbo.SendEmail" } },
-        { "id": "c", "text": { "en": "Disable email server" } },
-        { "id": "d", "text": { "en": "It can't be tested" } }
+        { "id": "a", "text": { "en": "SpyProcedure, because it records the calls" } },
+        { "id": "b", "text": { "en": "FakeTable, because it replaces the procedure" } },
+        { "id": "c", "text": { "en": "FakeFunction, because it returns a fixed value" } },
+        { "id": "d", "text": { "en": "ExpectException, because sending will fail" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SpyProcedure replaces the procedure with a stub that logs calls and parameters into a _SpyProcedureLog table. FakeTable works on tables, not procedures." },
+      "explanation": { "en": "The calls and their parameters are in a log table, and no e-mail is sent. FakeTable ([[b]]) works with tables, FakeFunction ([[c]]) with functions, and an expected error ([[d]]) doesn't show that the procedure was called." },
       "example": { "en": "EXEC tSQLt.SpyProcedure 'dbo.SendEmail'; … SELECT * FROM dbo.SendEmail_SpyProcedureLog;" },
       "sources": ["https://tsqlt.org/user-guide/isolating-dependencies/spyprocedure/"]
     },
@@ -588,12 +601,12 @@
       "text": { "en": "Which two branch-protection settings most directly prevent untested schema changes reaching main? (Select 2)" },
       "options": [
         { "id": "a", "text": { "en": "Require a pull request before merging" } },
-        { "id": "b", "text": { "en": "Require status checks (build/tests) to pass" } },
-        { "id": "c", "text": { "en": "Allow force pushes" } },
-        { "id": "d", "text": { "en": "Allow bypass for everyone" } }
+        { "id": "b", "text": { "en": "Require status checks to pass" } },
+        { "id": "c", "text": { "en": "Allow force pushes to the branch" } },
+        { "id": "d", "text": { "en": "Allow everyone to bypass the rules" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "PRs plus required checks ensure every change is reviewed and validated. Force pushes and broad bypass undermine protection." },
+      "explanation": { "en": "Each change is then reviewed and tested. Force pushes ([[c]]) can replace commits without a check, and with a bypass for everyone ([[d]]) the rules have no effect." },
       "example": { "en": "Rulesets can apply the same rules to many repositories." },
       "sources": ["https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"]
     },
@@ -603,13 +616,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Your deployment must not proceed if the DeployReport shows any DROP TABLE operations. How can the pipeline enforce this?" },
       "options": [
-        { "id": "a", "text": { "en": "Generate the DeployReport, parse it in a step, and fail the job if drop operations appear (in addition to BlockOnPossibleDataLoss)" } },
-        { "id": "b", "text": { "en": "Rely on developers to notice" } },
-        { "id": "c", "text": { "en": "Disable DeployReport" } },
-        { "id": "d", "text": { "en": "Use NOLOCK" } }
+        { "id": "a", "text": { "en": "A step reads the report and fails the job" } },
+        { "id": "b", "text": { "en": "A reviewer reads the report after the job" } },
+        { "id": "c", "text": { "en": "A setting hides the drops in the report" } },
+        { "id": "d", "text": { "en": "A step deletes the tables before the job" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Automated policy checks on the report turn reviews into enforced gates; BlockOnPossibleDataLoss also helps for data-bearing objects." },
+      "explanation": { "en": "The rule is then checked at each deployment, and BlockOnPossibleDataLoss helps in addition. After the job ([[b]]) the table is already gone, a hidden drop ([[c]]) still happens, and deleting tables yourself ([[d]]) is what you want to prevent." },
       "example": { "en": "grep -q 'Operation Name=\"Drop\"' report.xml && exit 1" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
     },
@@ -624,8 +637,8 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "needs" } },
-            { "id": "c2", "text": { "en": "after" } },
-            { "id": "c3", "text": { "en": "requires" } }
+            { "id": "c2", "text": { "en": "depends_on" } },
+            { "id": "c3", "text": { "en": "after" } }
           ]
         },
         {
@@ -633,14 +646,15 @@
           "choices": [
             { "id": "c1", "text": { "en": "environment" } },
             { "id": "c2", "text": { "en": "stage" } },
-            { "id": "c3", "text": { "en": "target" } }
+            { "id": "c3", "text": { "en": "approval" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "needs orders jobs; environment links the job to protection rules and environment secrets. The alternatives aren't GitHub Actions keys." },
+      "explanation": { "en": "needs makes the job wait for another one, and environment connects it with its reviewers and secrets. depends_on is a key of Docker Compose, stage belongs to other systems such as Azure Pipelines, and after and approval aren't keys of a job." },
       "example": { "en": "The job pauses with 'Waiting for review' until approvers act." },
-      "sources": ["https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"]
+      "sources": ["https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"],
+      "diagram": "d2-testing-deployment/pipeline-end-to-end"
     },
     {
       "id": "d2-test-0038",
@@ -648,13 +662,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's a key benefit of running database unit tests in CI on every PR?" },
       "options": [
-        { "id": "a", "text": { "en": "Logic regressions in procedures/functions are caught before merge" } },
-        { "id": "b", "text": { "en": "It replaces integration testing entirely" } },
-        { "id": "c", "text": { "en": "It removes the need for code review" } },
-        { "id": "d", "text": { "en": "It speeds up production queries" } }
+        { "id": "a", "text": { "en": "Mistakes in procedures are found before the merge" } },
+        { "id": "b", "text": { "en": "Mistakes in procedures are corrected by the tests" } },
+        { "id": "c", "text": { "en": "Integration tests are no longer needed" } },
+        { "id": "d", "text": { "en": "Reviews of the code are no longer needed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Early feedback on logic is the point; unit tests complement but don't replace integration tests or reviews." },
+      "explanation": { "en": "The author gets the answer within minutes. A test reports a mistake but doesn't correct it ([[b]]), and it checks single objects, so other tests ([[c]]) and reviews ([[d]]) are still useful." },
       "example": { "en": "Failed tSQLt test → PR status check red → merge blocked." },
       "sources": ["https://tsqlt.org/"]
     },
@@ -671,7 +685,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "Projects define intended state, but nothing stops out-of-band changes — detection and process discipline are needed." },
       "example": { "en": "Restrict ALTER permissions in production to the pipeline identity to reduce drift." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"],
+      "diagram": "d2-testing-deployment/schema-drift"
     },
     {
       "id": "d2-test-0040",
@@ -679,13 +694,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "To reduce drift at its source, which permission strategy is most effective in production?" },
       "options": [
-        { "id": "a", "text": { "en": "Only the deployment pipeline identity has DDL permissions; humans use break-glass access that's audited" } },
-        { "id": "b", "text": { "en": "Give all developers db_owner" } },
-        { "id": "c", "text": { "en": "Disable auditing" } },
-        { "id": "d", "text": { "en": "Allow schema changes from any app" } }
+        { "id": "a", "text": { "en": "Only the pipeline can change the schema" } },
+        { "id": "b", "text": { "en": "Only developers can change the schema" } },
+        { "id": "c", "text": { "en": "Each app can change its own schema" } },
+        { "id": "d", "text": { "en": "Each change is allowed, but recorded" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "If only the pipeline can change schema, all changes flow through source control. Emergency access remains possible but audited." },
+      "explanation": { "en": "Then each change is in Git first. For emergencies there can be a special account that is audited. Direct changes by developers ([[b]]) or apps ([[c]]) are the cause of drift, and recording them ([[d]]) doesn't prevent them." },
       "example": { "en": "Audit SCHEMA_OBJECT_CHANGE_GROUP to detect any out-of-band DDL." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-action-groups-and-actions"]
     },
@@ -703,7 +718,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Isolate, arrange data, act, assert — the transaction rolls back afterward automatically." },
       "example": { "en": "FakeTable → INSERT → EXEC proc → AssertEqualsTable." },
-      "sources": ["https://tsqlt.org/"]
+      "sources": ["https://tsqlt.org/"],
+      "diagram": "d2-testing-deployment/faketable"
     },
     {
       "id": "d2-test-0042",
@@ -711,13 +727,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In azure/sql-action, how do you pass SqlPackage options such as a publish profile?" },
       "options": [
-        { "id": "a", "text": { "en": "Through the 'arguments' input (e.g. /Profile:prod.publish.xml)" } },
-        { "id": "b", "text": { "en": "By renaming the dacpac" } },
-        { "id": "c", "text": { "en": "Via the README" } },
-        { "id": "d", "text": { "en": "It doesn't support options" } }
+        { "id": "a", "text": { "en": "With the input 'arguments'" } },
+        { "id": "b", "text": { "en": "With the input 'build-arguments'" } },
+        { "id": "c", "text": { "en": "With the input 'path'" } },
+        { "id": "d", "text": { "en": "With the name of the dacpac" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The action forwards arguments to SqlPackage, letting you use profiles and /p: properties." },
+      "explanation": { "en": "For example /Profile:prod.publish.xml. The build arguments ([[b]]) go to dotnet build when the action builds a project, the path ([[c]]) is the file to deploy, and its name ([[d]]) has no effect on the options." },
       "example": { "en": "arguments: '/Profile:prod.publish.xml /p:BlockOnPossibleDataLoss=true'" },
       "sources": ["https://github.com/Azure/sql-action"]
     },
@@ -727,13 +743,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why add a wait timer to a production environment?" },
       "options": [
-        { "id": "a", "text": { "en": "To give time to cancel a deployment or observe earlier stages before production proceeds" } },
-        { "id": "b", "text": { "en": "To make builds faster" } },
-        { "id": "c", "text": { "en": "To encrypt secrets" } },
-        { "id": "d", "text": { "en": "To reduce costs" } }
+        { "id": "a", "text": { "en": "Someone has time to stop the deployment" } },
+        { "id": "b", "text": { "en": "Reviewers have no work with the deployment" } },
+        { "id": "c", "text": { "en": "The build has time to finish before the job" } },
+        { "id": "d", "text": { "en": "The secrets have time to be replaced" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Wait timers delay deployment jobs, enabling a bake period (e.g. monitor staging) and last-minute cancellation." },
+      "explanation": { "en": "You can watch the earlier stage first, too. A timer doesn't take the place of reviewers ([[b]]), the order of jobs is set with needs ([[c]]), and it has nothing to do with secrets ([[d]])." },
       "example": { "en": "30-minute wait after staging deployment before production." },
       "sources": ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"]
     },
@@ -759,13 +775,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What should happen in CI when the SQL project build reports an unresolved reference?" },
       "options": [
-        { "id": "a", "text": { "en": "The check fails and blocks the PR until fixed" } },
-        { "id": "b", "text": { "en": "Deploy anyway" } },
-        { "id": "c", "text": { "en": "Ignore all warnings and errors" } },
-        { "id": "d", "text": { "en": "Merge and fix later" } }
+        { "id": "a", "text": { "en": "The check fails, and the merge is blocked" } },
+        { "id": "b", "text": { "en": "The check passes, but with a warning" } },
+        { "id": "c", "text": { "en": "The object is left out of the dacpac" } },
+        { "id": "d", "text": { "en": "The missing object is added by the build" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Build validation is the first quality gate; failing fast prevents broken schemas from merging." },
+      "explanation": { "en": "The mistake is corrected in the same pull request. An unresolved reference is an error in a check that protects main ([[b]]), and the build neither leaves out ([[c]]) nor creates objects ([[d]])." },
       "example": { "en": "Required status check: 'dotnet build Sales.sqlproj'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -791,13 +807,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A hotfix must reach production quickly but still follow controls. What's the best process?" },
       "options": [
-        { "id": "a", "text": { "en": "Hotfix branch → PR with expedited review → same pipeline (possibly shorter wait) → production approval" } },
-        { "id": "b", "text": { "en": "Edit production directly and forget it" } },
-        { "id": "c", "text": { "en": "Disable branch protection temporarily for everyone" } },
-        { "id": "d", "text": { "en": "Email the script to the DBA" } }
+        { "id": "a", "text": { "en": "A small pull request through the same pipeline" } },
+        { "id": "b", "text": { "en": "A direct push to main, without the usual checks" } },
+        { "id": "c", "text": { "en": "A change in production, and a ticket about it" } },
+        { "id": "d", "text": { "en": "A script by e-mail to the administrator" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Even urgent changes should flow through source control and the pipeline, keeping traceability and avoiding drift." },
+      "explanation": { "en": "The review can be quick, but the change is tested and in Git. A push without checks ([[b]]) can make things worse, and changes in production ([[c]]) or by e-mail ([[d]]) are missing in the project." },
       "example": { "en": "workflow_dispatch with a 'hotfix' input can skip non-essential stages." },
       "sources": ["https://docs.github.com/en/get-started/using-github/github-flow"]
     },
@@ -807,13 +823,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about smoke tests after deployment is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "Quick checks (e.g. key procedures execute, sample queries return expected shapes) confirm the deployment works" } },
-        { "id": "b", "text": { "en": "They replace all other tests" } },
-        { "id": "c", "text": { "en": "They must run for hours" } },
-        { "id": "d", "text": { "en": "They modify production data heavily" } }
+        { "id": "a", "text": { "en": "They quickly show that the deployment works" } },
+        { "id": "b", "text": { "en": "They replace the unit and integration tests" } },
+        { "id": "c", "text": { "en": "They run for hours to find problems with load" } },
+        { "id": "d", "text": { "en": "They change many rows to test the triggers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Smoke tests are fast, low-impact sanity checks after deployment; they complement earlier test layers." },
+      "explanation": { "en": "For example, they call a few important procedures. They come after the other tests and don't replace them ([[b]]), long runs with many users ([[c]]) are load tests, and in production you change as little as possible ([[d]])." },
       "example": { "en": "EXEC dbo.HealthCheck; SELECT TOP (1) 1 FROM dbo.Orders;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
     },
@@ -823,13 +839,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Integration tests pass in CI, but production deployment fails because a post-deployment MERGE violates a foreign key on existing data. Which test layer was missing?" },
       "options": [
-        { "id": "a", "text": { "en": "A deployment test against production-like data (staging copy)" } },
-        { "id": "b", "text": { "en": "More unit tests with FakeTable" } },
-        { "id": "c", "text": { "en": "Code analysis rules" } },
-        { "id": "d", "text": { "en": "Spell checking" } }
+        { "id": "a", "text": { "en": "A deployment to a copy of production" } },
+        { "id": "b", "text": { "en": "A unit test with a fake table" } },
+        { "id": "c", "text": { "en": "A code analysis of the project" } },
+        { "id": "d", "text": { "en": "A smoke test after the deployment" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Empty or synthetic CI databases don't contain production's data quirks. Rehearsing the deployment against realistic data catches these failures. FakeTable removes constraints, so it can't catch FK issues." },
+      "explanation": { "en": "The copy has the rows that break the foreign key. A fake table ([[b]]) has no constraints, code analysis ([[c]]) doesn't see rows, and a smoke test ([[d]]) runs when the deployment has already failed." },
       "example": { "en": "Nightly: restore masked prod → publish → run post-deployment → report." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-projects-automation"]
     },

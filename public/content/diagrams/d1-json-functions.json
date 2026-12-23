@@ -1,0 +1,258 @@
+{
+  "subtopic": "d1-json-functions",
+  "diagrams": [
+    {
+      "id": "openjson-shred",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "OPENJSON … WITH: array to rows", "roman": "OPENJSON … WITH: array se rows" },
+      "summary": {
+        "en": "Each element of the array becomes a **row**, and each entry in `WITH` becomes a **typed column**.",
+        "roman": "Array ka har element ek **row** banta hai, aur `WITH` ki har entry ek **typed column**."
+      },
+      "tables": [
+        {
+          "id": "j",
+          "title": { "en": "Order 7: the JSON column", "roman": "Order 7: JSON column" },
+          "columns": ["$.items"],
+          "rows": [["{\"sku\":\"A1\",\"qty\":2}"], ["{\"sku\":\"B9\",\"qty\":5}"]]
+        },
+        {
+          "id": "r",
+          "title": { "en": "Result rows", "roman": "Nateeje ki rows" },
+          "columns": ["OrderId", "sku", "qty"],
+          "rows": [["7", "A1", "2"], ["7", "B9", "5"]]
+        }
+      ],
+      "arrow": "OPENJSON",
+      "steps": [
+        {
+          "text": {
+            "en": "`CROSS APPLY OPENJSON(o.Doc, '$.items')` opens the array of each order.",
+            "roman": "`CROSS APPLY OPENJSON(o.Doc, '$.items')` har order ka array kholta hai."
+          },
+          "on": ["j"]
+        },
+        {
+          "text": {
+            "en": "The first element gives the first row. OrderId comes from the outer table.",
+            "roman": "Pehla element pehli row deta hai. OrderId bahar wali table se aata hai."
+          },
+          "on": ["j.r1", "r.r1"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": { "en": "The second element gives the second row.", "roman": "Doosra element doosri row deta hai." },
+          "on": ["j.r2", "r.r2"],
+          "show": ["r.r2"]
+        },
+        {
+          "text": {
+            "en": "`WITH (sku NVARCHAR(20), qty INT)` sets names and types. Names are matched case-sensitively.",
+            "roman": "`WITH (sku NVARCHAR(20), qty INT)` naam aur types tay karta hai. Naam case-sensitive match hote hain."
+          },
+          "on": ["r.c2", "r.c3"]
+        }
+      ]
+    },
+    {
+      "id": "openjson-triples",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "OPENJSON without WITH: key, value, type", "roman": "WITH ke baghair OPENJSON: key, value, type" },
+      "summary": {
+        "en": "Good for looking into a document whose shape you do not know. The type is a **number code**.",
+        "roman": "Aise document ke liye jis ki shakal maloom na ho. Type ek **number code** hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "{\"name\":\"Ali\",\"id\":7,\"vip\":true,\"tags\":[\"a\"],\"city\":null}",
+          "columns": ["key", "value", "type"],
+          "rows": [["name", "Ali", "1"], ["id", "7", "2"], ["vip", "true", "3"], ["tags", "[\"a\"]", "4"], ["city", "NULL", "0"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Simple values: 1 is a string, 2 a number and 3 a boolean.", "roman": "Simple values: 1 string, 2 number aur 3 boolean hai." },
+          "on": ["t.r1", "t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "Arrays are 4 and objects 5. Their value is JSON text that you can open again.",
+            "roman": "Arrays 4 aur objects 5 hain. Un ki value JSON text hai jo dobara khul sakti hai."
+          },
+          "on": ["t.r4:accent"]
+        },
+        { "text": { "en": "A JSON null has type 0.", "roman": "JSON null ki type 0 hai." }, "on": ["t.r5:warn"] }
+      ]
+    },
+    {
+      "id": "null-defaults",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "What happens to a NULL value?", "roman": "NULL value ka kya hota hai?" },
+      "summary": {
+        "en": "The defaults are opposite: JSON_OBJECT **keeps** nulls, JSON_ARRAY **drops** them.",
+        "roman": "Defaults ulte hain: JSON_OBJECT nulls **rakhta** hai, JSON_ARRAY **hata** deta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Default", "roman": "Default" }, { "en": "With the other option", "roman": "Doosre option ke saath" }],
+          "rows": [
+            ["JSON_OBJECT('id': 1, 'city': NULL)", "{\"id\":1,\"city\":null}", "ABSENT ON NULL:\n{\"id\":1}"],
+            ["JSON_ARRAY(1, NULL, 3)", "[1,3]", "NULL ON NULL:\n[1,null,3]"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "An object keeps the key and writes null. The reader sees that the city is unknown.",
+            "roman": "Object key rakhta hai aur null likhta hai. Parhne wala dekh sakta hai ke city maloom nahi."
+          },
+          "on": ["t.r1.c1", "t.r1.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "An array leaves the NULL out. Now 3 sits in second place, so positions shift.",
+            "roman": "Array NULL ko nikal deta hai. Ab 3 doosri jagah hai, yaani positions badal jati hain."
+          },
+          "on": ["t.r2.c1", "t.r2.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "Write the option yourself when it matters: `ABSENT ON NULL` or `NULL ON NULL`.",
+            "roman": "Jab farq parta ho to option khud likhein: `ABSENT ON NULL` ya `NULL ON NULL`."
+          },
+          "on": ["t.c3"]
+        }
+      ]
+    },
+    {
+      "id": "json-arrayagg",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "JSON_ARRAYAGG: one array per group", "roman": "JSON_ARRAYAGG: har group ka ek array" },
+      "summary": {
+        "en": "It works like SUM or COUNT, but the result of each group is **a JSON array**.",
+        "roman": "Yeh SUM ya COUNT ki tarah hai, lekin har group ka nateeja **JSON array** hai."
+      },
+      "tables": [
+        { "id": "o", "title": "Orders", "columns": ["Customer", "OrderId"], "rows": [["Ali", "11"], ["Ali", "14"], ["Sara", "12"]] },
+        { "id": "r", "title": "GROUP BY Customer", "columns": ["Customer", "Orders"], "rows": [["Ali", "[11,14]"], ["Sara", "[12]"]] }
+      ],
+      "arrow": { "en": "fold", "roman": "jama" },
+      "steps": [
+        {
+          "text": {
+            "en": "`JSON_ARRAYAGG(OrderId ORDER BY OrderId)` folds the two orders of Ali into one array.",
+            "roman": "`JSON_ARRAYAGG(OrderId ORDER BY OrderId)` Ali ke do orders ko ek array bana deta hai."
+          },
+          "on": ["o.r1", "o.r2", "r.r1:ok"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": { "en": "Sara has one order, so her array holds one value.", "roman": "Sara ka ek order hai, is liye uske array mein ek value hai." },
+          "on": ["o.r3", "r.r2:ok"],
+          "show": ["r.r2"]
+        },
+        {
+          "text": {
+            "en": "Put it inside `JSON_OBJECT` for nested documents. No FOR JSON subquery is needed.",
+            "roman": "Nested documents ke liye isay `JSON_OBJECT` ke andar rakhein. FOR JSON subquery ki zaroorat nahi."
+          },
+          "on": ["r"]
+        }
+      ]
+    },
+    {
+      "id": "exists-or-contains",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "Does the path exist, or does it hold this value?", "roman": "Path maujood hai, ya us mein yeh value hai?" },
+      "summary": {
+        "en": "`JSON_PATH_EXISTS` asks about the **shape**. `JSON_CONTAINS` asks about the **value**.",
+        "roman": "`JSON_PATH_EXISTS` **shakal** poochta hai. `JSON_CONTAINS` **value** poochta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "{\"vip\":null,\"tags\":[\"new\",\"hot\"]}",
+          "columns": [{ "en": "Test", "roman": "Test" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["JSON_PATH_EXISTS(Doc, '$.vip')", "1"],
+            ["JSON_PATH_EXISTS(Doc, '$.city')", "0"],
+            ["JSON_CONTAINS(Doc, 'hot', '$.tags[*]')", "1"],
+            ["JSON_CONTAINS(Doc, 'old', '$.tags[*]')", "0"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The key vip is there, so the answer is 1, even though its value is null.",
+            "roman": "Key vip maujood hai, is liye jawab 1 hai, chahe value null ho."
+          },
+          "on": ["t.r1:ok"]
+        },
+        { "text": { "en": "There is no key called city.", "roman": "City naam ki key hai hi nahi." }, "on": ["t.r2:err"] },
+        {
+          "text": {
+            "en": "JSON_CONTAINS looks for a value. For an array the path needs `[*]`: look in every element.",
+            "roman": "JSON_CONTAINS value dhoondta hai. Array ke liye path mein `[*]` chahiye: har element mein dekho."
+          },
+          "on": ["t.r3:ok", "t.r4:err"]
+        }
+      ]
+    },
+    {
+      "id": "for-json-options",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "FOR JSON PATH and its options", "roman": "FOR JSON PATH aur us ke options" },
+      "summary": {
+        "en": "Each option changes only the **wrapping** or the nulls. The rows stay the same.",
+        "roman": "Har option sirf **wrapping** ya nulls badalta hai. Rows wahi rehti hain."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "One row: Id 1, City NULL", "roman": "Ek row: Id 1, City NULL" },
+          "columns": [{ "en": "Option", "roman": "Option" }, { "en": "Output", "roman": "Output" }],
+          "rows": [
+            ["FOR JSON PATH", "[{\"Id\":1}]"],
+            ["ROOT('customers')", "{\"customers\":[{\"Id\":1}]}"],
+            ["WITHOUT_ARRAY_WRAPPER", "{\"Id\":1}"],
+            ["INCLUDE_NULL_VALUES", "[{\"Id\":1,\"City\":null}]"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "By default you get an array, and columns that are NULL are left out.",
+            "roman": "Default mein array milta hai, aur NULL columns nikal jate hain."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": { "en": "`ROOT` puts the array inside an object with a name.", "roman": "`ROOT` array ko ek naam wale object ke andar rakhta hai." },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "`WITHOUT_ARRAY_WRAPPER` removes the brackets. With several rows the text is no longer valid JSON.",
+            "roman": "`WITHOUT_ARRAY_WRAPPER` brackets hata deta hai. Kai rows hon to text valid JSON nahi rehta."
+          },
+          "on": ["t.r3:warn"]
+        },
+        {
+          "text": { "en": "`INCLUDE_NULL_VALUES` writes the nulls as well.", "roman": "`INCLUDE_NULL_VALUES` nulls bhi likhta hai." },
+          "on": ["t.r4"]
+        }
+      ]
+    }
+  ]
+}

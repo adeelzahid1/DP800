@@ -7,15 +7,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "You want Deadlocks and Blocks events from an Azure SQL database to land in a Log Analytics workspace. What must you create?" },
       "options": [
-        { "id": "a", "text": { "en": "A diagnostic setting on the database that selects those categories and the workspace as destination" } },
-        { "id": "b", "text": { "en": "Nothing; resource logs flow to Log Analytics by default" } },
-        { "id": "c", "text": { "en": "An Application Insights resource linked to the server" } },
-        { "id": "d", "text": { "en": "A SQL Agent job that exports sys.dm_tran_locks" } }
+        { "id": "a", "text": { "en": "A diagnostic setting for the database" } },
+        { "id": "b", "text": { "en": "A metric alert for the database" } },
+        { "id": "c", "text": { "en": "An Application Insights resource" } },
+        { "id": "d", "text": { "en": "Nothing, because logs are sent by default" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Resource logs aren't collected until a diagnostic setting routes chosen categories to a destination. Application Insights is for application telemetry, and Azure SQL Database has no SQL Agent." },
+      "explanation": { "en": "It selects the categories and the workspace. An alert ([[b]]) sends a message when a value is too high, Application Insights ([[c]]) collects data of applications, and without a setting these logs aren't collected ([[d]])." },
       "example": { "en": "Diagnostic setting 'db-to-law': categories Blocks, Deadlocks, Errors, Timeouts → workspace law-prod." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure"],
+      "diagram": "d2-monitoring-change/diagnostic-settings"
     },
     {
       "id": "d2-mon-0002",
@@ -48,7 +49,8 @@
       "answer": ["a"],
       "explanation": { "en": "Storage is the low-cost archive destination for logs that are rarely read. Log Analytics is for querying and costs more to retain, Event Hubs is a streaming buffer rather than storage, and Application Insights is for app telemetry." },
       "example": { "en": "Archive to Storage; also send a copy to Log Analytics with 30-day retention for troubleshooting." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure"],
+      "diagram": "d2-monitoring-change/diagnostic-settings"
     },
     {
       "id": "d2-mon-0004",
@@ -72,13 +74,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need to correlate Azure SQL timeouts with API errors from Application Insights using KQL. Where should the database logs go?" },
       "options": [
-        { "id": "a", "text": { "en": "A Log Analytics workspace (the same one backing the workspace-based Application Insights resource)" } },
-        { "id": "b", "text": { "en": "An Azure Storage account" } },
-        { "id": "c", "text": { "en": "Azure Event Hubs" } },
-        { "id": "d", "text": { "en": "sys.event_log only" } }
+        { "id": "a", "text": { "en": "To a Log Analytics workspace" } },
+        { "id": "b", "text": { "en": "To an Azure Storage account" } },
+        { "id": "c", "text": { "en": "To an Azure Event Hubs namespace" } },
+        { "id": "d", "text": { "en": "To the view sys.event_log" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Log Analytics supports KQL across tables and resources; workspace-based Application Insights data lives there too, so you can join them. Storage and Event Hubs aren't queryable with KQL directly, and a DMV only holds limited in-database history." },
+      "explanation": { "en": "KQL can join these tables with the data of Application Insights there. Storage ([[b]]) keeps files for a long time, Event Hubs ([[c]]) passes events on to other systems, and the view ([[d]]) is read with T-SQL." },
       "example": { "en": "Join AzureDiagnostics (Category == \"Timeouts\") with AppRequests on time windows." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-analytics-overview"]
     },
@@ -88,15 +90,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "On-call engineers must be paged when database CPU stays above 80% for 15 minutes. What do you configure?" },
       "options": [
-        { "id": "a", "text": { "en": "An Azure Monitor metric alert rule on CPU percentage with an action group" } },
-        { "id": "b", "text": { "en": "A Query Store forced plan" } },
-        { "id": "c", "text": { "en": "A diagnostic setting to Storage" } },
-        { "id": "d", "text": { "en": "An Application Insights availability test" } }
+        { "id": "a", "text": { "en": "A metric alert with an action group" } },
+        { "id": "b", "text": { "en": "A diagnostic setting with a workspace" } },
+        { "id": "c", "text": { "en": "An availability test with a time limit" } },
+        { "id": "d", "text": { "en": "A budget alert with an e-mail address" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Metric alerts evaluate platform metrics over a window and notify through action groups (SMS, email, webhooks, automation). Plan forcing doesn't notify anyone, Storage doesn't alert, and availability tests check endpoints, not database CPU." },
+      "explanation": { "en": "The alert looks at the CPU over 15 minutes, and the action group calls the engineers. A diagnostic setting ([[b]]) only collects data, an availability test ([[c]]) calls a web address, and a budget ([[d]]) is about costs." },
       "example": { "en": "Condition: cpu_percent > 80, aggregation Average, window 15 min; action group 'dba-oncall'." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-metrics-alerts"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-metrics-alerts"],
+      "diagram": "d2-monitoring-change/diagnostic-settings"
     },
     {
       "id": "d2-mon-0007",
@@ -126,15 +129,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A .NET API is slow. You need to see which outgoing SQL calls take the longest per request, end to end. What should you recommend?" },
       "options": [
-        { "id": "a", "text": { "en": "Application Insights, which records request and SQL dependency telemetry with end-to-end transaction views" } },
-        { "id": "b", "text": { "en": "A diagnostic setting for the Errors category only" } },
-        { "id": "c", "text": { "en": "Azure Storage logs" } },
-        { "id": "d", "text": { "en": "Change Tracking on all tables" } }
+        { "id": "a", "text": { "en": "Application Insights" } },
+        { "id": "b", "text": { "en": "Query Store" } },
+        { "id": "c", "text": { "en": "Azure Activity Log" } },
+        { "id": "d", "text": { "en": "Azure SQL auditing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Application Insights tracks incoming requests and dependency calls (including SQL), so you can trace a slow request to the slow query call. Database error logs, storage logs and Change Tracking don't show per-request timing." },
+      "explanation": { "en": "It shows each request with its SQL calls and their times. The Query Store ([[b]]) knows the queries but not the requests of the API, the activity log ([[c]]) has changes to resources, and auditing ([[d]]) records who did what." },
       "example": { "en": "Transaction search → request GET /orders → dependency SQL: 2.3 s." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview"],
+      "diagram": "d2-monitoring-change/app-insights-trace"
     },
     {
       "id": "d2-mon-0009",
@@ -156,12 +160,12 @@
         ] },
         { "id": "b3", "label": { "en": "BLANK3" }, "choices": [
           { "id": "c1", "text": { "en": "@env('APPLICATIONINSIGHTS_CONNECTION_STRING')" } },
-          { "id": "c2", "text": { "en": "InstrumentationKey=00000000-…" } },
-          { "id": "c3", "text": { "en": "https://dc.services.visualstudio.com" } }
+          { "id": "c2", "text": { "en": "@claims('APPLICATIONINSIGHTS_CONNECTION_STRING')" } },
+          { "id": "c3", "text": { "en": "InstrumentationKey=00000000-0000-0000-0000-000000000000" } }
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c1" },
-      "explanation": { "en": "DAB's application-insights section needs a connection-string; @env() reads it from the environment so it isn't committed. open-telemetry uses endpoint, azure-monitor isn't a DAB key, and a pasted key/URL would sit in source control." },
+      "explanation": { "en": "The section application-insights needs a connection-string, and @env() reads it from the environment. The section open-telemetry works with an endpoint, and azure-monitor doesn't exist in DAB. @claims() is for values of the user's token, and a key in the file would end up in Git." },
       "example": { "en": "Set APPLICATIONINSIGHTS_CONNECTION_STRING as a Container Apps secret-backed environment variable; DAB reads it at startup." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -188,12 +192,12 @@
       "text": { "en": "With DAB 2.0 you want DAB's logs written directly to a custom table in a Log Analytics workspace. Which values must the azure-log-analytics auth section provide?" },
       "options": [
         { "id": "a", "text": { "en": "custom-table-name, dcr-immutable-id and dce-endpoint" } },
-        { "id": "b", "text": { "en": "workspace-id and shared-key" } },
-        { "id": "c", "text": { "en": "An Application Insights instrumentation key" } },
-        { "id": "d", "text": { "en": "An Event Hubs connection string" } }
+        { "id": "b", "text": { "en": "workspace-id, shared-key and custom-table-name" } },
+        { "id": "c", "text": { "en": "connection-string, role-name and custom-table-name" } },
+        { "id": "d", "text": { "en": "namespace, event-hub-name and dcr-immutable-id" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB's Log Analytics sink sends through the Logs Ingestion API: a data collection endpoint, a data collection rule (immutable ID) and the target custom table. The legacy workspace-key approach isn't used, and App Insights or Event Hubs settings belong to other sinks." },
+      "explanation": { "en": "DAB uses the Logs Ingestion API with a data collection rule and an endpoint. The key of the workspace ([[b]]) belongs to the older way, a connection string ([[c]]) is for Application Insights, and a namespace ([[d]]) is for Event Hubs." },
       "example": { "en": "\"auth\": { \"custom-table-name\": \"DabTelemetry_CL\", \"dcr-immutable-id\": \"dcr-…\", \"dce-endpoint\": \"https://my-dce.eastus-1.ingest.monitor.azure.com\" }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -211,7 +215,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "no", "s4": "yes" },
       "explanation": { "en": "Metrics are automatic; resource logs require a diagnostic setting where you choose categories and destinations. SQL Insights has been retired, so don't recommend it." },
       "example": { "en": "Use metrics for alerts, diagnostic logs in Log Analytics for investigation." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure", "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-insights-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/metrics-diagnostic-telemetry-logging-streaming-export-configure", "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-insights-overview"],
+      "diagram": "d2-monitoring-change/diagnostic-settings"
     },
     {
       "id": "d2-mon-0013",
@@ -235,13 +240,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Auditors want Azure SQL audit records queryable with KQL alongside other security data. How should you configure auditing?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable auditing with a Log Analytics workspace as the audit log destination" } },
-        { "id": "b", "text": { "en": "Enable Change Tracking on all tables" } },
-        { "id": "c", "text": { "en": "Turn on Query Store" } },
-        { "id": "d", "text": { "en": "Enable CDC and query the change tables" } }
+        { "id": "a", "text": { "en": "Auditing with a Log Analytics workspace" } },
+        { "id": "b", "text": { "en": "Auditing with an Azure Storage account" } },
+        { "id": "c", "text": { "en": "Change data capture with a KQL database" } },
+        { "id": "d", "text": { "en": "Query Store in the read-write mode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL auditing can write to Log Analytics, Storage or Event Hubs; Log Analytics gives KQL access. Change Tracking and CDC record data changes, not who ran what, and Query Store records query performance." },
+      "explanation": { "en": "The records are then in a table that KQL can read with other data. Storage ([[b]]) keeps them as files, change data capture ([[c]]) records values and not who ran a statement, and the Query Store ([[d]]) is about performance." },
       "example": { "en": "Server auditing → Log Analytics; query SQLSecurityAuditEvents for failed logins." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
     },
@@ -259,7 +264,8 @@
       "answer": ["a"],
       "explanation": { "en": "Functions integrates with Application Insights for invocations, failures, dependencies and logs. Auditing tracks database actions, CDC tracks data changes, and Profiler is a deprecated client tool for SQL Server tracing." },
       "example": { "en": "Set APPLICATIONINSIGHTS_CONNECTION_STRING in the function app settings." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring"],
+      "diagram": "d2-monitoring-change/app-insights-trace"
     },
     {
       "id": "d2-mon-0016",
@@ -313,7 +319,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Alerts act on metrics; Log Analytics holds queryable logs; Application Insights traces application requests and dependencies; Event Hubs streams logs to external consumers." },
       "example": { "en": "Most production setups combine all four." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-metrics-alerts"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-metrics-alerts"],
+      "diagram": "d2-monitoring-change/app-insights-trace"
     },
     {
       "id": "d2-mon-0019",
@@ -321,15 +328,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does Change Tracking record about a changed row?" },
       "options": [
-        { "id": "a", "text": { "en": "That the row changed: its primary key, the operation, a version and optionally which columns changed — but not old or new values" } },
-        { "id": "b", "text": { "en": "Full before and after images of every update" } },
-        { "id": "c", "text": { "en": "The T-SQL statement and the login that ran it" } },
-        { "id": "d", "text": { "en": "Only inserts" } }
+        { "id": "a", "text": { "en": "The key of the row and the kind of change" } },
+        { "id": "b", "text": { "en": "The values of the row before and after" } },
+        { "id": "c", "text": { "en": "The statement and the login of the user" } },
+        { "id": "d", "text": { "en": "The time and all values of the new row" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Change Tracking answers 'which rows changed since version N?' Readers join back to the table for current values. Before/after images are CDC, statements and logins are auditing, and CT covers inserts, updates and deletes." },
+      "explanation": { "en": "You read the current values from the table itself. Values before and after ([[b]]) and the rows with all their values ([[d]]) are recorded by change data capture, and statements and logins ([[c]]) by auditing." },
       "example": { "en": "SYS_CHANGE_OPERATION = 'U', ProductId = 42 → re-read product 42." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-tracking-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-tracking-sql-server"],
+      "diagram": "d2-monitoring-change/ct-vs-cdc"
     },
     {
       "id": "d2-mon-0020",
@@ -373,7 +381,8 @@
       "answer": ["a"],
       "explanation": { "en": "CHANGETABLE(CHANGES table, last_sync_version) lists rows changed after that version. The CDC function takes LSNs, FOR SYSTEM_TIME is for temporal tables, and the version store DMV is about row versioning for isolation." },
       "example": { "en": "Then save CHANGE_TRACKING_CURRENT_VERSION() for the next run." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql"],
+      "diagram": "d2-monitoring-change/change-tracking-sync"
     },
     {
       "id": "d2-mon-0022",
@@ -381,15 +390,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A mobile sync client was offline for a week. Its stored version is lower than CHANGE_TRACKING_MIN_VALID_VERSION(OBJECT_ID('dbo.Products')). What should the sync logic do?" },
       "options": [
-        { "id": "a", "text": { "en": "Reinitialize: do a full reload of the table's data, then continue incremental sync from the current version" } },
-        { "id": "b", "text": { "en": "Query CHANGETABLE anyway; it returns all missed changes" } },
-        { "id": "c", "text": { "en": "Raise CHANGE_RETENTION so the old changes reappear" } },
-        { "id": "d", "text": { "en": "Switch to CDC to recover the history" } }
+        { "id": "a", "text": { "en": "Load the whole table again, then continue" } },
+        { "id": "b", "text": { "en": "Read CHANGETABLE as usual, then continue" } },
+        { "id": "c", "text": { "en": "Make CHANGE_RETENTION longer, then continue" } },
+        { "id": "d", "text": { "en": "Turn on CDC, and read the changes of the week" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When the client's version is older than the minimum valid version, cleanup has removed some change information and incremental results would be incomplete, so the client must reinitialize. Raising retention doesn't restore cleaned data, and enabling CDC now can't recover past changes." },
+      "explanation": { "en": "Some of the changes have already been removed. CHANGETABLE ([[b]]) would return an incomplete list, longer retention ([[c]]) works only for the future, and CDC ([[d]]) starts when you turn it on." },
       "example": { "en": "IF @last < CHANGE_TRACKING_MIN_VALID_VERSION(OBJECT_ID('dbo.Products')) → full sync." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"],
+      "diagram": "d2-monitoring-change/change-tracking-sync"
     },
     {
       "id": "d2-mon-0023",
@@ -413,13 +423,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How does Change Tracking capture changes compared with CDC?" },
       "options": [
-        { "id": "a", "text": { "en": "Change Tracking writes tracking info synchronously as part of the DML transaction; CDC reads the transaction log asynchronously afterward" } },
-        { "id": "b", "text": { "en": "Both read the transaction log asynchronously" } },
-        { "id": "c", "text": { "en": "Change Tracking uses SQL Agent jobs; CDC uses triggers" } },
-        { "id": "d", "text": { "en": "Change Tracking stores full row history; CDC only stores keys" } }
+        { "id": "a", "text": { "en": "In the same transaction, while CDC reads the log later" } },
+        { "id": "b", "text": { "en": "From the log later, while CDC uses the same transaction" } },
+        { "id": "c", "text": { "en": "With jobs of SQL Agent, while CDC uses triggers" } },
+        { "id": "d", "text": { "en": "With all the values, while CDC stores the keys" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Change Tracking updates its internal tables in the same transaction (small synchronous overhead, no lag). CDC's capture process scans the log later, so there's some latency. Neither uses DML triggers, and history with values is CDC's job." },
+      "explanation": { "en": "So there's no delay with change tracking, but a little extra work for each write. The second option ([[b]]) swaps them, neither uses triggers ([[c]]), and the values are stored by CDC ([[d]])." },
       "example": { "en": "A CDC change may appear in the change table seconds after commit." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/track-data-changes-sql-server"]
     },
@@ -429,15 +439,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A sync query reads CHANGE_TRACKING_CURRENT_VERSION() and then CHANGETABLE results, but occasionally misses or double-processes rows under heavy writes. What's the recommended fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Run the version read and change query in one transaction under SNAPSHOT isolation" } },
-        { "id": "b", "text": { "en": "Use NOLOCK on CHANGETABLE" } },
-        { "id": "c", "text": { "en": "Disable AUTO_CLEANUP" } },
-        { "id": "d", "text": { "en": "Increase CHANGE_RETENTION to 30 days" } }
+        { "id": "a", "text": { "en": "Read both in one SNAPSHOT transaction" } },
+        { "id": "b", "text": { "en": "Read both with the NOLOCK hint" } },
+        { "id": "c", "text": { "en": "Read the version after the changes" } },
+        { "id": "d", "text": { "en": "Read both after each cleanup" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Snapshot isolation gives a consistent view, so the saved version matches the changes and data you read. NOLOCK makes it worse, and cleanup/retention settings don't fix read consistency." },
+      "explanation": { "en": "Both then show the same moment. NOLOCK ([[b]]) makes the result less certain, reading the version last ([[c]]) can skip changes that were made in between, and the cleanup ([[d]]) isn't the cause." },
       "example": { "en": "ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON; SET TRANSACTION ISOLATION LEVEL SNAPSHOT; BEGIN TRAN; …" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"],
+      "diagram": "d2-monitoring-change/change-tracking-sync"
     },
     {
       "id": "d2-mon-0026",
@@ -453,7 +464,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "yes" },
       "explanation": { "en": "CDC stores before and after images. CT only reports the net fact that a row changed (you read its current values), which makes it lighter. The Functions SQL trigger requires Change Tracking on the database and table." },
       "example": { "en": "Price audit with old/new values → CDC; cache invalidation → CT." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/track-data-changes-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/track-data-changes-sql-server"],
+      "diagram": "d2-monitoring-change/ct-vs-cdc"
     },
     {
       "id": "d2-mon-0027",
@@ -461,15 +473,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "A data warehouse ETL must load every change to dbo.Orders, including the values before and after each update. Which feature fits?" },
       "options": [
-        { "id": "a", "text": { "en": "Change data capture (CDC)" } },
-        { "id": "b", "text": { "en": "Change Tracking" } },
-        { "id": "c", "text": { "en": "Dynamic data masking" } },
+        { "id": "a", "text": { "en": "Change data capture" } },
+        { "id": "b", "text": { "en": "Change tracking" } },
+        { "id": "c", "text": { "en": "SQL Server Audit" } },
         { "id": "d", "text": { "en": "Query Store" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CDC records inserts, deletes and before/after update images in change tables designed for ETL. Change Tracking lacks values, masking hides data, and Query Store tracks query performance." },
+      "explanation": { "en": "Its change tables have the row before and after each update. Change tracking ([[b]]) knows only that a row was changed, an audit ([[c]]) records statements and users, and the Query Store ([[d]]) plans and run times." },
       "example": { "en": "cdc.fn_cdc_get_all_changes_dbo_Orders(@from, @to, N'all update old')" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"],
+      "diagram": "d2-monitoring-change/ct-vs-cdc"
     },
     {
       "id": "d2-mon-0028",
@@ -491,7 +504,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "An update produces two rows (3 before image, 4 after image); inserts (2) hold new values and deletes (1) hold the values before deletion." },
       "example": { "en": "WHERE __$operation IN (2, 4) to get the latest values written." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"],
+      "diagram": "d2-monitoring-change/ct-vs-cdc"
     },
     {
       "id": "d2-mon-0029",
@@ -499,13 +513,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In Azure SQL Database (no SQL Server Agent), what runs CDC capture and cleanup?" },
       "options": [
-        { "id": "a", "text": { "en": "A built-in CDC scheduler: capture about every 20 seconds and cleanup hourly" } },
-        { "id": "b", "text": { "en": "You must create Elastic Jobs" } },
-        { "id": "c", "text": { "en": "An Azure Function you deploy" } },
-        { "id": "d", "text": { "en": "CDC isn't available in Azure SQL Database" } }
+        { "id": "a", "text": { "en": "A scheduler inside the database" } },
+        { "id": "b", "text": { "en": "A SQL Server Agent job" } },
+        { "id": "c", "text": { "en": "An Elastic Job that you create" } },
+        { "id": "d", "text": { "en": "An Azure Function that you deploy" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL Database replaces the Agent jobs with a scheduler that runs inside the database scope; you can also run sp_cdc_scan manually. Elastic Jobs or Functions aren't needed, and CDC is supported." },
+      "explanation": { "en": "It captures about every 20 seconds and cleans up once per hour. Azure SQL Database has no SQL Server Agent ([[b]]), and you don't have to build anything yourself ([[c,d]])." },
       "example": { "en": "Monitor with sys.dm_cdc_log_scan_sessions and sys.dm_cdc_errors." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview"]
     },
@@ -515,13 +529,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "sys.sp_cdc_enable_db fails on an Azure SQL Database in the DTU model at tier S1. What's the issue?" },
       "options": [
-        { "id": "a", "text": { "en": "CDC needs S3 or higher in the DTU model (any vCore tier works); scale up" } },
-        { "id": "b", "text": { "en": "CDC requires Hyperscale" } },
-        { "id": "c", "text": { "en": "CDC must be enabled from the Azure portal only" } },
-        { "id": "d", "text": { "en": "The database must use the simple recovery model" } }
+        { "id": "a", "text": { "en": "CDC needs at least S3 in the DTU model" } },
+        { "id": "b", "text": { "en": "CDC needs the Hyperscale service tier" } },
+        { "id": "c", "text": { "en": "CDC needs the simple recovery model" } },
+        { "id": "d", "text": { "en": "CDC needs a job in SQL Server Agent" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Basic, S0, S1 and S2 aren't supported for CDC; S3 and up, and all vCore tiers, are. Hyperscale isn't required, enabling is done with T-SQL (as db_owner), and recovery model isn't configurable in Azure SQL Database." },
+      "explanation": { "en": "Basic, S0, S1 and S2 are too small, and each vCore tier works. So Hyperscale isn't required ([[b]]), the recovery model can't be changed in Azure SQL Database ([[c]]), and a scheduler takes the place of the Agent ([[d]])." },
       "example": { "en": "Scale to S3 or move to General Purpose vCore, then EXEC sys.sp_cdc_enable_db." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview"]
     },
@@ -531,13 +545,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You enable CDC on dbo.Orders with @supports_net_changes = 1. What must the table have?" },
       "options": [
-        { "id": "a", "text": { "en": "A primary key or a unique index (named in @index_name)" } },
-        { "id": "b", "text": { "en": "A ROWVERSION column" } },
-        { "id": "c", "text": { "en": "Change Tracking enabled" } },
-        { "id": "d", "text": { "en": "A clustered columnstore index" } }
+        { "id": "a", "text": { "en": "A primary key or a unique index" } },
+        { "id": "b", "text": { "en": "A column of the type rowversion" } },
+        { "id": "c", "text": { "en": "A clustered columnstore index" } },
+        { "id": "d", "text": { "en": "A table with change tracking" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The net changes function returns one row per changed row, so CDC needs a unique row identifier: the primary key or a specified unique index. The other options aren't requirements." },
+      "explanation": { "en": "CDC has to know which changes belong to the same row. A rowversion ([[b]]) changes with each update and so doesn't identify a row, a columnstore ([[c]]) is for analysis, and change tracking ([[d]]) is a separate feature." },
       "example": { "en": "cdc.fn_cdc_get_net_changes_dbo_Orders(@from, @to, N'all')" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview"]
     },
@@ -547,13 +561,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "By default, how long does CDC keep rows in its change tables before cleanup removes them?" },
       "options": [
-        { "id": "a", "text": { "en": "3 days (4,320 minutes)" } },
+        { "id": "a", "text": { "en": "3 days" } },
         { "id": "b", "text": { "en": "2 days" } },
-        { "id": "c", "text": { "en": "30 days" } },
-        { "id": "d", "text": { "en": "Forever" } }
+        { "id": "c", "text": { "en": "7 days" } },
+        { "id": "d", "text": { "en": "30 days" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CDC cleanup retains 4,320 minutes by default (adjustable). Two days is the Change Tracking default retention; CDC data isn't kept forever." },
+      "explanation": { "en": "That's 4,320 minutes, and you can change it. Two days ([[b]]) is the default of change tracking, and 7 ([[c]]) or 30 days ([[d]]) are possible but have to be set." },
       "example": { "en": "EXEC sys.sp_cdc_change_job @job_type = N'cleanup', @retention = 1440;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"]
     },
@@ -563,13 +577,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "On SQL Server 2022 with CDC enabled, the transaction log keeps growing even after log backups. SQL Server Agent was stopped last week. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "The CDC capture job isn't running, so log records marked for capture can't be truncated" } },
-        { "id": "b", "text": { "en": "CDC stores change tables inside the log file" } },
-        { "id": "c", "text": { "en": "Log backups are disabled when CDC is enabled" } },
-        { "id": "d", "text": { "en": "CDC switches the database to bulk-logged" } }
+        { "id": "a", "text": { "en": "The capture job is stopped, so the log is kept" } },
+        { "id": "b", "text": { "en": "The change tables are stored in the log file" } },
+        { "id": "c", "text": { "en": "The log backups do not work together with CDC" } },
+        { "id": "d", "text": { "en": "The database has changed to the full model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The log can't truncate past changes that the capture process hasn't harvested, and on SQL Server the capture job runs under SQL Server Agent. Restart Agent (or the capture job). Change tables are normal tables, log backups still work, and recovery model is unchanged." },
+      "explanation": { "en": "The log can be cleared only after CDC has read it, and the job runs in SQL Server Agent. Change tables are normal tables ([[b]]), log backups work with CDC ([[c]]), and CDC doesn't change the recovery model ([[d]])." },
       "example": { "en": "SELECT log_reuse_wait_desc FROM sys.databases WHERE name = DB_NAME(); -- REPLICATION" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server"]
     },
@@ -623,15 +637,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Several microservices must react within seconds to order changes, without polling the database. Which SQL feature pushes changes to them?" },
       "options": [
-        { "id": "a", "text": { "en": "Change event streaming (CES) to Azure Event Hubs, which the services consume" } },
-        { "id": "b", "text": { "en": "Change Tracking queried every minute by each service" } },
-        { "id": "c", "text": { "en": "Temporal tables" } },
-        { "id": "d", "text": { "en": "Database snapshots" } }
+        { "id": "a", "text": { "en": "Change event streaming" } },
+        { "id": "b", "text": { "en": "Change data capture" } },
+        { "id": "c", "text": { "en": "Change tracking" } },
+        { "id": "d", "text": { "en": "Temporal tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES streams DML events as CloudEvents to Event Hubs (or Fabric Eventstream) in near real time, and Event Hubs supports many independent consumers. Change Tracking needs polling, temporal tables keep history in the database, and snapshots are static copies." },
+      "explanation": { "en": "It sends events to Azure Event Hubs, and many services can read them. Change data capture ([[b]]) and change tracking ([[c]]) have to be asked again and again, and temporal tables ([[d]]) keep old versions in the database." },
       "example": { "en": "Orders table → CES → Event Hubs 'orders' → shipping, billing and analytics consumer groups." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"],
+      "diagram": "d2-monitoring-change/ces-push"
     },
     {
       "id": "d2-mon-0037",
@@ -656,15 +671,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A database already uses CDC for an ETL tool. The team now wants to add change event streaming in the same database. What should you tell them?" },
       "options": [
-        { "id": "a", "text": { "en": "CES isn't supported on databases with CDC (or transactional replication, Fabric mirroring, Synapse Link); choose one approach" } },
-        { "id": "b", "text": { "en": "CES automatically reads from the CDC change tables" } },
-        { "id": "c", "text": { "en": "CES requires CDC to be enabled first" } },
-        { "id": "d", "text": { "en": "They can coexist only in SQL Server 2022" } }
+        { "id": "a", "text": { "en": "It is not supported; choose one of the two" } },
+        { "id": "b", "text": { "en": "It is required; CES reads the change tables" } },
+        { "id": "c", "text": { "en": "It is possible, if CDC is turned on first" } },
+        { "id": "d", "text": { "en": "It is possible, but in Azure SQL alone" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES documents that it doesn't support databases configured with CDC, transactional replication, Fabric mirroring or Synapse Link; Change Tracking can coexist. CES doesn't depend on CDC, and SQL Server 2022 doesn't have CES at all." },
+      "explanation": { "en": "The same is true for replication, Fabric mirroring and Synapse Link, but change tracking is allowed. CES reads the log itself ([[b]]), and neither the order ([[c]]) nor the platform ([[d]]) changes the limit." },
       "example": { "en": "Option: move the ETL to consume CES events from Event Hubs, then disable CDC." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"],
+      "diagram": "d2-monitoring-change/ces-push"
     },
     {
       "id": "d2-mon-0039",
@@ -672,16 +688,17 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 3,
       "text": { "en": "Which three are documented limitations of change event streaming? (Select 3)" },
       "options": [
-        { "id": "a", "text": { "en": "Rows that existed before CES was enabled aren't sent as an initial snapshot" } },
-        { "id": "b", "text": { "en": "DDL changes don't produce events" } },
-        { "id": "c", "text": { "en": "TRUNCATE TABLE isn't supported on streamed tables" } },
-        { "id": "d", "text": { "en": "It needs SQL Server Agent to run" } },
-        { "id": "e", "text": { "en": "It can only serialize events as XML" } }
+        { "id": "a", "text": { "en": "Rows from before the start are not sent" } },
+        { "id": "b", "text": { "en": "DDL changes do not create events" } },
+        { "id": "c", "text": { "en": "TRUNCATE TABLE is not possible for these tables" } },
+        { "id": "d", "text": { "en": "SQL Server Agent has to be running" } },
+        { "id": "e", "text": { "en": "Events are sent as XML, but not as JSON" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "CES streams only new DML, emits no DDL events (later events just carry the new schema), and blocks TRUNCATE on streamed tables. It doesn't use Agent, and events are CloudEvents serialized as JSON or Avro." },
+      "explanation": { "en": "So load the existing rows in another way first. CES works without the Agent ([[d]]), and the events are JSON or Avro ([[e]])." },
       "example": { "en": "Seed downstream systems with a one-time bulk export before enabling CES." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"],
+      "diagram": "d2-monitoring-change/ces-push"
     },
     {
       "id": "d2-mon-0040",
@@ -689,13 +706,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the most secure way for an Azure SQL database to authenticate to Event Hubs for change event streaming?" },
       "options": [
-        { "id": "a", "text": { "en": "The logical server's managed identity with the Azure Event Hubs Data Sender role on that event hub, used through a credential WITH IDENTITY = 'Managed Identity'" } },
-        { "id": "b", "text": { "en": "A namespace-level shared access policy with Manage rights" } },
-        { "id": "c", "text": { "en": "The Event Hubs connection string stored in a table" } },
-        { "id": "d", "text": { "en": "Anonymous access on the event hub" } }
+        { "id": "a", "text": { "en": "A managed identity with the role Data Sender" } },
+        { "id": "b", "text": { "en": "A managed identity with the role Data Owner" } },
+        { "id": "c", "text": { "en": "A shared access policy with the right Manage" } },
+        { "id": "d", "text": { "en": "A connection string in a table of the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Microsoft Entra authentication with a managed identity is recommended, scoped to the specific event hub (least privilege). A namespace-wide Manage policy is far too broad, secrets in tables are exposed, and Event Hubs doesn't allow anonymous sends." },
+      "explanation": { "en": "The role is given for this one event hub, and there's no secret. The owner role ([[b]]) can also read and manage, Manage ([[c]]) is too much as well and needs a key, and a string in a table ([[d]]) can be read by others." },
       "example": { "en": "Role assignment scope: /…/namespaces/contoso-ns/eventhubs/orders." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
     },
@@ -705,13 +722,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "dbo.Customers uses dynamic data masking on Email and row-level security per region. You add it to a CES stream group. What do consumers receive?" },
       "options": [
-        { "id": "a", "text": { "en": "Changes for all rows with unmasked values; masking and RLS don't apply to streamed data" } },
-        { "id": "b", "text": { "en": "Masked Email values only" } },
-        { "id": "c", "text": { "en": "Only rows the stream group owner can see under RLS" } },
-        { "id": "d", "text": { "en": "Nothing; CES refuses tables with masking" } }
+        { "id": "a", "text": { "en": "All rows, with the real e-mail addresses" } },
+        { "id": "b", "text": { "en": "All rows, with masked e-mail addresses" } },
+        { "id": "c", "text": { "en": "The rows of one region, with real addresses" } },
+        { "id": "d", "text": { "en": "No rows, because the table has a mask" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES emits changes for all rows regardless of RLS, and data is streamed unmasked. Treat the event hub as sensitive: restrict listeners, or don't stream the sensitive columns' table." },
+      "explanation": { "en": "Neither masking nor the row filter applies to the stream, so limit who can read the event hub. The values aren't masked ([[b]]), the rows aren't filtered ([[c]]), and a mask doesn't stop the stream ([[d]])." },
       "example": { "en": "Grant Listen only to approved consumer identities; consider a separate projection table without PII." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
     },
@@ -719,17 +736,18 @@
       "id": "d2-mon-0042",
       "domain": "secure-optimize-deploy", "topic": "t-azure-integration", "subtopic": "d2-monitoring-change",
       "type": "single", "difficulty": "hard",
-      "text": { "en": "After someone rotated an Event Hubs key, the CES-enabled database's transaction log keeps growing. What's happening, and where do you look?" },
+      "text": { "en": "After someone rotated an Event Hubs key, the CES-enabled database's transaction log keeps growing. What is the most likely cause?" },
       "options": [
-        { "id": "a", "text": { "en": "CES can't deliver (credential errors), so log truncation is held; check sys.dm_change_feed_errors and fix the credential" } },
-        { "id": "b", "text": { "en": "CES writes events into the log file permanently" } },
-        { "id": "c", "text": { "en": "Event Hubs is replaying events back into SQL" } },
-        { "id": "d", "text": { "en": "Query Store is full" } }
+        { "id": "a", "text": { "en": "Events cannot be sent, so the log is kept" } },
+        { "id": "b", "text": { "en": "Events are written to the log file for ever" } },
+        { "id": "c", "text": { "en": "Events come back from the event hub" } },
+        { "id": "d", "text": { "en": "Events are waiting for the next log backup" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Because delivery is guaranteed, undelivered changes keep the log from truncating; persistent errors (bad credentials, network, message size) cause growth. sys.dm_change_feed_errors shows delivery errors. Nothing writes events into the log permanently or replays them back." },
+      "explanation": { "en": "The old key isn't valid any more. Look in sys.dm_change_feed_errors and correct the credential. The events aren't a part of the log ([[b]]), Event Hubs sends nothing back ([[c]]), and a log backup ([[d]]) doesn't help while changes haven't been delivered." },
       "example": { "en": "ALTER DATABASE SCOPED CREDENTIAL EhCred WITH IDENTITY = '<policy>', SECRET = '<new key>';" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"],
+      "diagram": "d2-monitoring-change/ces-push"
     },
     {
       "id": "d2-mon-0043",
@@ -737,15 +755,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An Azure Function uses [SqlTrigger(\"[dbo].[Products]\", \"SqlConnectionString\")] but never fires. What's the most likely missing setup?" },
       "options": [
-        { "id": "a", "text": { "en": "Change Tracking isn't enabled on the database and the dbo.Products table" } },
-        { "id": "b", "text": { "en": "CDC isn't enabled on dbo.Products" } },
-        { "id": "c", "text": { "en": "The table lacks an AFTER INSERT trigger" } },
-        { "id": "d", "text": { "en": "Query Store is off" } }
+        { "id": "a", "text": { "en": "Change tracking for the database and the table" } },
+        { "id": "b", "text": { "en": "Change data capture for the database and the table" } },
+        { "id": "c", "text": { "en": "An AFTER trigger for inserts and updates" } },
+        { "id": "d", "text": { "en": "A rowversion column in the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Azure SQL trigger polls Change Tracking; it must be enabled on both the database and the table. It doesn't use CDC, DML triggers or Query Store." },
+      "explanation": { "en": "The SQL trigger asks change tracking for new changes. It doesn't use change data capture ([[b]]) or triggers of the table ([[c]]), and a rowversion column ([[d]]) is needed by Logic Apps and not here." },
       "example": { "en": "ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON (CHANGE_RETENTION = 2 DAYS, AUTO_CLEANUP = ON); ALTER TABLE dbo.Products ENABLE CHANGE_TRACKING;" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d2-monitoring-change/change-method"
     },
     {
       "id": "d2-mon-0044",
@@ -753,13 +772,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With default settings, how does the Azure Functions SQL trigger deliver changes?" },
       "options": [
-        { "id": "a", "text": { "en": "It polls about every 1,000 ms and passes up to 100 changes per invocation" } },
-        { "id": "b", "text": { "en": "SQL pushes each change instantly over a WebSocket" } },
-        { "id": "c", "text": { "en": "It polls hourly and passes all changes at once" } },
-        { "id": "d", "text": { "en": "It invokes the function once per changed column" } }
+        { "id": "a", "text": { "en": "About each second, with up to 100 changes" } },
+        { "id": "b", "text": { "en": "About each minute, with up to 1,000 changes" } },
+        { "id": "c", "text": { "en": "About each hour, with all of the changes" } },
+        { "id": "d", "text": { "en": "At once, with one change for each call" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The trigger runs a polling loop: read up to MaxBatchSize (default 100) changes, invoke the function, wait PollingIntervalMs (default 1,000). It isn't push-based, hourly or per column." },
+      "explanation": { "en": "The settings are PollingIntervalMs with 1,000 and MaxBatchSize with 100. So the interval isn't a minute ([[b]]) or an hour ([[c]]), and the database doesn't push changes ([[d]])." },
       "example": { "en": "host.json: \"extensions\": { \"Sql\": { \"MaxBatchSize\": 300, \"PollingIntervalMs\": 500 } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -785,14 +804,14 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "A function app's managed identity has db_datareader and db_datawriter, but its SQL trigger fails with permission errors. Which two grants are required? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT and VIEW CHANGE TRACKING on the monitored table" } },
-        { "id": "b", "text": { "en": "Permissions to create and use the az_func schema and its lease tables (e.g., CREATE SCHEMA/TABLE or ALTER and DML on SCHEMA::az_func)" } },
-        { "id": "c", "text": { "en": "Membership in sysadmin" } },
-        { "id": "d", "text": { "en": "EXECUTE ANY EXTERNAL ENDPOINT" } },
-        { "id": "e", "text": { "en": "ALTER ANY EXTERNAL MODEL" } }
+        { "id": "a", "text": { "en": "SELECT and VIEW CHANGE TRACKING on the table" } },
+        { "id": "b", "text": { "en": "Rights to create and use the schema az_func" } },
+        { "id": "c", "text": { "en": "Membership in the server role sysadmin" } },
+        { "id": "d", "text": { "en": "EXECUTE ANY EXTERNAL ENDPOINT in the database" } },
+        { "id": "e", "text": { "en": "ALTER ANY EXTERNAL MODEL in the database" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "The trigger reads changes (VIEW CHANGE TRACKING + SELECT) and keeps state in lease tables in az_func, which it creates and updates. sysadmin is excessive (and not available in Azure SQL Database); the external endpoint and model permissions are for REST calls and AI models." },
+      "explanation": { "en": "The trigger reads the changes and keeps its state in tables in az_func. sysadmin ([[c]]) is far too much and doesn't exist in Azure SQL Database, and the last two are for REST calls ([[d]]) and AI models ([[e]])." },
       "example": { "en": "GRANT VIEW CHANGE TRACKING ON dbo.Products TO [func-sync]; GRANT ALTER, SELECT, INSERT, UPDATE, DELETE ON SCHEMA::az_func TO [func-sync];" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -802,13 +821,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A SQL-triggered function keeps throwing for one bad row. What does the trigger do?" },
       "options": [
-        { "id": "a", "text": { "en": "Retries that batch after 60 seconds; after 5 consecutive failures for a row, that row is ignored for future changes" } },
-        { "id": "b", "text": { "en": "Retries forever and blocks all other changes" } },
-        { "id": "c", "text": { "en": "Deletes the row from the table" } },
-        { "id": "d", "text": { "en": "Disables Change Tracking on the table" } }
+        { "id": "a", "text": { "en": "It tries again, and skips the row after five errors" } },
+        { "id": "b", "text": { "en": "It tries again without a limit, and other rows wait" } },
+        { "id": "c", "text": { "en": "It deletes the row from the table after five errors" } },
+        { "id": "d", "text": { "en": "It turns off change tracking after the first error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Failed batches are retried after 60 seconds while other changes continue; a row that fails five times in a row is skipped. The trigger never deletes data or changes Change Tracking settings. Log and alert on failures so skipped rows are handled." },
+      "explanation": { "en": "It waits 60 seconds before it tries again. Write the errors to a log, so that no row is forgotten. Other changes go on ([[b]]), and the trigger changes neither the data ([[c]]) nor the settings of the table ([[d]])." },
       "example": { "en": "Wrap per-row logic in try/catch and write failures to a dead-letter table." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -826,7 +845,8 @@
       "answer": ["a"],
       "explanation": { "en": "The created (V2) trigger detects new rows through an IDENTITY column. ROWVERSION is required by the modified (V2) trigger; CDC and columnstore aren't connector requirements." },
       "example": { "en": "LeadId INT IDENTITY(1,1) PRIMARY KEY" },
-      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"]
+      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"],
+      "diagram": "d2-monitoring-change/change-method"
     },
     {
       "id": "d2-mon-0049",
@@ -834,15 +854,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A Logic App must start whenever a row in dbo.Tickets is inserted or updated. Which trigger and table requirement apply?" },
       "options": [
-        { "id": "a", "text": { "en": "'When an item is modified (V2)', which needs a ROWVERSION column and fires on inserts and updates" } },
-        { "id": "b", "text": { "en": "'When an item is created (V2)', which also detects updates" } },
-        { "id": "c", "text": { "en": "'When an item is deleted', which needs a temporal table" } },
-        { "id": "d", "text": { "en": "Any trigger; no table requirements" } }
+        { "id": "a", "text": { "en": "When an item is modified, with a rowversion column" } },
+        { "id": "b", "text": { "en": "When an item is created, with an identity column" } },
+        { "id": "c", "text": { "en": "When an item is deleted, with a temporal table" } },
+        { "id": "d", "text": { "en": "When an item is modified, without a special column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The modified (V2) trigger uses a ROWVERSION column and fires for both inserts and updates. The created trigger only sees new IDENTITY values, there's no delete trigger in the connector, and the triggers do have column requirements." },
+      "explanation": { "en": "This trigger starts for inserts and for updates. The one for created items ([[b]]) sees only new rows, there's no trigger for deleted rows ([[c]]), and without a rowversion column ([[d]]) changes can't be found." },
       "example": { "en": "ALTER TABLE dbo.Tickets ADD RowVer ROWVERSION;" },
-      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"]
+      "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"],
+      "diagram": "d2-monitoring-change/change-method"
     },
     {
       "id": "d2-mon-0050",
@@ -866,7 +887,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4", "i5": "t5" },
       "explanation": { "en": "CES pushes events to Event Hubs; Change Tracking is the lightweight 'what changed' sync source; CDC keeps history with values; Logic Apps gives low-code workflows; the Functions SQL trigger runs code per change on top of Change Tracking." },
       "example": { "en": "One system can use several: CES for events, Change Tracking for mobile sync." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/track-data-changes-sql-server", "https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/track-data-changes-sql-server", "https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"],
+      "diagram": "d2-monitoring-change/change-method"
     }
   ]
 }

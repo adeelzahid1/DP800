@@ -23,13 +23,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "REGEXP_LIKE works in Azure SQL Database but fails with an invalid-function error on your SQL Server 2025 box. What's the most likely cause?" },
       "options": [
-        { "id": "a", "text": { "en": "The database compatibility level is below 170" } },
-        { "id": "b", "text": { "en": "Regex requires Enterprise edition" } },
-        { "id": "c", "text": { "en": "A missing CLR assembly" } },
-        { "id": "d", "text": { "en": "REGEXP_LIKE is Azure-only" } }
+        { "id": "a", "text": { "en": "The compatibility level of the database is below 170" } },
+        { "id": "b", "text": { "en": "The PREVIEW_FEATURES configuration is turned off" } },
+        { "id": "c", "text": { "en": "The CLR integration of the instance is turned off" } },
+        { "id": "d", "text": { "en": "The edition of the instance is not Enterprise" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_LIKE specifically requires compatibility level 170 (the other regex scalar functions don't). No edition gate ([[b]]), no CLR involvement ([[c]] — these are native), and SQL Server 2025 fully supports it ([[d]])." },
+      "explanation": { "en": "REGEXP_LIKE needs compatibility level 170, while the other scalar regex functions work at each level. Regular expressions aren't a preview feature ([[b]]), they're native and don't use CLR ([[c]]), and they aren't limited to one edition ([[d]])." },
       "example": { "en": "ALTER DATABASE MyDb SET COMPATIBILITY_LEVEL = 170;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -42,10 +42,10 @@
         { "id": "a", "text": { "en": "'im'" } },
         { "id": "b", "text": { "en": "'cs'" } },
         { "id": "c", "text": { "en": "'x'" } },
-        { "id": "d", "text": { "en": "'ic' " } }
+        { "id": "d", "text": { "en": "'ic'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "i = case-insensitive, m = multiline (^/$ match line boundaries). 'cs' mixes case-sensitive with the invalid 's-after-c' intent and would end case-sensitive anyway; 'x' isn't a supported flag (only c, i, s, m); 'ic' ends with c — the LAST flag wins, so it's case-SENSITIVE, the documented trap." },
+      "explanation": { "en": "The flag i ignores the case, and m makes ^ and $ match at the start and end of each line. [[b]] is case-sensitive, and its s only lets the dot match a line break. [[c]] isn't a supported flag (only c, i, s and m are). [[d]] contradicts itself: the last flag wins, so the match is case-sensitive." },
       "example": { "en": "REGEXP_LIKE(Notes, '^error', 'im') -- any line starting with error, any case" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -55,15 +55,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "EDIT_DISTANCE('kitten', 'sitting') returns 3. What does this number mean?" },
       "options": [
-        { "id": "a", "text": { "en": "Three single-character edits (substitutions/inserts/deletes) convert one string into the other" } },
-        { "id": "b", "text": { "en": "The strings share 3 characters" } },
-        { "id": "c", "text": { "en": "They are 3% similar" } },
-        { "id": "d", "text": { "en": "3 words differ" } }
+        { "id": "a", "text": { "en": "Three edits turn one string into the other" } },
+        { "id": "b", "text": { "en": "Three characters are the same in both of the strings" } },
+        { "id": "c", "text": { "en": "Three percent of the characters are different" } },
+        { "id": "d", "text": { "en": "Three characters at the start are the same" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Levenshtein distance counts minimal character-level edits: k→s, e→i, +g = 3. It's not a shared-character count ([[b]]), a percentage ([[c]] — that's the SIMILARITY variant on 0–100), or word-level ([[d]])." },
+      "explanation": { "en": "The edits are k→s, e→i and an added g. The function counts changes, not shared characters ([[b]]), a percentage-like score ([[c]]) comes from EDIT_DISTANCE_SIMILARITY, and only the Jaro-Winkler functions give weight to the start of a string ([[d]])." },
       "example": { "en": "Dedup rule of thumb: distance ≤ 2 on short names ≈ probable typo match." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"],
+      "diagram": "d1-regex-fuzzy/edit-distance"
     },
     {
       "id": "d1-regex-0005",
@@ -71,14 +72,14 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which fuzzy function is specifically designed to weight matching PREFIXES more heavily — ideal for person names?" },
       "options": [
-        { "id": "a", "text": { "en": "JARO_WINKLER_DISTANCE / JARO_WINKLER_SIMILARITY" } },
-        { "id": "b", "text": { "en": "EDIT_DISTANCE" } },
-        { "id": "c", "text": { "en": "SOUNDEX" } },
-        { "id": "d", "text": { "en": "CHARINDEX" } }
+        { "id": "a", "text": { "en": "JARO_WINKLER_SIMILARITY" } },
+        { "id": "b", "text": { "en": "EDIT_DISTANCE_SIMILARITY" } },
+        { "id": "c", "text": { "en": "DIFFERENCE" } },
+        { "id": "d", "text": { "en": "PATINDEX" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Winkler modification boosts scores for strings sharing initial characters — matching how name typos usually preserve the beginning. Edit distance ([[b]]) treats all positions equally. SOUNDEX ([[c]]) is phonetic coding, no prefix logic. CHARINDEX ([[d]]) finds substrings, no similarity at all." },
-      "example": { "en": "'Martha' vs 'Marhta': JW similarity ≈ 0.96 — higher than plain edit-distance-based scoring suggests." },
+      "explanation": { "en": "Jaro-Winkler gives a bonus for matching first characters, and typos in names usually keep the beginning intact. EDIT_DISTANCE_SIMILARITY ([[b]]) treats all positions the same, DIFFERENCE ([[c]]) compares the sound of two words, and PATINDEX ([[d]]) finds the position of a pattern." },
+      "example": { "en": "'Martha' vs 'Marhta': JW similarity ≈ 96 of 100 — higher than plain edit-distance-based scoring suggests." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-distance-transact-sql"]
     },
     {
@@ -93,8 +94,8 @@
         { "id": "s4", "text": { "en": "Higher JARO_WINKLER_SIMILARITY means more similar." } }
       ],
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "yes" },
-      "explanation": { "en": "Distances: 0 = identical (both families). JW distance 1 = maximally DIFFERENT — s2 inverts it. Similarities run the other way: EDIT_DISTANCE_SIMILARITY 0–100 and JARO_WINKLER_SIMILARITY 0–1, higher = closer. Mixing up distance and similarity directions is the designed trap." },
-      "example": { "en": "Identical strings: ED=0, EDS=100, JWD=0, JWS=1." },
+      "explanation": { "en": "Distances: 0 = identical (both families). JW distance 1 = maximally DIFFERENT — s2 inverts it. Similarities run the other way: EDIT_DISTANCE_SIMILARITY and JARO_WINKLER_SIMILARITY both return 0–100, higher = closer. Mixing up distance and similarity directions is the designed trap." },
+      "example": { "en": "Identical strings: ED=0, EDS=100, JWD=0, JWS=100." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-similarity-transact-sql"]
     },
     {
@@ -111,7 +112,8 @@
       "answer": ["a"],
       "explanation": { "en": "SARGability requires a ^ anchor with a literal prefix (quantifiers/ranges may follow) — '^adm…' can seek the 'adm' range. End-anchored ([[b,d]]) and floating ([[c]]) patterns must scan every row." },
       "example": { "en": "Same principle as LIKE 'adm%' (seek) vs LIKE '%admin%' (scan)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-sarg"
     },
     {
       "id": "d1-regex-0008",
@@ -125,22 +127,23 @@
           "choices": [
             { "id": "c1", "text": { "en": "REGEXP_LIKE" } },
             { "id": "c2", "text": { "en": "REGEXP_REPLACE" } },
-            { "id": "c3", "text": { "en": "LIKE" } }
+            { "id": "c3", "text": { "en": "PATINDEX" } }
           ]
         },
         {
           "id": "b2", "label": { "en": "BLANK2" },
           "choices": [
-            { "id": "c1", "text": { "en": "(nothing — it returns a boolean usable directly)" } },
-            { "id": "c2", "text": { "en": "= 'YES'" } },
-            { "id": "c3", "text": { "en": "> 0.5" } }
+            { "id": "c1", "text": { "en": "(nothing)" } },
+            { "id": "c2", "text": { "en": "= 'TRUE'" } },
+            { "id": "c3", "text": { "en": ">= 1" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "REGEXP_LIKE returns a boolean and sits directly in CHECK (the documented pattern-validation use). REGEXP_REPLACE returns a string, LIKE can't express \\d{3} grouping. No comparison suffix is needed — comparing to 'YES' or a number is invalid." },
+      "explanation": { "en": "REGEXP_LIKE is a predicate, so it stands in the constraint without a comparison. REGEXP_REPLACE returns text, and PATINDEX uses LIKE wildcards, so it can't read \\d{3}. Comparing the predicate with 'TRUE' or with a number is a syntax error." },
       "example": { "en": "The same constraint style validates emails, SKUs, postal codes." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-anatomy"
     },
     {
       "id": "d1-regex-0009",
@@ -156,7 +159,8 @@
       "answer": ["a"],
       "explanation": { "en": "REGEXP_MATCHES is table-valued — all matches as rows. REGEXP_INSTR gives one position (scalar), REGEXP_SUBSTR one substring (scalar, selectable occurrence), REGEXP_COUNT just the total." },
       "example": { "en": "SELECT m.* FROM REGEXP_MATCHES(@log, '\\d{3}-\\d{4}') AS m;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regexp-family"
     },
     {
       "id": "d1-regex-0010",
@@ -164,13 +168,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You must split 'red, green;blue  yellow' into one color per row, treating commas, semicolons and whitespace runs as delimiters. Which call?" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT value FROM REGEXP_SPLIT_TO_TABLE('red, green;blue  yellow', '[,;\\s]+')" } },
-        { "id": "b", "text": { "en": "SELECT value FROM STRING_SPLIT('red, green;blue  yellow', ',;')" } },
-        { "id": "c", "text": { "en": "REGEXP_SUBSTR with occurrence 0" } },
-        { "id": "d", "text": { "en": "REGEXP_REPLACE into columns" } }
+        { "id": "a", "text": { "en": "REGEXP_SPLIT_TO_TABLE('red, green;blue  yellow', '[,;\\s]+')" } },
+        { "id": "b", "text": { "en": "REGEXP_SUBSTR('red, green;blue  yellow', '[,;\\s]+', 1, 0)" } },
+        { "id": "c", "text": { "en": "STRING_SPLIT('red, green;blue  yellow', '[,;\\s]+')" } },
+        { "id": "d", "text": { "en": "STRING_SPLIT('red, green;blue  yellow', ',;')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_SPLIT_TO_TABLE accepts a regex delimiter — the character class + quantifier handles all three separators and collapses runs. STRING_SPLIT takes a single CHARACTER separator only ([[b]]). SUBSTR extracts rather than splits ([[c]]); REPLACE outputs one string ([[d]])." },
+      "explanation": { "en": "The character class covers the three kinds of separators, and + treats a run of them as one. REGEXP_SUBSTR ([[b]]) returns one match as a value and here it would match separators. STRING_SPLIT takes a single character, neither a pattern ([[c]]) nor two characters ([[d]])." },
       "example": { "en": "Regex split finally solves the multi-delimiter messes STRING_SPLIT couldn't." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -180,13 +184,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Customer dedup: you need pairs whose names differ by at most 2 edits. The naive query CROSS JOINs 1M rows against themselves with EDIT_DISTANCE. What's the standard mitigation?" },
       "options": [
-        { "id": "a", "text": { "en": "Pre-block candidate pairs cheaply (same first letters, same SOUNDEX, length within 2) before applying EDIT_DISTANCE to the reduced set" } },
-        { "id": "b", "text": { "en": "An index on EDIT_DISTANCE" } },
-        { "id": "c", "text": { "en": "Run it with NOLOCK" } },
-        { "id": "d", "text": { "en": "Fuzzy functions are O(1) — the query is fine" } }
+        { "id": "a", "text": { "en": "Compare only pairs with the same first letters or a similar length" } },
+        { "id": "b", "text": { "en": "Compare only pairs that an index on EDIT_DISTANCE returns" } },
+        { "id": "c", "text": { "en": "Compare the pairs in smaller batches, with NOLOCK on both sides" } },
+        { "id": "d", "text": { "en": "Compare the pairs with EDIT_DISTANCE_SIMILARITY, which is indexed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A 1M×1M similarity join is 10¹² comparisons; blocking/banding (cheap pre-filters that can use indexes) shrinks candidates by orders of magnitude — the universal record-linkage pattern. You can't index a two-argument function result ([[b]]). NOLOCK ([[c]]) doesn't reduce work. ([[d]]) is false — edit distance is O(len²) per pair." },
+      "explanation": { "en": "A cheap filter that can use an index reduces 10¹² pairs to a small set for the expensive function. A function over two rows can't be indexed ([[b,d]]), and batches ([[c]]) do the same number of comparisons in smaller pieces." },
       "example": { "en": "WHERE LEFT(a.Name,2) = LEFT(b.Name,2) AND ABS(LEN(a.Name)-LEN(b.Name)) <= 2 AND EDIT_DISTANCE(a.Name,b.Name) <= 2" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -210,7 +214,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Boolean validation → LIKE; transformation → REPLACE; counting → COUNT; prefix-weighted name similarity → Jaro-Winkler. One function per job — the exam tests exactly this discrimination." },
       "example": { "en": "ORDER BY JARO_WINKLER_SIMILARITY(Name, @typed) DESC for the search box." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/string-tool"
     },
     {
       "id": "d1-regex-0013",
@@ -218,15 +223,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "REGEXP_REPLACE('Order 123 shipped 456', '\\d+', 'N') returns what by default?" },
       "options": [
-        { "id": "a", "text": { "en": "'Order N shipped N' — all occurrences are replaced by default" } },
-        { "id": "b", "text": { "en": "'Order N shipped 456' — only the first match" } },
-        { "id": "c", "text": { "en": "'N' — the whole string collapses" } },
-        { "id": "d", "text": { "en": "An error — replacement needs an occurrence argument" } }
+        { "id": "a", "text": { "en": "'Order N shipped N'" } },
+        { "id": "b", "text": { "en": "'Order N shipped 456'" } },
+        { "id": "c", "text": { "en": "'Order NNN shipped NNN'" } },
+        { "id": "d", "text": { "en": "'N shipped N'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Default occurrence is 0 = replace ALL matches. Limiting to the first requires passing occurrence 1 explicitly ([[b]] describes that behavior). The pattern matches digit runs, not everything ([[c]]), and all extra arguments are optional ([[d]])." },
+      "explanation": { "en": "By default all matches are replaced (occurrence 0), and \\d+ matches each run of digits as a whole. For the first match only ([[b]]) you pass occurrence 1, one N per digit ([[c]]) needs the pattern \\d, and the word Order isn't part of a match ([[d]])." },
       "example": { "en": "REGEXP_REPLACE(s, '\\d+', 'N', 1, 1) -- only the first number" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regexp-family"
     },
     {
       "id": "d1-regex-0014",
@@ -250,13 +256,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why might REGEXP_LIKE and LIKE give different results on a case-insensitive Turkish-collation column for letter 'i' searches?" },
       "options": [
-        { "id": "a", "text": { "en": "Regex functions ignore collation rules (ordinal matching); LIKE honors the collation's language-specific case mappings" } },
-        { "id": "b", "text": { "en": "LIKE is broken with Turkish collations" } },
-        { "id": "c", "text": { "en": "Regex always lowercases input" } },
-        { "id": "d", "text": { "en": "They never differ" } }
+        { "id": "a", "text": { "en": "Regex matching ignores the collation; LIKE follows its rules" } },
+        { "id": "b", "text": { "en": "Regex matching follows the collation; LIKE ignores its rules" } },
+        { "id": "c", "text": { "en": "Regex matching changes the text to lowercase; LIKE does not" } },
+        { "id": "d", "text": { "en": "Regex matching works on ASCII; LIKE works on Unicode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Documented behavior: REGEXP_* does not honor collations, so Turkish's dotted/dotless i distinctions behave differently than LIKE under Turkish_CI collations. LIKE isn't broken ([[b]]); regex only folds case with the i flag, ordinally ([[c]]); differences are real and documented ([[d]])." },
+      "explanation": { "en": "A Turkish collation has its own case rules for the dotted and dotless i, which LIKE uses and REGEXP functions don't. It isn't the reverse ([[b]]), regex ignores case only with the flag i ([[c]]), and it supports Unicode text ([[d]])." },
       "example": { "en": "The docs' example F contrasts SARGable vs non-SARGable Turkish scenarios for exactly this reason." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -297,13 +303,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Regex predicates give terrible row estimates in a critical query. Which SQL Server mechanism addresses this specifically?" },
       "options": [
-        { "id": "a", "text": { "en": "ASSUME_FIXED_MIN/MAX_SELECTIVITY_FOR_REGEXP query hints — and CE feedback can apply them automatically" } },
-        { "id": "b", "text": { "en": "UPDATE STATISTICS WITH FULLSCAN" } },
-        { "id": "c", "text": { "en": "Creating statistics on the pattern string" } },
-        { "id": "d", "text": { "en": "FORCESEEK" } }
+        { "id": "a", "text": { "en": "The ASSUME_FIXED_MAX_SELECTIVITY_FOR_REGEXP hint" } },
+        { "id": "b", "text": { "en": "The ENABLE_HIST_AMENDMENT_FOR_ASC_KEYS hint" } },
+        { "id": "c", "text": { "en": "The FORCESEEK hint on the table with the text" } },
+        { "id": "d", "text": { "en": "A filtered statistic with the regex in its WHERE clause" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Regex selectivity is opaque to the optimizer; these dedicated USE HINT values set floor/ceiling selectivity, and cardinality-estimation feedback automates them for repeatedly misestimated queries (TF 16268 disables). Statistics ([[b,c]]) can't model arbitrary patterns; FORCESEEK ([[d]]) forces access method, not estimates." },
+      "explanation": { "en": "This USE HINT option and its MIN version set a fixed selectivity for regex predicates, and cardinality estimation feedback can apply them automatically. The histogram hint ([[b]]) is for ascending keys, FORCESEEK ([[c]]) changes the access method but not the estimate, and a filtered statistic ([[d]]) accepts only simple comparisons." },
       "example": { "en": "OPTION (USE HINT('ASSUME_FIXED_MIN_SELECTIVITY_FOR_REGEXP'))" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -321,7 +327,8 @@
       "answer": ["a"],
       "explanation": { "en": "{2} and {4,6} quantify exactly; ^…$ anchor the whole string. ([[b]]) treats quantifiers as literals. ([[c]]) lacks anchors and allows zero digits. ([[d]]) allows ANY two leading characters and unlimited digits." },
       "example": { "en": "Anchoring both ends is what turns 'contains a valid code' into 'IS a valid code'." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regex-anatomy"
     },
     {
       "id": "d1-regex-0020",
@@ -344,7 +351,7 @@
       "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-regex-fuzzy",
       "type": "dropdown", "difficulty": "medium",
       "text": { "en": "Complete the near-duplicate detection query." },
-      "code": "SELECT a.Name, b.Name\nFROM dbo.Customers a\nJOIN dbo.Customers b ON a.Id < b.Id\nWHERE [BLANK1](a.Name, b.Name) <= 2\n   OR [BLANK2](a.Name, b.Name) >= 0.93;",
+      "code": "SELECT a.Name, b.Name\nFROM dbo.Customers a\nJOIN dbo.Customers b ON a.Id < b.Id\nWHERE [BLANK1](a.Name, b.Name) <= 2\n   OR [BLANK2](a.Name, b.Name) >= 93;",
       "blanks": [
         {
           "id": "b1", "label": { "en": "BLANK1" },
@@ -364,7 +371,7 @@
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "'≤ 2' is a raw edit count → EDIT_DISTANCE (SIMILARITY would need ≥ some percentage; DIFFERENCE caps at 4 with inverse meaning). '≥ 0.93' is a 0–1 higher-is-better score → JARO_WINKLER_SIMILARITY (DISTANCE would need ≤ 0.07; SOUNDEX returns a code, not a number)." },
+      "explanation": { "en": "'≤ 2' is a raw edit count → EDIT_DISTANCE (SIMILARITY would need ≥ some percentage; DIFFERENCE caps at 4 with inverse meaning). '≥ 93' is a 0–100 higher-is-better score → JARO_WINKLER_SIMILARITY (DISTANCE runs from 0 to 1 and would need ≤ 0.07; SOUNDEX returns a code, not a number)." },
       "example": { "en": "Reading the comparison operator and scale tells you which function the blank needs — a recurring dropdown pattern." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-similarity-transact-sql"]
     },
@@ -374,15 +381,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which requirement should NOT be solved with regular expressions?" },
       "options": [
-        { "id": "a", "text": { "en": "'Find documents about database security' — meaning-based search" } },
-        { "id": "b", "text": { "en": "Validate postal code structure" } },
-        { "id": "c", "text": { "en": "Extract order numbers from log lines" } },
-        { "id": "d", "text": { "en": "Split a multi-delimiter string into rows" } }
+        { "id": "a", "text": { "en": "Find documents about database security" } },
+        { "id": "b", "text": { "en": "Check the structure of a postal code" } },
+        { "id": "c", "text": { "en": "Extract the order number from a log line" } },
+        { "id": "d", "text": { "en": "Split a string at several delimiters" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Semantic/meaning search is vector (or full-text) territory — regex matches character patterns, not concepts. Validation ([[b]]), extraction ([[c]]) and splitting ([[d]]) are regex's exact strengths." },
+      "explanation": { "en": "Finding a topic is about meaning, so it's a job for vector or full-text search. Checking ([[b]]), extracting ([[c]]) and splitting ([[d]]) by a pattern are what regular expressions are made for." },
       "example": { "en": "Boundary mapping: structure → regex; words → full-text; meaning → vectors." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/string-tool"
     },
     {
       "id": "d1-regex-0023",
@@ -390,13 +398,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "REGEXP_COUNT(Description, '\\bAI\\b', 1, 'i') counts what?" },
       "options": [
-        { "id": "a", "text": { "en": "Occurrences of the standalone word 'AI' (any case) — \\b marks word boundaries" } },
-        { "id": "b", "text": { "en": "All strings containing the letters a and i anywhere" } },
-        { "id": "c", "text": { "en": "Words starting with AI" } },
-        { "id": "d", "text": { "en": "Rows containing AI" } }
+        { "id": "a", "text": { "en": "The word 'AI' as a whole word, in upper or lower case" } },
+        { "id": "b", "text": { "en": "The letters 'AI' anywhere, also inside other words" } },
+        { "id": "c", "text": { "en": "The words that start with 'AI', such as 'Airport'" } },
+        { "id": "d", "text": { "en": "The rows that contain the word 'AI' at least once" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "\\b…\\b bounds a whole word, so 'AI' matches but 'SAID' or 'AIR' don't; flag i folds case. It's per-string occurrences, not a row count ([[d]]) — wrap in SUM for totals." },
+      "explanation": { "en": "\\b marks a word boundary on both sides, and the flag i ignores case. Inside other words ([[b]]) there's no boundary, a word that only starts with AI ([[c]]) has no boundary after it, and the function counts matches in one string, not rows ([[d]])." },
       "example": { "en": "SELECT SUM(REGEXP_COUNT(Body, '\\bAI\\b', 1, 'i')) FROM Articles;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -407,12 +415,12 @@
       "text": { "en": "A migration must standardize phone values like '(042) 111-2233', '042.111.2233', '0421112233' into '042-111-2233'. Which single expression handles all three?" },
       "options": [
         { "id": "a", "text": { "en": "REGEXP_REPLACE(REGEXP_REPLACE(Phone, '[^0-9]', ''), '^(\\d{3})(\\d{3})(\\d{4})$', '\\1-\\2-\\3')" } },
-        { "id": "b", "text": { "en": "REPLACE(Phone, '.', '-')" } },
-        { "id": "c", "text": { "en": "FORMAT(Phone, '###-###-####')" } },
-        { "id": "d", "text": { "en": "LIKE with wildcards" } }
+        { "id": "b", "text": { "en": "REGEXP_REPLACE(REGEXP_REPLACE(Phone, '[0-9]', ''), '^(\\d{3})(\\d{3})(\\d{4})$', '\\1-\\2-\\3')" } },
+        { "id": "c", "text": { "en": "REPLACE(REPLACE(REPLACE(Phone, '.', '-'), '(', ''), ')', '-')" } },
+        { "id": "d", "text": { "en": "STUFF(STUFF(Phone, 4, 0, '-'), 8, 0, '-')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Strip non-digits first, then re-group with capture references (\\1-\\2-\\3) — the canonical normalize-then-format pipeline. Single REPLACE ([[b]]) handles one punctuation style. FORMAT ([[c]]) formats numbers/dates, not strings by mask. LIKE ([[d]]) matches, never transforms." },
+      "explanation": { "en": "First remove everything that isn't a digit, then put the three groups together again. Without the ^ in the class ([[b]]) the digits are removed, REPLACE ([[c]]) adds no hyphens to 0421112233, and STUFF ([[d]]) works only for values that contain digits alone." },
       "example": { "en": "Group references in the replacement string are what make REGEXP_REPLACE a reshaping tool, not just a deleter." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -422,13 +430,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DIFFERENCE('Smith', 'Smyth') returns 4. What does 4 signify?" },
       "options": [
-        { "id": "a", "text": { "en": "The SOUNDEX codes match completely — strongest phonetic similarity on the 0–4 scale" } },
-        { "id": "b", "text": { "en": "Four edits are needed" } },
-        { "id": "c", "text": { "en": "The strings differ in 4 characters" } },
-        { "id": "d", "text": { "en": "No similarity at all" } }
+        { "id": "a", "text": { "en": "The SOUNDEX codes of the two names are the same" } },
+        { "id": "b", "text": { "en": "The two names differ in four of their characters" } },
+        { "id": "c", "text": { "en": "The two names need four edits to become equal" } },
+        { "id": "d", "text": { "en": "The SOUNDEX codes of the two names have no match" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DIFFERENCE compares SOUNDEX codes and returns 0 (no match) to 4 (full match) — higher is MORE similar, opposite to edit distance's direction. It's phonetic, not edit- ([[b]]) or character-based ([[c]]), and 4 is maximum similarity, not none ([[d]])." },
+      "explanation": { "en": "DIFFERENCE returns 0 to 4, and 4 is the strongest phonetic match. It doesn't count characters ([[b]]) or edits ([[c]]), and no match ([[d]]) is 0." },
       "example": { "en": "Scale direction trap: DIFFERENCE 4 ≈ EDIT_DISTANCE 0 in 'very similar' terms." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/difference-transact-sql"]
     },
@@ -446,7 +454,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no", "s4": "no" },
       "explanation": { "en": "SPLIT_TO_TABLE and MATCHES return rowsets (FROM/CROSS APPLY); SUBSTR and the fuzzy functions are scalars (SELECT list/WHERE). Knowing which side of the line each sits on decides query structure." },
       "example": { "en": "CROSS APPLY REGEXP_SPLIT_TO_TABLE(t.Tags, ',') s — per-row splitting." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regexp-family"
     },
     {
       "id": "d1-regex-0027",
@@ -454,13 +463,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why prefer REGEXP_LIKE in a CHECK constraint over an INSERT trigger doing the same validation?" },
       "options": [
-        { "id": "a", "text": { "en": "Declarative constraints are enforced uniformly, are simpler, cheaper, and can't be bypassed by forgetting trigger logic paths" } },
-        { "id": "b", "text": { "en": "Triggers can't validate strings" } },
-        { "id": "c", "text": { "en": "CHECK constraints run asynchronously" } },
-        { "id": "d", "text": { "en": "Triggers only fire for single rows" } }
+        { "id": "a", "text": { "en": "A constraint is declarative, applies to each write and needs less code" } },
+        { "id": "b", "text": { "en": "A constraint runs after the commit, so it does not slow down the insert" } },
+        { "id": "c", "text": { "en": "A trigger cannot use REGEXP_LIKE, because it reads the inserted table" } },
+        { "id": "d", "text": { "en": "A trigger runs once per row, so it is slow when many rows are inserted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Constraint-vs-trigger is a recurring design question: declarative wins for pure value rules (optimizer awareness, less code, no ordering or recursion concerns). Triggers CAN validate ([[b]]) but shouldn't for this. Constraints are synchronous ([[c]]), and triggers fire per statement ([[d]] — the opposite myth)." },
+      "explanation": { "en": "For a rule about one value a constraint is simpler, and the optimizer can use it. It's checked during the statement, not after the commit ([[b]]), a trigger can use regex functions ([[c]]), and it runs once per statement ([[d]])." },
       "example": { "en": "Triggers remain for cross-row/cross-table logic constraints can't express." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -470,15 +479,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "REGEXP_INSTR returns 0. What does that mean?" },
       "options": [
-        { "id": "a", "text": { "en": "No match was found (positions are 1-based, so 0 is the no-match sentinel)" } },
-        { "id": "b", "text": { "en": "The match is at the start of the string" } },
-        { "id": "c", "text": { "en": "An error occurred" } },
-        { "id": "d", "text": { "en": "The pattern was empty" } }
+        { "id": "a", "text": { "en": "The pattern was not found in the string" } },
+        { "id": "b", "text": { "en": "The pattern was found at the first character" } },
+        { "id": "c", "text": { "en": "The pattern was found, but the group is empty" } },
+        { "id": "d", "text": { "en": "The pattern is not a valid expression" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "T-SQL string positions start at 1 (match at start → 1), so 0 signals absence — same convention as CHARINDEX/PATINDEX. Errors raise, not return 0 ([[c]]), and empty patterns are a different (error) case ([[d]])." },
+      "explanation": { "en": "Positions start at 1, so 0 means no match, as with CHARINDEX and PATINDEX. A match at the first character ([[b]]) returns 1, an empty group ([[c]]) belongs to a match with a position, and an invalid pattern ([[d]]) raises an error." },
       "example": { "en": "IF REGEXP_INSTR(Log, 'FATAL') > 0 ... -- presence check (REGEXP_LIKE is cleaner)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regexp-family"
     },
     {
       "id": "d1-regex-0029",
@@ -531,15 +541,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "'ERR-12345' is matched by REGEXP_LIKE(x, '^ERR-\\d{4}$')? " },
       "options": [
-        { "id": "a", "text": { "en": "No — \\d{4} requires exactly four digits before the end anchor; five digits fail the $ anchor" } },
-        { "id": "b", "text": { "en": "Yes — {4} means 'at least 4'" } },
-        { "id": "c", "text": { "en": "Yes — $ is optional" } },
-        { "id": "d", "text": { "en": "Error — invalid pattern" } }
+        { "id": "a", "text": { "en": "No, because {4} means exactly four digits before the end" } },
+        { "id": "b", "text": { "en": "No, because the hyphen has to be escaped in the pattern" } },
+        { "id": "c", "text": { "en": "Yes, because {4} means at least four digits in a row" } },
+        { "id": "d", "text": { "en": "Yes, because the first four digits match the pattern" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "{4} is exact; with ^...$ the entire string must fit, so a fifth digit breaks the match. 'At least 4' would be {4,} ([[b]]). Anchors are never optional once written ([[c]]). The pattern is valid ([[d]])." },
+      "explanation": { "en": "With ^ and $ the whole string has to fit, and there are five digits. A hyphen outside a character class needs no escape ([[b]]), at least four ([[c]]) is written {4,}, and a partial match ([[d]]) isn't enough because of $." },
       "example": { "en": "Exact {n} vs open {n,} vs bounded {n,m} — count carefully in exam patterns." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/regex-anatomy"
     },
     {
       "id": "d1-regex-0032",
@@ -547,13 +558,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "To index-accelerate frequent lookups by SOUNDEX of LastName, you should:" },
       "options": [
-        { "id": "a", "text": { "en": "Add a persisted computed column SOUNDEX(LastName) and index it" } },
-        { "id": "b", "text": { "en": "Index LastName directly — SOUNDEX uses it automatically" } },
-        { "id": "c", "text": { "en": "SOUNDEX results cannot be indexed" } },
-        { "id": "d", "text": { "en": "Use a full-text index" } }
+        { "id": "a", "text": { "en": "Add a computed column with SOUNDEX(LastName), and index it" } },
+        { "id": "b", "text": { "en": "Add an index on LastName, which SOUNDEX uses automatically" } },
+        { "id": "c", "text": { "en": "Add a full-text index on LastName, which stores the sounds" } },
+        { "id": "d", "text": { "en": "Add an index on LastName with SOUNDEX in the WHERE clause" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SOUNDEX is deterministic → computed column → B-tree index → seeks on phonetic code. A plain LastName index ([[b]]) can't seek a function result. ([[c]]) is false precisely because of determinism. Full-text ([[d]]) does linguistic word search, not phonetic codes." },
+      "explanation": { "en": "SOUNDEX is deterministic, so the computed column can be indexed and searched with a seek. An index on LastName ([[b]]) is sorted by name, not by code, full-text ([[c]]) stores words, and the filter of an index doesn't accept a function ([[d]])." },
       "example": { "en": "ADD LastNameSoundex AS SOUNDEX(LastName) PERSISTED; CREATE INDEX IX ON T(LastNameSoundex);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/indexes-on-computed-columns"]
     },
@@ -561,16 +572,16 @@
       "id": "d1-regex-0033",
       "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-regex-fuzzy",
       "type": "single", "difficulty": "hard",
-      "text": { "en": "Your fuzzy-search proc compares @input against 5M product names with JARO_WINKLER_SIMILARITY ≥ 0.9 and runs 30 s. Which layered design cuts latency the most while keeping quality?" },
+      "text": { "en": "Your fuzzy-search proc compares @input against 5M product names with JARO_WINKLER_SIMILARITY ≥ 90 and runs 30 s. Which layered design cuts latency the most while keeping quality?" },
       "options": [
-        { "id": "a", "text": { "en": "Narrow candidates first with cheap SARGable filters (prefix LIKE, length band, trigram/soundex block), then score only candidates with Jaro-Winkler" } },
-        { "id": "b", "text": { "en": "Raise the threshold to 0.95" } },
-        { "id": "c", "text": { "en": "Compute similarity in a scalar UDF" } },
-        { "id": "d", "text": { "en": "Use NVARCHAR(MAX) for names" } }
+        { "id": "a", "text": { "en": "Filter by the first letters and the length, then score the rest" } },
+        { "id": "b", "text": { "en": "Raise the minimum score from 90 to 95, then score all rows" } },
+        { "id": "c", "text": { "en": "Move the comparison to a scalar function, then score all rows" } },
+        { "id": "d", "text": { "en": "Change the column to nvarchar(max), then score all rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The expensive function must touch fewer rows — candidate generation via indexable predicates is the classic two-phase fuzzy search. Raising the threshold ([[b]]) changes results, not the scan. Wrapping in a UDF ([[c]]) adds overhead. Type width ([[d]]) is irrelevant/worse." },
-      "example": { "en": "WHERE LEFT(Name, 1) = LEFT(@input, 1) AND ABS(LEN(Name) - LEN(@input)) <= 3 AND JARO_WINKLER_SIMILARITY(Name, @input) >= 0.9" },
+      "explanation": { "en": "The expensive function should see few rows, and simple filters can use an index. A higher score ([[b]]) changes the results but not the work, a scalar function ([[c]]) adds overhead, and nvarchar(max) ([[d]]) isn't accepted by the fuzzy functions." },
+      "example": { "en": "WHERE LEFT(Name, 1) = LEFT(@input, 1) AND ABS(LEN(Name) - LEN(@input)) <= 3 AND JARO_WINKLER_SIMILARITY(Name, @input) >= 90" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-similarity-transact-sql"]
     },
     {
@@ -580,12 +591,12 @@
       "text": { "en": "Which character class matches any single digit in these regex functions?" },
       "options": [
         { "id": "a", "text": { "en": "\\d or [0-9]" } },
-        { "id": "b", "text": { "en": "\\n" } },
-        { "id": "c", "text": { "en": "%" } },
-        { "id": "d", "text": { "en": "_" } }
+        { "id": "b", "text": { "en": "\\w or [a-z]" } },
+        { "id": "c", "text": { "en": "\\s or [ ]" } },
+        { "id": "d", "text": { "en": "% or _" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "\\d and [0-9] are regex digit classes. \\n is a newline escape. % and _ are LIKE wildcards — meaningless (or literal) in regex, a cross-syntax confusion the exam likes." },
+      "explanation": { "en": "\\d is the short form for a digit. \\w ([[b]]) matches letters, digits and the underscore, \\s ([[c]]) matches whitespace, and % and _ ([[d]]) are wildcards of LIKE." },
       "example": { "en": "LIKE '___' ≈ regex '^.{3}$' — translating between the two syntaxes is a testable skill." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -602,7 +613,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "no" },
       "explanation": { "en": "Transposition/typo distances are tiny for misspellings — perfect fit. Nicknames share few characters ('Bob'/'Robert' distance 4 of 6) — needs alias dictionaries, not edit metrics. Document-scale comparison is computationally prohibitive and semantically wrong — use shingling/embeddings." },
       "example": { "en": "Fuzzy functions are short-string tools; know their boundaries." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"],
+      "diagram": "d1-regex-fuzzy/edit-distance"
     },
     {
       "id": "d1-regex-0036",
@@ -626,13 +638,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement finds rows where Email is syntactically valid BUT the domain is NOT in the allowed list, combining regex with relational logic?" },
       "options": [
-        { "id": "a", "text": { "en": "WHERE REGEXP_LIKE(Email, @emailPattern) AND REGEXP_SUBSTR(Email, '@(.+)$', 1, 1, 'c', 1) NOT IN (SELECT Domain FROM dbo.AllowedDomains)" } },
-        { "id": "b", "text": { "en": "WHERE Email NOT IN (SELECT Domain FROM AllowedDomains)" } },
-        { "id": "c", "text": { "en": "WHERE REGEXP_COUNT(Email, '@') = 1" } },
-        { "id": "d", "text": { "en": "WHERE EDIT_DISTANCE(Email, 'allowed') > 5" } }
+        { "id": "a", "text": { "en": "WHERE REGEXP_LIKE(Email, @p) AND REGEXP_SUBSTR(Email, '@(.+)$', 1, 1, 'c', 1) NOT IN (SELECT Domain …)" } },
+        { "id": "b", "text": { "en": "WHERE REGEXP_LIKE(Email, @p) AND Email NOT IN (SELECT Domain …)" } },
+        { "id": "c", "text": { "en": "WHERE REGEXP_LIKE(Email, @p) AND REGEXP_COUNT(Email, '@(.+)$') NOT IN (SELECT Domain …)" } },
+        { "id": "d", "text": { "en": "WHERE NOT REGEXP_LIKE(Email, @p) AND REGEXP_SUBSTR(Email, '@(.+)$', 1, 1, 'c', 1) IN (SELECT Domain …)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Validate shape with REGEXP_LIKE, extract the domain via SUBSTR's group argument, compare relationally. ([[b]]) compares whole emails to domains. ([[c]]) only counts @ signs. ([[d]]) abuses a similarity metric as policy." },
+      "explanation": { "en": "The first condition checks the format, and group 1 of the second pattern is the domain. A complete address ([[b]]) never equals a domain, REGEXP_COUNT ([[c]]) returns a number, and the last option ([[d]]) finds invalid addresses with an allowed domain." },
       "example": { "en": "Regex extracts; SQL decides — composing the two is the realistic skill." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
     },
@@ -665,7 +677,7 @@
       ],
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Resolve the trivial duplicates exactly, restrict the expensive comparisons to small candidate blocks, score fuzzily inside them, and route only the uncertain band to humans — each layer orders of magnitude costlier per pair than the previous." },
-      "example": { "en": "Score ≥ 0.95 auto-merge, 0.85–0.95 review, below keep separate — typical thresholds." },
+      "example": { "en": "Score ≥ 95 auto-merge, 85–94 review, below keep separate — typical thresholds." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
     {
@@ -674,13 +686,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's wrong with validating emails using LIKE '%@%.%'?" },
       "options": [
-        { "id": "a", "text": { "en": "It accepts garbage like '@@..@' and rejects nothing meaningful — wildcards can't express structure like character classes and repetition" } },
-        { "id": "b", "text": { "en": "LIKE cannot contain two wildcards" } },
-        { "id": "c", "text": { "en": "It is too strict" } },
-        { "id": "d", "text": { "en": "Nothing — it's equivalent to the regex approach" } }
+        { "id": "a", "text": { "en": "It accepts values such as '@@..@', because it checks no structure" } },
+        { "id": "b", "text": { "en": "It rejects addresses with two dots, because % matches one word" } },
+        { "id": "c", "text": { "en": "It rejects addresses with capitals, because LIKE is case-sensitive" } },
+        { "id": "d", "text": { "en": "It accepts one @ at most, so it is as strict as a simple regex" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LIKE only checks 'contains @ then a dot somewhere' — '.@.' passes. Real structural rules (allowed characters, TLD length) need regex. Multiple wildcards are fine in LIKE ([[b]]); the pattern is too LOOSE, not strict ([[c]]); equivalence ([[d]]) is exactly the misconception." },
+      "explanation": { "en": "LIKE only checks for an @ with a dot somewhere after it. % matches any text, including dots ([[b]]), case depends on the collation and doesn't matter for this pattern ([[c]]), and several @ signs are accepted ([[d]])." },
       "example": { "en": "REGEXP_LIKE(Email, '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$') is the documented upgrade." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -688,15 +700,15 @@
       "id": "d1-regex-0041",
       "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-regex-fuzzy",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "EDIT_DISTANCE comparisons on NVARCHAR columns with different cases ('SMITH' vs 'smith') return 5. Why, and what's the fix if case shouldn't matter?" },
+      "text": { "en": "EDIT_DISTANCE returns 5 for 'SMITH' and 'smith' in two columns with a case-sensitive collation. How can the comparison ignore case?" },
       "options": [
-        { "id": "a", "text": { "en": "The comparison is character-exact; normalize with LOWER()/UPPER() on both arguments first" } },
-        { "id": "b", "text": { "en": "A bug — distance should be 0" } },
-        { "id": "c", "text": { "en": "Add the 'i' flag" } },
-        { "id": "d", "text": { "en": "Change the database collation" } }
+        { "id": "a", "text": { "en": "Use LOWER() or a case-insensitive collation" } },
+        { "id": "b", "text": { "en": "Use the flag i as the third argument, as in REGEXP_LIKE" } },
+        { "id": "c", "text": { "en": "Use compatibility level 170, which ignores the case" } },
+        { "id": "d", "text": { "en": "Use EDIT_DISTANCE_SIMILARITY, which ignores the case" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Every differing character counts as an edit — case included; LOWER() both sides for case-insensitive similarity. It's by design, not a bug ([[b]]). Flags belong to REGEXP functions, not fuzzy ones ([[c]]). Collation doesn't alter these functions' character comparisons ([[d]])." },
+      "explanation": { "en": "The fuzzy functions follow the collation of their input, so with a case-sensitive collation each letter counts as an edit. The third argument is the maximum distance, not a flag ([[b]]), the compatibility level doesn't change case rules ([[c]]), and the similarity function follows the same collation ([[d]])." },
       "example": { "en": "EDIT_DISTANCE(LOWER(a.Name), LOWER(b.Name)) <= 2" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
     },
@@ -720,17 +732,18 @@
       "id": "d1-regex-0043",
       "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-regex-fuzzy",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "Which alternative should you consider before regex when the requirement is only 'rows where Code starts with ABC'?" },
+      "text": { "en": "A query needs the rows where Code starts with ABC, and it should seek on the index on Code. Which predicate should you use instead of a regex?" },
       "options": [
-        { "id": "a", "text": { "en": "Code LIKE 'ABC%' — simpler, SARGable, collation-aware" } },
-        { "id": "b", "text": { "en": "REGEXP_MATCHES" } },
-        { "id": "c", "text": { "en": "Full-text CONTAINS" } },
-        { "id": "d", "text": { "en": "JARO_WINKLER_SIMILARITY" } }
+        { "id": "a", "text": { "en": "Code LIKE 'ABC%'" } },
+        { "id": "b", "text": { "en": "CHARINDEX('ABC', Code) = 1" } },
+        { "id": "c", "text": { "en": "CONTAINS(Code, '\"ABC*\"')" } },
+        { "id": "d", "text": { "en": "LEFT(Code, 3) = 'ABC'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Don't over-tool: LIKE with a leading literal is index-friendly and honors collation. REGEXP_MATCHES ([[b]]) is a TVF for extraction. Full-text ([[c]]) is for word search in documents. Similarity scoring ([[d]]) answers 'how close', not 'starts with'." },
+      "explanation": { "en": "LIKE with a fixed start is simple and can use an index seek. CHARINDEX ([[b]]) and LEFT ([[d]]) give the right rows, but a function around the column prevents a seek. CONTAINS ([[c]]) needs a full-text index and searches words, also in the middle of the text." },
       "example": { "en": "Exam wisdom: the simplest sufficient tool is usually the right option." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-sarg"
     },
     {
       "id": "d1-regex-0044",
@@ -761,7 +774,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Anchored '^a' patterns are the SARGable class. But regex ignores collation — case folding under flag i is ordinal, so language-specific rules (Turkish I) differ from LIKE's collation-aware matching, meaning the 'equivalent' LIKE can return different rows. Subtle, documented, and exam-worthy." },
       "example": { "en": "On language-sensitive data, choose regex vs LIKE deliberately — they are not drop-in replacements." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"],
+      "diagram": "d1-regex-fuzzy/regex-sarg"
     },
     {
       "id": "d1-regex-0046",
@@ -769,15 +783,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which function would dedupe 'Micheal Jordan' against 'Michael Jordan' most directly?" },
       "options": [
-        { "id": "a", "text": { "en": "EDIT_DISTANCE — the transposition is 2 character edits" } },
+        { "id": "a", "text": { "en": "EDIT_DISTANCE" } },
         { "id": "b", "text": { "en": "REGEXP_COUNT" } },
-        { "id": "c", "text": { "en": "JSON_VALUE" } },
-        { "id": "d", "text": { "en": "DATEDIFF" } }
+        { "id": "c", "text": { "en": "CHARINDEX" } },
+        { "id": "d", "text": { "en": "CHECKSUM" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'Micheal'→'Michael' is a classic two-edit transposition — edit distance flags it immediately (Jaro-Winkler also works well). Counting pattern matches ([[b]]), JSON extraction ([[c]]) and date math ([[d]]) are category errors." },
+      "explanation": { "en": "The two spellings differ by one swap of neighboring letters, so the distance is very small. REGEXP_COUNT ([[b]]) counts matches of a pattern, CHARINDEX ([[c]]) finds exact text, and CHECKSUM ([[d]]) returns different numbers for different strings, however similar they are." },
       "example": { "en": "WHERE EDIT_DISTANCE(a.FullName, b.FullName) <= 2" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/edit-distance-transact-sql"],
+      "diagram": "d1-regex-fuzzy/edit-distance"
     },
     {
       "id": "d1-regex-0047",
@@ -817,13 +832,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Match product names against a user query tolerating typos AND prefix truncation ('galax' → 'Galaxy S24'). Which composite ranking makes sense?" },
       "options": [
-        { "id": "a", "text": { "en": "Combine a prefix/contains predicate for candidates with JARO_WINKLER_SIMILARITY ordering (it inherently rewards prefix agreement)" } },
-        { "id": "b", "text": { "en": "Pure EDIT_DISTANCE — 'galax' vs 'Galaxy S24' is a small distance" } },
-        { "id": "c", "text": { "en": "REGEXP_LIKE exact pattern" } },
-        { "id": "d", "text": { "en": "SOUNDEX equality" } }
+        { "id": "a", "text": { "en": "Filter with a prefix, then sort by JARO_WINKLER_SIMILARITY" } },
+        { "id": "b", "text": { "en": "Filter with nothing, then sort by EDIT_DISTANCE ascending" } },
+        { "id": "c", "text": { "en": "Filter with REGEXP_LIKE, then sort by the length of the name" } },
+        { "id": "d", "text": { "en": "Filter with SOUNDEX, then sort by the name of the product" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The truncated query differs from the full name by MANY edits ('galax' vs 'Galaxy S24' = 5+), so raw edit distance ([[b]]) scores it poorly — prefix-weighted Jaro-Winkler plus a LIKE 'galax%' candidate filter handles both tolerance types. Exact patterns ([[c]]) defeat typo tolerance; SOUNDEX ([[d]]) breaks on truncation." },
+      "explanation": { "en": "Jaro-Winkler rewards the same beginning, and a prefix filter keeps the set small. The edit distance ([[b]]) between 'galax' and 'Galaxy S24' is large, because the missing part counts too. An exact pattern ([[c]]) doesn't tolerate typos, and SOUNDEX ([[d]]) gives another code when a part of the name is missing." },
       "example": { "en": "Search-as-you-type = prefix candidates + JW ranking; a realistic design synthesis." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/jaro-winkler-similarity-transact-sql"]
     },
@@ -847,7 +862,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Structure → regex constraint; similarity → fuzzy functions; extraction-to-rows → regex TVF; linguistic retrieval → full-text. The four string-processing pillars of this exam, one scenario each." },
       "example": { "en": "Add vector search for MEANING and the string-tooling map is complete." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/regular-expressions/overview"],
+      "diagram": "d1-regex-fuzzy/string-tool"
     }
   ]
 }

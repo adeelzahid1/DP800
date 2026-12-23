@@ -1,0 +1,316 @@
+{
+  "subtopic": "d1-partitioning",
+  "diagrams": [
+    {
+      "id": "range-right",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "RANGE RIGHT: where does February 1 go?", "roman": "RANGE RIGHT: February 1 kahan jayega?" },
+      "summary": {
+        "en": "N boundaries make **N + 1** partitions. With RANGE RIGHT the boundary value starts the partition on its right.",
+        "roman": "N boundaries se **N + 1** partitions bante hain. RANGE RIGHT mein boundary value apne right wale partition ko shuru karti hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "VALUES ('2026-02-01', '2026-03-01')",
+          "columns": ["", "RANGE RIGHT", "RANGE LEFT"],
+          "rows": [["P1", "< Feb 1", "≤ Feb 1"], ["P2", "Feb 1 … < Mar 1", "> Feb 1 … ≤ Mar 1"], ["P3", "≥ Mar 1", "> Mar 1"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Two boundary values cut the line into three partitions.",
+            "roman": "Do boundary values line ko teen partitions mein baant deti hain."
+          },
+          "on": ["t.r1", "t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "RANGE RIGHT: February 1 belongs to P2, so the whole of February sits together.",
+            "roman": "RANGE RIGHT: February 1 P2 mein hai, is liye poora February ek jagah hai."
+          },
+          "on": ["t.r2.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "RANGE LEFT: February 1 falls into P1 and is separated from the rest of its month.",
+            "roman": "RANGE LEFT: February 1 P1 mein chala jata hai aur apne mahine se alag ho jata hai."
+          },
+          "on": ["t.r1.c3:err"]
+        },
+        {
+          "text": {
+            "en": "That is why monthly tables use RANGE RIGHT with first-of-month boundaries.",
+            "roman": "Isi liye monthly tables RANGE RIGHT aur mahine ki pehli tareekh use karti hain."
+          },
+          "on": ["t.c2:ok"]
+        }
+      ]
+    },
+    {
+      "id": "three-objects",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "Function, scheme, table", "roman": "Function, scheme, table" },
+      "summary": {
+        "en": "Create them **in this order**: each one names the one before.",
+        "roman": "Inhein **isi tarteeb** se banayein: har ek pichle ka naam leta hai."
+      },
+      "nodes": [
+        {
+          "id": "fn",
+          "label": { "en": "Partition function", "roman": "Partition function" },
+          "note": { "en": "the boundary values", "roman": "boundary values" },
+          "tone": "primary"
+        },
+        {
+          "id": "sc",
+          "label": { "en": "Partition scheme", "roman": "Partition scheme" },
+          "note": { "en": "partition → filegroup", "roman": "partition → filegroup" },
+          "tone": "accent"
+        },
+        { "id": "tb", "label": { "en": "Table and indexes", "roman": "Table aur indexes" }, "note": "ON ps_Month(EventDate)", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The function only knows values: where one partition ends and the next begins.",
+            "roman": "Function sirf values jaanta hai: ek partition kahan khatam aur doosra kahan shuru."
+          },
+          "on": ["fn"]
+        },
+        {
+          "text": {
+            "en": "The scheme places each partition on a filegroup. In Azure SQL that is simply `ALL TO ([PRIMARY])`.",
+            "roman": "Scheme har partition ko filegroup par rakhti hai. Azure SQL mein bas `ALL TO ([PRIMARY])`."
+          },
+          "on": ["sc"]
+        },
+        {
+          "text": {
+            "en": "The table is created on the scheme, not on a filegroup, and names its partition column.",
+            "roman": "Table filegroup par nahi, scheme par banti hai, aur apna partition column batati hai."
+          },
+          "on": ["tb"]
+        }
+      ]
+    },
+    {
+      "id": "partition-elimination",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Partition elimination", "roman": "Partition elimination" },
+      "summary": {
+        "en": "A plain range on the partition column touches **only matching partitions**.",
+        "roman": "Partition column par seedhi range **sirf milte partitions** ko chhooti hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "dbo.Events",
+          "columns": ["Partition", "EventDate >= '2026-02-01'\nAND < '2026-03-01'", "YEAR(EventDate) = 2026"],
+          "rows": [
+            ["Jan", { "en": "skipped", "roman": "skip" }, { "en": "read", "roman": "parha" }],
+            ["Feb", { "en": "read", "roman": "parha" }, { "en": "read", "roman": "parha" }],
+            ["Mar", { "en": "skipped", "roman": "skip" }, { "en": "read", "roman": "parha" }],
+            ["Apr", { "en": "skipped", "roman": "skip" }, { "en": "read", "roman": "parha" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The filter asks for February, so only that partition is opened.",
+            "roman": "Filter February maangta hai, is liye sirf wahi partition khulta hai."
+          },
+          "on": ["t.r2.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "The others are skipped. The plan shows Actual Partition Count = 1.",
+            "roman": "Baqi skip hote hain. Plan mein Actual Partition Count = 1 nazar aata hai."
+          },
+          "on": ["t.r1.c2", "t.r3.c2", "t.r4.c2"]
+        },
+        {
+          "text": {
+            "en": "A function around the column hides it from the optimizer: every partition is read.",
+            "roman": "Column par function lage to optimizer usay nahi dekh pata: har partition parha jata hai."
+          },
+          "on": ["t.c3:err"]
+        }
+      ]
+    },
+    {
+      "id": "sliding-window",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "The monthly sliding window", "roman": "Har mahine ka sliding window" },
+      "summary": {
+        "en": "Every step is a **metadata change**: no rows move, so it takes moments even on huge tables.",
+        "roman": "Har step **metadata ki tabdeeli** hai: rows nahi hilti, is liye bari tables par bhi foran hota hai."
+      },
+      "nodes": [
+        { "id": "sp", "label": "SPLIT", "note": { "en": "new empty month at the front", "roman": "aage naya khaali mahina" }, "tone": "primary" },
+        { "id": "in", "label": "SWITCH IN", "note": { "en": "staging → new partition", "roman": "staging → naya partition" }, "tone": "ok" },
+        { "id": "out", "label": "SWITCH OUT", "note": { "en": "oldest partition → archive", "roman": "sab se purana → archive" }, "tone": "accent" },
+        { "id": "mg", "label": "MERGE", "note": { "en": "remove the old boundary", "roman": "purani boundary hatayein" }, "tone": "warn" }
+      ],
+      "loop": { "en": "repeat every month", "roman": "har mahine dohrayein" },
+      "steps": [
+        {
+          "text": {
+            "en": "Split while the range is still empty. Splitting a filled partition moves rows and logs heavily.",
+            "roman": "Split tab karein jab range khaali ho. Bhare partition ko split karne se rows hilti hain aur log bharta hai."
+          },
+          "on": ["sp"]
+        },
+        {
+          "text": {
+            "en": "The staging table must match: same columns and indexes, same filegroup, a trusted CHECK on the range.",
+            "roman": "Staging table milni chahiye: wahi columns aur indexes, wahi filegroup, range par trusted CHECK."
+          },
+          "on": ["in"]
+        },
+        {
+          "text": {
+            "en": "The oldest month leaves the table at once. The archive target must be empty.",
+            "roman": "Sab se purana mahina foran table se nikal jata hai. Archive target khaali hona chahiye."
+          },
+          "on": ["out"]
+        },
+        {
+          "text": {
+            "en": "Remove the empty boundary at the back. Next month the cycle starts again.",
+            "roman": "Peeche ki khaali boundary hata dein. Agle mahine cycle phir shuru."
+          },
+          "on": ["mg"]
+        },
+        {
+          "text": { "en": "The number of partitions stays the same: one in, one out.", "roman": "Partitions ki tadaad wahi rehti hai: ek andar, ek bahar." },
+          "on": ["loop"]
+        }
+      ]
+    },
+    {
+      "id": "switch-partition",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "SWITCH moves a label, not the rows", "roman": "SWITCH label badalta hai, rows nahi" },
+      "summary": {
+        "en": "Both tables point to the same pages before and after. Only the **owner in the metadata** changes.",
+        "roman": "Pages pehle aur baad mein wahi hain. Sirf metadata mein **maalik** badalta hai."
+      },
+      "height": 175,
+      "nodes": [
+        { "id": "st", "x": 75, "y": 28, "label": "Staging", "w": 100, "h": 32 },
+        { "id": "ft", "x": 245, "y": 28, "label": "Fact table", "w": 100, "h": 32, "tone": "primary" },
+        { "id": "p1", "x": 245, "y": 82, "label": "P1 Jan", "w": 76, "h": 26, "tone": "primary" },
+        { "id": "p2", "x": 245, "y": 116, "label": "P2 Feb", "w": 76, "h": 26, "tone": "primary" },
+        { "id": "p3", "x": 245, "y": 150, "label": { "en": "P3 Mar (empty)", "roman": "P3 Mar (khaali)" }, "w": 104, "h": 26, "tone": "primary" },
+        {
+          "id": "d",
+          "x": 75,
+          "y": 150,
+          "label": { "en": "200M rows on disk", "roman": "Disk par 200M rows" },
+          "shape": "db",
+          "w": 112,
+          "h": 40,
+          "tone": "ok"
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "st", "to": "d", "label": { "en": "owns", "roman": "maalik" } },
+        { "id": "e2", "from": "p3", "to": "d", "label": { "en": "owns", "roman": "maalik" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The new month is loaded into a staging table. Readers of the fact table notice nothing.",
+            "roman": "Naya mahina staging table mein load hota hai. Fact table parhne walon ko pata bhi nahi chalta."
+          },
+          "on": ["st", "e1", "d"]
+        },
+        {
+          "text": {
+            "en": "In the fact table the March partition exists but is empty, as SWITCH requires.",
+            "roman": "Fact table mein March ka partition hai lekin khaali, jaisa SWITCH ko chahiye."
+          },
+          "on": ["p3"]
+        },
+        {
+          "text": {
+            "en": "`ALTER TABLE … SWITCH` hands the pages over. It finishes in moments, whatever the size.",
+            "roman": "`ALTER TABLE … SWITCH` pages sonp deta hai. Size jo bhi ho, foran mukammal."
+          },
+          "on": ["e2", "d", "p3"],
+          "show": ["e2"]
+        },
+        {
+          "text": {
+            "en": "Afterwards the staging table is empty and ready for the next load.",
+            "roman": "Baad mein staging table khaali aur agle load ke liye tayyar hai."
+          },
+          "on": ["st:warn"]
+        }
+      ]
+    },
+    {
+      "id": "should-i-partition",
+      "section": 5,
+      "kind": "decide",
+      "title": { "en": "Should this table be partitioned?", "roman": "Kya is table ko partition karna chahiye?" },
+      "summary": {
+        "en": "Partition for **management**: fast loads, purges and maintenance. For faster seeks, add an index.",
+        "roman": "Partition **management** ke liye karein: tez load, purge aur maintenance. Tez seek ke liye index lagayein."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Goal is only a faster lookup?", "roman": "Maqsad sirf tez lookup?" },
+          "yes": { "en": "No: add an index", "roman": "Nahi: index lagayein" },
+          "tone": "err"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "A small table?", "roman": "Chhoti table?" },
+          "yes": { "en": "No: only extra complexity", "roman": "Nahi: sirf uljhan" },
+          "tone": "err"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "No natural range key such as a date?", "roman": "Date jaisi range key nahi?" },
+          "yes": { "en": "No: nothing to slide", "roman": "Nahi: slide karne ko kuch nahi" },
+          "tone": "err"
+        }
+      ],
+      "otherwise": { "en": "Yes: partition by date", "roman": "Haan: date par partition karein" },
+      "steps": [
+        {
+          "text": {
+            "en": "The favourite wrong answer in the exam: partitioning as a general speed boost.",
+            "roman": "Exam ka pasandida ghalat jawab: partitioning se har cheez tez."
+          },
+          "on": ["r1"]
+        },
+        { "text": { "en": "Rough bar: 50 GB or hundreds of millions of rows.", "roman": "Andaza: 50 GB ya crores rows." }, "on": ["r2"] },
+        {
+          "text": {
+            "en": "Loads, archiving and purging follow a range, almost always time.",
+            "roman": "Load, archive aur purge ek range par chalte hain, zyada tar waqt."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Large, date-based, purged or loaded by period: partitioning pays off.",
+            "roman": "Bari, date wali, period ke hisaab se load ya purge: partitioning faida deti hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

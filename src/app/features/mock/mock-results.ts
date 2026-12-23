@@ -17,6 +17,7 @@ import { Response, hasResponse } from '../../core/utils/grade';
 import { explanationOf, presentQuestion } from '../../core/utils/present';
 import { BarChart, BarDatum } from '../../shared/bar-chart';
 import { CodeBlock } from '../../shared/code-block';
+import { QuestionDiagram } from '../../shared/diagram/question-diagram';
 import { RichText } from '../../shared/rich-text';
 import { QuestionInput } from '../study/questions/question-input';
 import { Loader } from '../../shared/loader';
@@ -26,7 +27,7 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
 @Component({
   selector: 'app-mock-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BarChart, CodeBlock, RichText, QuestionInput, Loader],
+  imports: [RouterLink, BarChart, CodeBlock, RichText, QuestionDiagram, QuestionInput, Loader],
   template: `
     @if (attempt(); as a) {
       <header class="result-head card" [class.passed]="a.passed" [class.failed]="!a.passed">
@@ -144,6 +145,9 @@ type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'unanswered';
               <div class="rq-explain">
                 <h4>{{ locale.t('q.explanation') }}</h4>
                 <app-rich-text [text]="explanation(q)" />
+                @if (q.diagram) {
+                  <app-question-diagram [ref]="q.diagram" />
+                }
                 @if (q.example) {
                   <h4>{{ locale.t('q.example') }}</h4>
                   <app-rich-text [text]="q.example" />

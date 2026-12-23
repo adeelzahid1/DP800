@@ -1,0 +1,252 @@
+{
+  "subtopic": "d1-copilot",
+  "diagrams": [
+    {
+      "id": "fabric-copilot-checklist",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Copilot is missing in Fabric: what to check", "roman": "Fabric mein Copilot nahi: kya check karein" },
+      "summary": {
+        "en": "Three switches must all be right: **tenant setting, capacity and group**.",
+        "roman": "Teen switches sahi hone chahiye: **tenant setting, capacity aur group**."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Tenant setting off?", "roman": "Tenant setting off?" },
+          "yes": { "en": "Tenant admin turns it on", "roman": "Tenant admin on kare" },
+          "tone": "warn"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Trial capacity, or none?", "roman": "Trial capacity, ya koi nahi?" },
+          "yes": { "en": "Use a paid F or P capacity", "roman": "Paid F ya P capacity lein" },
+          "tone": "warn"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "User not in the allowed group?", "roman": "User allowed group mein nahi?" },
+          "yes": { "en": "Add to the security group", "roman": "Security group mein add karein" },
+          "tone": "warn"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Data may not leave the region?", "roman": "Data region se bahar nahi ja sakta?" },
+          "yes": { "en": "Check the cross-geo setting", "roman": "Cross-geo setting dekhein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Copilot works", "roman": "Copilot chalta hai" },
+      "steps": [
+        {
+          "text": {
+            "en": "Only a Fabric tenant admin can enable it, in the admin portal.",
+            "roman": "Isay sirf Fabric tenant admin, admin portal mein enable kar sakta hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "Copilot is billed against a paid capacity. A trial does not count.",
+            "roman": "Copilot ka kharcha paid capacity par jata hai. Trial shumar nahi."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "Admins can limit it to certain security groups.", "roman": "Admins isay chand security groups tak rakh sakte hain." },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "A separate setting allows processing outside your geography.",
+            "roman": "Ek alag setting aap ki geography se bahar processing ki ijazat deti hai."
+          },
+          "on": ["r4"]
+        }
+      ]
+    },
+    {
+      "id": "what-leaves",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "What does Copilot get to see?", "roman": "Copilot ko kya nazar aata hai?" },
+      "summary": {
+        "en": "Prompt, open files and schema go to the cloud model. **Keep secrets and customer data out of them.**",
+        "roman": "Prompt, khuli files aur schema cloud model ko jate hain. **Secrets aur customer data in mein na rakhein.**"
+      },
+      "height": 215,
+      "nodes": [
+        { "id": "pc", "x": 92, "y": 105, "label": { "en": "Your machine", "roman": "Aap ki machine" }, "shape": "zone", "w": 168, "h": 195 },
+        { "id": "p", "x": 92, "y": 50, "label": { "en": "Your prompt", "roman": "Aap ka prompt" }, "w": 130, "h": 26 },
+        { "id": "f", "x": 92, "y": 86, "label": { "en": "Open files", "roman": "Khuli files" }, "w": 130, "h": 26 },
+        { "id": "s", "x": 92, "y": 122, "label": { "en": "Schema", "roman": "Schema" }, "w": 130, "h": 26 },
+        {
+          "id": "x",
+          "x": 92,
+          "y": 172,
+          "label": { "en": "Secrets, customer rows", "roman": "Secrets, customer rows" },
+          "w": 146,
+          "h": 30,
+          "tone": "err"
+        },
+        { "id": "m", "x": 265, "y": 86, "label": { "en": "Cloud model", "roman": "Cloud model" }, "w": 96, "h": 44, "tone": "accent" },
+        { "id": "r", "x": 265, "y": 172, "label": { "en": "Suggestion", "roman": "Suggestion" }, "w": 96, "h": 30, "tone": "ok" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "p", "to": "m" },
+        { "id": "e2", "from": "f", "to": "m" },
+        { "id": "e3", "from": "s", "to": "m" },
+        { "id": "e4", "from": "m", "to": "r" },
+        { "id": "e5", "from": "x", "to": "m", "label": { "en": "exclude!", "roman": "rokein!" }, "tone": "err", "dashed": true, "dx": 14, "dy": 8 }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "With every question the tool sends context: your text, open files and table definitions.",
+            "roman": "Har sawal ke saath tool context bhejta hai: aap ka text, khuli files aur table definitions."
+          },
+          "on": ["p", "f", "s", "e1", "e2", "e3"]
+        },
+        {
+          "text": {
+            "en": "The model answers from that context. Business plans do not train models on your code.",
+            "roman": "Model usi context se jawab deta hai. Business plans aap ke code par training nahi karte."
+          },
+          "on": ["m", "e4", "r"]
+        },
+        {
+          "text": {
+            "en": "An open file with a connection string would travel along. Use content exclusions and keep secrets out of files.",
+            "roman": "Connection string wali khuli file bhi saath jayegi. Content exclusions use karein aur secrets files se bahar rakhein."
+          },
+          "on": ["x", "e5"]
+        }
+      ]
+    },
+    {
+      "id": "instruction-scope",
+      "section": 3,
+      "kind": "nest",
+      "title": { "en": "Which instruction file applies?", "roman": "Kaun si instruction file lagti hai?" },
+      "summary": {
+        "en": "One file for the whole repository, and **scoped files** for certain paths.",
+        "roman": "Poore repository ke liye ek file, aur khaas paths ke liye **scoped files**."
+      },
+      "boxes": [
+        {
+          "id": "repo",
+          "label": ".github/copilot-instructions.md",
+          "note": { "en": "every chat in this repository", "roman": "is repository ki har chat" },
+          "tone": "primary",
+          "dir": "row",
+          "children": [
+            {
+              "id": "sql",
+              "label": "sql.instructions.md",
+              "note": "applyTo: \"**/*.sql\"",
+              "tone": "accent",
+              "children": [{ "id": "q1", "label": "Orders.sql" }, { "id": "q2", "label": "GetReport.sql" }]
+            },
+            {
+              "id": "ts",
+              "label": { "en": "Other files", "roman": "Baqi files" },
+              "note": { "en": "only the repository rules", "roman": "sirf repository ke rules" },
+              "children": [{ "id": "q3", "label": "app.ts" }]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "General rules live here, for example naming and \"always use schema-qualified names\".",
+            "roman": "General rules yahan hain, jaise naming aur \"hamesha schema-qualified names\"."
+          },
+          "on": ["repo"]
+        },
+        {
+          "text": {
+            "en": "A `.instructions.md` file with `applyTo` adds rules only when SQL files are involved.",
+            "roman": "`applyTo` wali `.instructions.md` file sirf SQL files par rules add karti hai."
+          },
+          "on": ["sql", "q1", "q2"]
+        },
+        {
+          "text": { "en": "For other files the SQL rules stay out of the way.", "roman": "Baqi files par SQL rules nahi lagte." },
+          "on": ["ts", "q3"]
+        },
+        {
+          "text": {
+            "en": "Both are normal files in Git: reviewed in pull requests and shared by the team.",
+            "roman": "Dono Git ki aam files hain: pull requests mein review hoti hain aur team mein share."
+          },
+          "on": ["repo", "sql"]
+        }
+      ]
+    },
+    {
+      "id": "draft-and-review",
+      "section": 4,
+      "kind": "flow",
+      "title": { "en": "The only accepted workflow", "roman": "Wahid qabil-e-qabool workflow" },
+      "summary": {
+        "en": "The assistant drafts, **a person decides**. Generated SQL gets no shortcut to production.",
+        "roman": "Assistant draft banata hai, **insaan faisla** karta hai. Generated SQL ka production tak koi shortcut nahi."
+      },
+      "nodes": [
+        { "id": "p", "label": { "en": "Prompt", "roman": "Prompt" }, "note": { "en": "requirement + context", "roman": "requirement + context" } },
+        { "id": "d", "label": { "en": "Draft", "roman": "Draft" }, "note": "Copilot", "tone": "accent" },
+        {
+          "id": "r",
+          "label": { "en": "Human review", "roman": "Human review" },
+          "note": { "en": "columns, logic, security", "roman": "columns, logic, security" },
+          "tone": "warn"
+        },
+        {
+          "id": "t",
+          "label": { "en": "Tests and plan", "roman": "Tests aur plan" },
+          "note": { "en": "dev database", "roman": "dev database" },
+          "tone": "primary"
+        },
+        {
+          "id": "g",
+          "label": { "en": "PR and pipeline", "roman": "PR aur pipeline" },
+          "note": { "en": "like any code", "roman": "aam code ki tarah" },
+          "tone": "ok"
+        }
+      ],
+      "loop": { "en": "improve the prompt", "roman": "prompt behtar karein" },
+      "steps": [
+        {
+          "text": {
+            "en": "Good at boilerplate, first drafts, explanations and tests.",
+            "roman": "Boilerplate, pehle drafts, explanations aur tests mein acha."
+          },
+          "on": ["p", "d"]
+        },
+        {
+          "text": {
+            "en": "Weak at what it cannot see: invented columns, missing indexes, SQL injection, business rules.",
+            "roman": "Jo nazar na aaye us mein kamzor: farzi columns, missing indexes, SQL injection, business rules."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": { "en": "Run it on a development database and read the plan.", "roman": "Development database par chalayein aur plan dekhein." },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "Then the normal route: pull request, build, staged deployment.",
+            "roman": "Phir aam raasta: pull request, build, staged deployment."
+          },
+          "on": ["g"]
+        },
+        {
+          "text": { "en": "Not right yet? Refine the prompt and go around again.", "roman": "Abhi theek nahi? Prompt behtar karein aur dobara chalein." },
+          "on": ["loop"]
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,8 @@
       "answer": ["a"],
       "explanation": { "en": "With 'Managed Identity', the server's managed identity obtains an Entra token; the SECRET contains only the resource id. The header and query-string options carry keys in the secret, and SAS is for storage-style signed URLs." },
       "example": { "en": "SECRET = '{\"resourceid\":\"https://cognitiveservices.azure.com\"}'" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/outbound-managed-identity"
     },
     {
       "id": "d2-endp-0003",
@@ -39,15 +40,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "After creating a managed-identity credential, calls to Azure OpenAI return 401/403. The logical server's identity is enabled. What is most likely missing?" },
       "options": [
-        { "id": "a", "text": { "en": "An RBAC role assignment (e.g. Cognitive Services OpenAI User) for the server's identity on the Azure OpenAI resource" } },
-        { "id": "b", "text": { "en": "A SQL login for Azure OpenAI" } },
-        { "id": "c", "text": { "en": "TDE on the database" } },
-        { "id": "d", "text": { "en": "A larger service tier" } }
+        { "id": "a", "text": { "en": "A role for this identity on the Azure OpenAI resource" } },
+        { "id": "b", "text": { "en": "A SQL login for Azure OpenAI on the logical server" } },
+        { "id": "c", "text": { "en": "A private endpoint for the Azure SQL database" } },
+        { "id": "d", "text": { "en": "A higher service tier for the Azure SQL database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The token proves identity, but the target resource must authorize it through RBAC. Azure OpenAI doesn't use SQL logins ([[b]]); TDE ([[c]]) and service tier ([[d]]) don't affect outbound authorization." },
+      "explanation": { "en": "The token says who is calling, and a role such as Cognitive Services OpenAI User allows the call. Azure OpenAI doesn't sign in to the database ([[b]]), a private endpoint for the database ([[c]]) is for connections to it, and the tier ([[d]]) has no effect on permissions." },
       "example": { "en": "az role assignment create --assignee <server-principal-id> --role \"Cognitive Services OpenAI User\" --scope <aoai-resource-id>" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/outbound-managed-identity"
     },
     {
       "id": "d2-endp-0004",
@@ -63,7 +65,8 @@
       "answer": ["a"],
       "explanation": { "en": "EXECUTE ANY EXTERNAL ENDPOINT is the documented database permission. External data sources relate to data virtualization; CONTROL SERVER is excessive; VIEW DATABASE STATE is for DMVs." },
       "example": { "en": "GRANT EXECUTE ANY EXTERNAL ENDPOINT TO [rag-worker];" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-url-match"
     },
     {
       "id": "d2-endp-0005",
@@ -71,15 +74,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Besides EXECUTE ANY EXTERNAL ENDPOINT, what does a user need to call an endpoint using a specific database scoped credential?" },
       "options": [
-        { "id": "a", "text": { "en": "REFERENCES permission on that credential" } },
+        { "id": "a", "text": { "en": "REFERENCES on the credential" } },
         { "id": "b", "text": { "en": "ALTER on the credential" } },
-        { "id": "c", "text": { "en": "db_owner membership" } },
-        { "id": "d", "text": { "en": "Nothing else" } }
+        { "id": "c", "text": { "en": "CONTROL on the database" } },
+        { "id": "d", "text": { "en": "VIEW DEFINITION on the credential" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Using a credential requires REFERENCES on it. ALTER would let the user change the secret — more than needed — and db_owner is excessive." },
+      "explanation": { "en": "REFERENCES allows the use of the credential. ALTER ([[b]]) would let the user change the secret, CONTROL ([[c]]) is far too much, and VIEW DEFINITION ([[d]]) only shows that it exists." },
       "example": { "en": "GRANT REFERENCES ON DATABASE SCOPED CREDENTIAL::[https://contoso.openai.azure.com/] TO [rag-worker];" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-url-match"
     },
     {
       "id": "d2-endp-0006",
@@ -94,7 +98,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "The credential name must be a URL (no query string) whose protocol and host match the call and whose path is more generic than (a prefix of) the called path. A credential for /customers can't be used for the root, which is broader." },
       "example": { "en": "Credential [https://api.contoso.com/] can serve calls to /customers and /orders." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-url-match"
     },
     {
       "id": "d2-endp-0007",
@@ -103,12 +108,12 @@
       "text": { "en": "On SQL Server 2025, sp_invoke_external_rest_endpoint fails because it's disabled. Which command enables it?" },
       "options": [
         { "id": "a", "text": { "en": "EXEC sp_configure 'external rest endpoint enabled', 1; RECONFIGURE;" } },
-        { "id": "b", "text": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET REST = ON;" } },
-        { "id": "c", "text": { "en": "EXEC sp_configure 'clr enabled', 1;" } },
-        { "id": "d", "text": { "en": "It can't be used on SQL Server" } }
+        { "id": "b", "text": { "en": "EXEC sp_configure 'allow server scoped db credentials', 1; RECONFIGURE;" } },
+        { "id": "c", "text": { "en": "EXEC sp_configure 'external scripts enabled', 1; RECONFIGURE;" } },
+        { "id": "d", "text": { "en": "EXEC sp_configure 'clr enabled', 1; RECONFIGURE;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The procedure is disabled by default on SQL Server 2025 (and Managed Instance) and enabled with the 'external rest endpoint enabled' server option. It's enabled by default in Azure SQL Database and SQL database in Fabric. CLR is unrelated." },
+      "explanation": { "en": "The option is off by default in SQL Server 2025 and Azure SQL Managed Instance, and on in Azure SQL Database. The second option ([[b]]) is for managed identities in credentials, external scripts ([[c]]) are for R and Python, and CLR ([[d]]) is for .NET code." },
       "example": { "en": "Changing the option requires ALTER SETTINGS (sysadmin/serveradmin)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -118,13 +123,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "SQL Server 2025 on-premises must call Azure OpenAI using a managed identity. Which prerequisites apply?" },
       "options": [
-        { "id": "a", "text": { "en": "Connect the instance to Azure Arc, enable its primary managed identity, and enable 'allow server scoped db credentials'" } },
-        { "id": "b", "text": { "en": "Install the Azure CLI on every client" } },
-        { "id": "c", "text": { "en": "Managed identity is impossible on SQL Server" } },
-        { "id": "d", "text": { "en": "Create a Windows local administrator for Azure" } }
+        { "id": "a", "text": { "en": "Azure Arc, and a server option for scoped credentials" } },
+        { "id": "b", "text": { "en": "Azure Key Vault, and an API key for each database" } },
+        { "id": "c", "text": { "en": "Azure CLI on the server, and a login for each client" } },
+        { "id": "d", "text": { "en": "Azure VPN, and a Windows account with the same name" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server gets a managed identity through Azure Arc; the server option lets database credentials use it. The identity also needs an RBAC role on the Azure OpenAI resource. Client tooling ([[b]]) and Windows accounts ([[d]]) aren't involved." },
+      "explanation": { "en": "Arc gives the instance an identity, and 'allow server scoped db credentials' lets a credential use it. The identity also needs a role on the Azure OpenAI resource. An API key ([[b]]) isn't a managed identity, and neither the CLI ([[c]]) nor a VPN ([[d]]) gives the instance one." },
       "example": { "en": "EXEC sp_configure 'allow server scoped db credentials', 1; RECONFIGURE WITH OVERRIDE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -134,15 +139,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In Azure SQL Database, a call to https://api.thirdparty.io fails although the credential is correct. Why, and what's the supported workaround?" },
       "options": [
-        { "id": "a", "text": { "en": "Only allow-listed Azure service domains can be called; expose the third-party API through Azure API Management (*.azure-api.net)" } },
-        { "id": "b", "text": { "en": "Third-party APIs need TLS 1.0" } },
-        { "id": "c", "text": { "en": "Increase @timeout to 230" } },
-        { "id": "d", "text": { "en": "Use HTTP instead of HTTPS" } }
+        { "id": "a", "text": { "en": "Call it through Azure API Management, which is allowed" } },
+        { "id": "b", "text": { "en": "Call it with HTTP instead of HTTPS, which is allowed" } },
+        { "id": "c", "text": { "en": "Call it after adding an inbound firewall rule for it" } },
+        { "id": "d", "text": { "en": "Call it with the longest timeout of 230 seconds" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL Database and Managed Instance only allow calls to listed domains (Azure Functions, Azure OpenAI, API Management, Storage…). API Management can securely front other services. Older TLS ([[b]]), longer timeouts ([[c]]) or plain HTTP ([[d]] — not supported at all) don't help." },
+      "explanation": { "en": "Azure SQL calls only domains on its list, and *.azure-api.net is one of them. HTTP isn't supported ([[b]]), an inbound rule ([[c]]) is for connections to the database, and the call is refused at once, so waiting ([[d]]) doesn't help." },
       "example": { "en": "Outbound firewall rules can further restrict which allowed domains are reachable." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/credential-url-match"
     },
     {
       "id": "d2-endp-0010",
@@ -171,7 +177,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "'Managed Identity' with a resourceid secret is keyless; HTTPEndpointHeaders would contain an API key. Callers need only EXECUTE on the model; ALTER/CONTROL would let them change it." },
       "example": { "en": "Creators need CREATE EXTERNAL MODEL or ALTER ANY EXTERNAL MODEL." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"],
+      "diagram": "d2-endpoint-security/outbound-managed-identity"
     },
     {
       "id": "d2-endp-0011",
@@ -187,7 +194,8 @@
       "answer": ["a"],
       "explanation": { "en": "Requests without a token get the anonymous system role. Whether they succeed depends on whether the entity grants actions to anonymous. 'Administrator' isn't a system role." },
       "example": { "en": "\"permissions\": [ { \"role\": \"anonymous\", \"actions\": [\"read\"] } ]" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-role"
     },
     {
       "id": "d2-endp-0012",
@@ -203,7 +211,8 @@
       "answer": ["a"],
       "explanation": { "en": "DAB rejects role headers the token doesn't support with 403. An invalid token would produce 401. DAB doesn't silently fall back to another role." },
       "example": { "en": "Role header must match a value in the token's 'roles' claim." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-role"
     },
     {
       "id": "d2-endp-0013",
@@ -227,15 +236,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Users of the 'free' role must never read the Salary column through REST or GraphQL. How do you configure DAB?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a read action with fields.exclude: [\"Salary\"] for that role" } },
-        { "id": "b", "text": { "en": "Rename the column" } },
-        { "id": "c", "text": { "en": "Use a database policy on create" } },
-        { "id": "d", "text": { "en": "Set the role to anonymous" } }
+        { "id": "a", "text": { "en": "Exclude the field Salary in the read action of the role" } },
+        { "id": "b", "text": { "en": "Rename the field Salary in the mappings of the entity" } },
+        { "id": "c", "text": { "en": "Add a database policy on Salary to the create action" } },
+        { "id": "d", "text": { "en": "Change the role from free to anonymous in the entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Field-level include/exclude restricts columns per role and action; requests referencing excluded fields are rejected. Renaming ([[b]]) is not security, database policies filter rows (and don't support create), and anonymous ([[d]]) is unrelated." },
+      "explanation": { "en": "fields.exclude works per role and action, for REST and GraphQL. A new name ([[b]]) still shows the values, a policy ([[c]]) filters rows and isn't available for create, and another role ([[d]]) doesn't hide a field." },
       "example": { "en": "{ \"action\": \"read\", \"fields\": { \"include\": [\"*\"], \"exclude\": [\"Salary\"] } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-request-gates"
     },
     {
       "id": "d2-endp-0015",
@@ -280,7 +290,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "Signed-in users get the authenticated role; anonymous users have no claims to compare. Policies reference token claims with @claims.<name> and row fields with @item.<field>. 'everyone', @user and @session aren't DAB tokens." },
       "example": { "en": "The predicate becomes a WHERE condition in the SQL DAB generates." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-request-gates"
     },
     {
       "id": "d2-endp-0017",
@@ -319,13 +330,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "In DAB 2.0, an entity grants read to anonymous only. A request arrives with X-MS-API-ROLE: editor (valid in the token). The entity has no 'editor' or 'authenticated' entries. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The editor role inherits from authenticated, which inherits from anonymous, so read is allowed" } },
-        { "id": "b", "text": { "en": "403 because editor isn't configured" } },
-        { "id": "c", "text": { "en": "Full CRUD is allowed" } },
-        { "id": "d", "text": { "en": "500 error" } }
+        { "id": "a", "text": { "en": "It is allowed, because editor inherits from anonymous" } },
+        { "id": "b", "text": { "en": "It is allowed, and editor can create and delete too" } },
+        { "id": "c", "text": { "en": "It is denied, because the entity has no role editor" } },
+        { "id": "d", "text": { "en": "It is denied, because the token has a different role" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB 2.0 role inheritance resolves unconfigured roles along named role → authenticated → anonymous. Inheritance grants only what anonymous has (read), not CRUD. Older versions without inheritance would deny." },
+      "explanation": { "en": "In DAB 2.0 a role without an entry takes the rights of authenticated, and that one takes those of anonymous. It gets only what anonymous has, so no writing ([[b]]). A missing entry isn't an error ([[c]]), and the role is in the token ([[d]])." },
       "example": { "en": "Check results with dab configure --show-effective-permissions." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -335,13 +346,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DAB runs in Azure Container Apps and connects to Azure SQL. How should its database connection be secured?" },
       "options": [
-        { "id": "a", "text": { "en": "Use the container app's managed identity (e.g. Authentication=Active Directory Default) mapped to a least-privileged database user" } },
-        { "id": "b", "text": { "en": "Put the server admin password in dab-config.json" } },
-        { "id": "c", "text": { "en": "Use a SQL login with db_owner" } },
-        { "id": "d", "text": { "en": "Disable TLS for performance" } }
+        { "id": "a", "text": { "en": "The managed identity of the app, with few permissions" } },
+        { "id": "b", "text": { "en": "The managed identity of the app, as a member of db_owner" } },
+        { "id": "c", "text": { "en": "The password of the server admin in the config file" } },
+        { "id": "d", "text": { "en": "A SQL login, with TLS turned off for the connection" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity removes secrets, and least privilege limits damage if the API is abused. Admin passwords in config ([[b]]), db_owner ([[c]]) and disabling TLS ([[d]]) are all anti-patterns." },
+      "explanation": { "en": "There's no secret, and an attack on the API can't do much in the database. With db_owner ([[b]]) it could do everything, an admin password in a file ([[c]]) can be stolen, and without TLS ([[d]]) the data is readable on the network." },
       "example": { "en": "Reference the connection string via @env('SQL_CONNECTION') rather than hard-coding it." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authentication-azure-ad"]
     },
@@ -365,7 +376,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "DAB layers authentication (who is trusted) with authorization at operation, column and row levels." },
       "example": { "en": "Add database RLS via session context for defense in depth." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-request-gates"
     },
     {
       "id": "d2-endp-0022",
@@ -373,15 +385,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why might you enforce row access with SQL RLS (via DAB session context) in addition to DAB database policies?" },
       "options": [
-        { "id": "a", "text": { "en": "RLS protects every access path to the table, not only requests that go through DAB" } },
-        { "id": "b", "text": { "en": "DAB policies don't work with GraphQL" } },
-        { "id": "c", "text": { "en": "RLS is faster than any API" } },
-        { "id": "d", "text": { "en": "DAB requires RLS to start" } }
+        { "id": "a", "text": { "en": "RLS also protects access that does not go through DAB" } },
+        { "id": "b", "text": { "en": "RLS also works for GraphQL, which DAB policies do not" } },
+        { "id": "c", "text": { "en": "RLS is required, or DAB does not start with a policy" } },
+        { "id": "d", "text": { "en": "RLS is faster, because DAB reads all rows at first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "API-layer policies only apply to API calls; RLS in the database applies to reports, scripts and other apps too. DAB policies do work with GraphQL ([[b]]), and RLS isn't required ([[d]])." },
+      "explanation": { "en": "Reports and scripts connect to the database directly. DAB policies work for GraphQL too ([[b]]), DAB doesn't require RLS ([[c]]), and a DAB policy becomes a condition in the query, so it doesn't read all rows ([[d]])." },
       "example": { "en": "Defense in depth: DAB policy + RLS predicate reading SESSION_CONTEXT claims." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/azure-sql-session-context-rls"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/azure-sql-session-context-rls"],
+      "diagram": "d2-endpoint-security/network-layers"
     },
     {
       "id": "d2-endp-0023",
@@ -405,13 +418,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure sends customer data to an external endpoint. Which risk does Microsoft explicitly warn about for sp_invoke_external_rest_endpoint?" },
       "options": [
-        { "id": "a", "text": { "en": "Data exfiltration — data can be transferred to external entities, so restrict who can call it and audit usage" } },
-        { "id": "b", "text": { "en": "Index fragmentation" } },
-        { "id": "c", "text": { "en": "Plan cache bloat" } },
-        { "id": "d", "text": { "en": "Deadlocks on system tables" } }
+        { "id": "a", "text": { "en": "Data can be sent out of the database to others" } },
+        { "id": "b", "text": { "en": "Data can be changed by the answer of the endpoint" } },
+        { "id": "c", "text": { "en": "Plans of other queries can be lost from the cache" } },
+        { "id": "d", "text": { "en": "Users can see the secret of the credential" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documentation highlights unauthorized data transfer and recommends least privilege, authentication, monitoring and auditing. The other options aren't the warned risk." },
+      "explanation": { "en": "That's called data exfiltration: limit who can call it, and audit the calls. The answer is only returned to the caller ([[b]]), the plan cache isn't affected ([[c]]), and the secret isn't shown to the caller ([[d]])." },
       "example": { "en": "Grant EXECUTE ANY EXTERNAL ENDPOINT only to a dedicated worker principal." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -436,15 +449,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is the most important network control to keep Azure OpenAI traffic from Azure SQL off the public internet?" },
       "options": [
-        { "id": "a", "text": { "en": "Private endpoints for the model resource (and restricting its public network access)" } },
-        { "id": "b", "text": { "en": "Larger timeouts" } },
-        { "id": "c", "text": { "en": "Query hints" } },
-        { "id": "d", "text": { "en": "Columnstore indexes" } }
+        { "id": "a", "text": { "en": "A private endpoint for the model resource" } },
+        { "id": "b", "text": { "en": "A firewall rule for all Azure services" } },
+        { "id": "c", "text": { "en": "A longer timeout for the calls to the model" } },
+        { "id": "d", "text": { "en": "A newer version of TLS for the connection" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Private endpoints place the service on a private IP in your network. Timeouts, hints and indexes have nothing to do with network exposure." },
+      "explanation": { "en": "The resource gets a private address, and its public access can be turned off. The rule for Azure services ([[b]]) opens access instead of closing it, a timeout ([[c]]) has no effect on the network, and TLS ([[d]]) encrypts traffic but doesn't change its way." },
       "example": { "en": "Combine private endpoints with managed identity for network + identity defense in depth." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/ai-services/cognitive-services-virtual-networks"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/ai-services/cognitive-services-virtual-networks"],
+      "diagram": "d2-endpoint-security/network-layers"
     },
     {
       "id": "d2-endp-0027",
@@ -452,13 +466,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An AI agent connects to a DAB-hosted MCP endpoint. Which configuration follows least privilege?" },
       "options": [
-        { "id": "a", "text": { "en": "Authenticate the agent, give its role only the needed read/execute actions on a few entities, and use a least-privileged database identity" } },
-        { "id": "b", "text": { "en": "Grant anonymous * on all entities so the agent can explore" } },
-        { "id": "c", "text": { "en": "Connect DAB with the server admin account" } },
-        { "id": "d", "text": { "en": "Expose every table so tool discovery is easier" } }
+        { "id": "a", "text": { "en": "A signed-in agent with a role for a few entities" } },
+        { "id": "b", "text": { "en": "A signed-in agent with all actions on each entity" } },
+        { "id": "c", "text": { "en": "An anonymous agent with read access to each entity" } },
+        { "id": "d", "text": { "en": "An agent that connects as the admin of the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MCP endpoints inherit the same authorization model: authenticated callers, minimal actions, minimal exposed entities, least-privileged database identity. Options [[b,c,d]] maximize blast radius." },
+      "explanation": { "en": "The MCP tools use the same permissions as REST and GraphQL. All actions ([[b]]) or all entities ([[c]]) are more than the agent needs, and as admin ([[d]]) one wrong prompt could change the whole database." },
       "example": { "en": "Expose a stored procedure like dbo.SearchProducts(@q) as an execute-only tool instead of whole tables." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -476,7 +490,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Identity, then authorization on the target, then the database credential, then the object that uses it. Testing before step 2 produces 401/403 errors." },
       "example": { "en": "Finally grant EXECUTE on the model to the app principals that need it." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d2-endpoint-security/outbound-managed-identity"
     },
     {
       "id": "d2-endp-0029",
@@ -484,13 +499,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A credential uses IDENTITY = 'HTTPEndpointHeaders' with SECRET = '{\"api-key\":\"…\"}'. What's the main operational drawback compared with managed identity?" },
       "options": [
-        { "id": "a", "text": { "en": "A long-lived key exists that must be rotated and protected; if leaked it works from anywhere" } },
-        { "id": "b", "text": { "en": "Headers can't carry authentication" } },
-        { "id": "c", "text": { "en": "It disables TLS" } },
-        { "id": "d", "text": { "en": "It only works for GET requests" } }
+        { "id": "a", "text": { "en": "The key has to be protected and changed regularly" } },
+        { "id": "b", "text": { "en": "The key works for GET requests, but not for POST" } },
+        { "id": "c", "text": { "en": "The key is sent to the endpoint without TLS" } },
+        { "id": "d", "text": { "en": "The key cannot be used with Azure OpenAI" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keys are bearer secrets requiring rotation and protection. Header credentials work ([[b]]), keep TLS ([[c]]), and support all methods ([[d]])." },
+      "explanation": { "en": "Whoever has the key can use it from anywhere. The headers work with each method ([[b]]), the call uses HTTPS ([[c]]), and Azure OpenAI accepts API keys ([[d]]), but a managed identity is safer." },
       "example": { "en": "If keys are unavoidable, rotate them regularly and limit who can ALTER the credential." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -500,13 +515,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A public website calls DAB from browsers. Which DAB runtime setting limits which websites can call the API from browser JavaScript?" },
       "options": [
-        { "id": "a", "text": { "en": "CORS allowed origins (runtime.host.cors.origins)" } },
-        { "id": "b", "text": { "en": "Database policies" } },
-        { "id": "c", "text": { "en": "Pagination size" } },
-        { "id": "d", "text": { "en": "Cache TTL" } }
+        { "id": "a", "text": { "en": "The allowed origins of CORS" } },
+        { "id": "b", "text": { "en": "The page size of the entities" } },
+        { "id": "c", "text": { "en": "The lifetime of the cache" } },
+        { "id": "d", "text": { "en": "The database policy of a role" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CORS origins restrict browser cross-origin requests to known sites. It isn't a substitute for authentication, but it's part of hardening. Policies, pagination and caching serve other purposes." },
+      "explanation": { "en": "runtime.host.cors.origins lists the websites. It doesn't replace authentication, because other programs can still call the API. The page size ([[b]]) and the cache ([[c]]) are about performance, and a policy ([[d]]) filters rows." },
       "example": { "en": "\"cors\": { \"origins\": [\"https://shop.contoso.com\"], \"allow-credentials\": false }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -531,13 +546,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "To avoid exposing a whole Customers table through GraphQL to partner apps, which DAB design is most restrictive while still useful?" },
       "options": [
-        { "id": "a", "text": { "en": "Expose a view or stored procedure returning only partner-relevant columns, with a partner role allowed read/execute only" } },
-        { "id": "b", "text": { "en": "Expose the table with anonymous read and rely on obscurity" } },
-        { "id": "c", "text": { "en": "Expose the table with * for authenticated" } },
-        { "id": "d", "text": { "en": "Turn off GraphQL and keep REST open to anonymous" } }
+        { "id": "a", "text": { "en": "A view with the needed columns, read by a partner role" } },
+        { "id": "b", "text": { "en": "A view with the needed columns, read by anonymous" } },
+        { "id": "c", "text": { "en": "The table with all actions for each signed-in user" } },
+        { "id": "d", "text": { "en": "The table for anonymous, with GraphQL turned off" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Shaping the data in SQL (view/procedure) plus a narrowly permitted role exposes only what partners need. Anonymous access ([[b,d]]) and broad wildcards ([[c]]) overexpose." },
+      "explanation": { "en": "The view limits the columns, and the role limits the people. Without a sign-in ([[b]]) everyone can read the view, all actions on the table ([[c]]) are too much, and without GraphQL ([[d]]) REST still shows the whole table." },
       "example": { "en": "Entity source type 'view' with key fields defined, role 'partner': actions ['read']." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -547,13 +562,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about JWT validation in DAB with Microsoft Entra ID is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "DAB validates the token's issuer and audience against the configured values" } },
-        { "id": "b", "text": { "en": "DAB accepts any JWT" } },
-        { "id": "c", "text": { "en": "DAB validates only the token length" } },
-        { "id": "d", "text": { "en": "DAB requires users to send passwords" } }
+        { "id": "a", "text": { "en": "DAB checks the issuer and the audience of the token" } },
+        { "id": "b", "text": { "en": "DAB checks the length and the format of the token" } },
+        { "id": "c", "text": { "en": "DAB asks the user for a password after the token" } },
+        { "id": "d", "text": { "en": "DAB accepts each token that Entra ID has signed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The jwt section configures audience and issuer; tokens not matching are rejected (401). DAB never accepts arbitrary tokens or passwords." },
+      "explanation": { "en": "Both values are in the jwt section, and a token that doesn't match gets a 401. The form alone ([[b]]) proves nothing, DAB never asks for a password ([[c]]), and a token for another application is refused although Entra ID signed it ([[d]])." },
       "example": { "en": "\"jwt\": { \"audience\": \"api://orders-api\", \"issuer\": \"https://login.microsoftonline.com/<tenant>/v2.0\" }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authentication-azure-ad"]
     },
@@ -563,13 +578,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Many sessions call an external model at once and you see error 10928 from sp_invoke_external_rest_endpoint. What does it indicate?" },
       "options": [
-        { "id": "a", "text": { "en": "The database's concurrent outbound connection limit was reached" } },
-        { "id": "b", "text": { "en": "The credential is wrong" } },
-        { "id": "c", "text": { "en": "The URL isn't HTTPS" } },
-        { "id": "d", "text": { "en": "A deadlock occurred" } }
+        { "id": "a", "text": { "en": "Too many outbound connections are open at once" } },
+        { "id": "b", "text": { "en": "The credential has no access to the endpoint" } },
+        { "id": "c", "text": { "en": "The address of the endpoint does not use HTTPS" } },
+        { "id": "d", "text": { "en": "Two sessions are waiting for each other" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Outbound connections are throttled (a share of worker threads, capped); exceeding it raises 10928 (10936 for elastic pool limits). Credential or URL problems produce different errors." },
+      "explanation": { "en": "The number of outbound connections is limited per database; send fewer calls at once and try again later. Missing access ([[b]]) gives a 401 or 403, an address without HTTPS ([[c]]) is refused with another message, and a deadlock ([[d]]) is error 1205." },
       "example": { "en": "Batch rows into fewer calls (FOR JSON) and use @retry_count for transient errors." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -609,7 +624,8 @@
       "answer": ["a"],
       "explanation": { "en": "X-MS-API-ROLE selects the effective role, which must be present in the token's roles claim." },
       "example": { "en": "curl -H 'Authorization: Bearer ey…' -H 'X-MS-API-ROLE: author' https://api/…/Book" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-role"
     },
     {
       "id": "d2-endp-0037",
@@ -625,7 +641,8 @@
       "answer": ["a"],
       "explanation": { "en": "API Management provides gateway policies (rate limits, JWT validation, IP filtering) in front of APIs. Monitor observes, Key Vault stores secrets, Data Factory moves data." },
       "example": { "en": "APIM also fronts non-allow-listed services for sp_invoke_external_rest_endpoint." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/api-management/api-management-key-concepts"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/api-management/api-management-key-concepts"],
+      "diagram": "d2-endpoint-security/network-layers"
     },
     {
       "id": "d2-endp-0038",
@@ -633,13 +650,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where should a DAB connection string be kept instead of hard-coding it into dab-config.json in source control?" },
       "options": [
-        { "id": "a", "text": { "en": "An environment variable or secret store referenced with @env(...) (or Key Vault references in hosting)" } },
-        { "id": "b", "text": { "en": "A README file" } },
-        { "id": "c", "text": { "en": "A GraphQL comment" } },
-        { "id": "d", "text": { "en": "The database itself" } }
+        { "id": "a", "text": { "en": "In an environment variable that @env() reads" } },
+        { "id": "b", "text": { "en": "In a second config file in the same repository" } },
+        { "id": "c", "text": { "en": "In a table of the database that DAB reads" } },
+        { "id": "d", "text": { "en": "In a comment inside the GraphQL schema" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB supports @env('NAME') substitution so secrets stay out of the repository; with managed identity the connection string contains no password at all." },
+      "explanation": { "en": "The repository then has only the name of the variable. A second file in the repository ([[b]]) has the same problem, DAB needs the string before it can read a table ([[c]]), and a comment ([[d]]) is public." },
       "example": { "en": "\"connection-string\": \"@env('SQL_CONNECTION_STRING')\"" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/data-source"]
     },
@@ -649,13 +666,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two settings most reduce risk on a production DAB deployment? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Remove write actions from the anonymous role" } },
-        { "id": "b", "text": { "en": "Use a real identity provider instead of Simulator" } },
-        { "id": "c", "text": { "en": "Enable * for anonymous to simplify testing" } },
-        { "id": "d", "text": { "en": "Connect as the server admin" } }
+        { "id": "a", "text": { "en": "Remove the write actions of anonymous" } },
+        { "id": "b", "text": { "en": "Use Entra ID instead of the Simulator" } },
+        { "id": "c", "text": { "en": "Give anonymous all actions for tests" } },
+        { "id": "d", "text": { "en": "Connect with the account of the admin" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Restricting anonymous writes and validating real tokens are fundamental. Wildcards for anonymous ([[c]]) and admin connections ([[d]]) do the opposite." },
+      "explanation": { "en": "Nobody can write without signing in, and the tokens are real. All actions for anonymous ([[c]]) let everyone change data, and the admin account ([[d]]) makes each mistake more serious." },
       "example": { "en": "Review effective permissions before every release." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
     },
@@ -665,13 +682,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A RAG procedure calls a chat model via sp_invoke_external_rest_endpoint and includes retrieved customer records in the prompt. Which control best limits what data can leave the database?" },
       "options": [
-        { "id": "a", "text": { "en": "Select only the needed columns into the payload (no PII unless required), run the procedure under a least-privileged principal, and audit calls" } },
-        { "id": "b", "text": { "en": "Send full rows for better answers" } },
-        { "id": "c", "text": { "en": "Disable auditing to improve latency" } },
-        { "id": "d", "text": { "en": "Grant EXECUTE ANY EXTERNAL ENDPOINT to public" } }
+        { "id": "a", "text": { "en": "Send only the needed columns, and audit the calls" } },
+        { "id": "b", "text": { "en": "Send only the needed columns, and let everyone call it" } },
+        { "id": "c", "text": { "en": "Send complete rows, and ask the model to keep them secret" } },
+        { "id": "d", "text": { "en": "Send complete rows, and turn off the audit for speed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Data minimization in the payload, least privilege and auditing directly limit exfiltration risk. Sending full rows ([[b]]), disabling auditing ([[c]]) and broad grants ([[d]]) increase it." },
+      "explanation": { "en": "What isn't in the prompt can't leave the database. When everyone may call endpoints ([[b]]), others can send other data, a request to the model ([[c]]) isn't a control, and without an audit ([[d]]) nobody sees what was sent." },
       "example": { "en": "SELECT Title, Summary FROM … FOR JSON PATH — not SELECT *." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -704,7 +721,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "yes" },
       "explanation": { "en": "DAB's role evaluation matrix: no token → anonymous; valid token → authenticated; valid token + allowed X-MS-API-ROLE → that role; invalid token → 401." },
       "example": { "en": "Define app roles in Entra and assign users/groups to them." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-role"
     },
     {
       "id": "d2-endp-0043",
@@ -712,13 +730,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In SQL Server 2025, an ONNX model runs locally via CREATE EXTERNAL MODEL with API_FORMAT = 'ONNX Runtime'. Which security consideration does Microsoft emphasize?" },
       "options": [
-        { "id": "a", "text": { "en": "Only use models and libraries from trusted sources — a malicious model could exfiltrate data or run unauthorized code" } },
-        { "id": "b", "text": { "en": "Local models are always safe because they're offline" } },
-        { "id": "c", "text": { "en": "ONNX models must use API keys" } },
-        { "id": "d", "text": { "en": "ONNX requires TDE" } }
+        { "id": "a", "text": { "en": "Models from an unknown source can run harmful code" } },
+        { "id": "b", "text": { "en": "Models from the local disk are safe, as they are offline" } },
+        { "id": "c", "text": { "en": "Models in this format need an API key in a credential" } },
+        { "id": "d", "text": { "en": "Models in this format need a database with TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documentation warns that third-party models aren't validated by Microsoft; you're responsible for vetting them, securing the runtime and applying least privilege. Being local doesn't make them safe ([[b]])." },
+      "explanation": { "en": "Microsoft doesn't check models of others, so use trusted sources and few rights. Being offline ([[b]]) doesn't help against code on your own server, a local model needs no key ([[c]]), and TDE ([[d]]) isn't a requirement." },
       "example": { "en": "Restrict folder permissions on the runtime path and audit AI_GENERATE_EMBEDDINGS use." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -757,13 +775,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which approach restricts outbound calls from Azure SQL Database to a specific set of FQDNs beyond the default allow list?" },
       "options": [
-        { "id": "a", "text": { "en": "Outbound firewall rules on the logical server" } },
-        { "id": "b", "text": { "en": "Inbound firewall rules" } },
-        { "id": "c", "text": { "en": "Dynamic data masking" } },
-        { "id": "d", "text": { "en": "Query Store" } }
+        { "id": "a", "text": { "en": "Outbound firewall rules of the server" } },
+        { "id": "b", "text": { "en": "Inbound firewall rules of the server" } },
+        { "id": "c", "text": { "en": "Virtual network rules of the server" } },
+        { "id": "d", "text": { "en": "Firewall rules of a single database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Outbound firewall rules ('restrict outbound networking') limit which FQDNs the server can reach. Inbound rules control client connections; masking and Query Store are unrelated." },
+      "explanation": { "en": "With \"restrict outbound networking\", only the listed names can be reached. The other rules decide who can connect to the database ([[b,c,d]]), not what the database can call." },
       "example": { "en": "Allow only contoso-ai.openai.azure.com for the RAG workload." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/outbound-firewall-rule-overview"]
     },
@@ -773,15 +791,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which DAB endpoint types can be secured with the same entity permissions?" },
       "options": [
-        { "id": "a", "text": { "en": "Both REST and GraphQL (and MCP tools built on the same entities)" } },
-        { "id": "b", "text": { "en": "Only REST" } },
-        { "id": "c", "text": { "en": "Only GraphQL" } },
-        { "id": "d", "text": { "en": "Neither — each needs separate code" } }
+        { "id": "a", "text": { "en": "REST and GraphQL" } },
+        { "id": "b", "text": { "en": "REST, but not GraphQL" } },
+        { "id": "c", "text": { "en": "GraphQL, but not REST" } },
+        { "id": "d", "text": { "en": "None, as each has its own" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Permissions are defined per entity and enforced across the endpoints that expose it, so one configuration secures REST and GraphQL consistently." },
+      "explanation": { "en": "The permissions belong to the entity, so they apply to both, and to its MCP tools too. So neither of the two is left out ([[b,c]]), and you don't write them again for each type ([[d]])." },
       "example": { "en": "An excluded field fails in GET /api/Order and in GraphQL selections alike." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-dab-endpoints/one-entity-many-doors"
     },
     {
       "id": "d2-endp-0047",
@@ -789,13 +808,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about headers in sp_invoke_external_rest_endpoint is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "Headers are passed as flat JSON; forbidden headers are ignored, and credential headers are added from the database scoped credential" } },
-        { "id": "b", "text": { "en": "Headers must be XML" } },
-        { "id": "c", "text": { "en": "API keys should always be passed in @headers literals" } },
-        { "id": "d", "text": { "en": "Headers aren't supported" } }
+        { "id": "a", "text": { "en": "They are flat JSON, and the credential adds its own" } },
+        { "id": "b", "text": { "en": "They are flat JSON, and the API key belongs in them" } },
+        { "id": "c", "text": { "en": "They are XML, and the credential adds its own" } },
+        { "id": "d", "text": { "en": "They are fixed, so you cannot add one of your own" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "@headers takes flat JSON; forbidden headers are discarded/replaced. Putting keys in @headers literals ([[c]]) exposes them in code — credentials should come from a database scoped credential." },
+      "explanation": { "en": "Headers that aren't allowed are ignored. A key in the code ([[b]]) can be read by others, so it belongs in the credential, the format is JSON and not XML ([[c]]), and you can add headers with @headers ([[d]])." },
       "example": { "en": "@headers = N'{\"Accept\":\"application/json\"}', @credential = [https://…]" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -829,7 +848,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Authentication, role resolution, action/field authorization, then row-level policy and execution. Failures stop the pipeline early with 401/403." },
       "example": { "en": "A 403 means the token was valid but the role/action wasn't allowed." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/dab-request-gates"
     },
     {
       "id": "d2-endp-0050",
@@ -851,7 +871,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Outbound model calls use managed identity; inbound APIs use token validation and role permissions; non-allow-listed services go through API Management; per-user data behind shared connections uses session context with RLS." },
       "example": { "en": "These four patterns cover most endpoint-security questions." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql", "https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql", "https://learn.microsoft.com/en-us/azure/data-api-builder/authorization"],
+      "diagram": "d2-endpoint-security/network-layers"
     }
   ]
 }

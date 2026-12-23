@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "SQL Server treats NULL as a value for UNIQUE constraints, so a second NULL violates it — one NULL maximum. 'None' describes PRIMARY KEY behavior. 'Unlimited' is what a filtered unique index (WHERE col IS NOT NULL) achieves, and ([[d]]) is nonsense." },
       "example": { "en": "Need many NULLs? CREATE UNIQUE INDEX UX ON T(Col) WHERE Col IS NOT NULL;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"],
+      "diagram": "d1-constraints-sequences/unique-null"
     },
     {
       "id": "d1-constr-0002",
@@ -39,15 +40,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A CHECK constraint says (Discount BETWEEN 0 AND 50). A row is inserted with Discount = NULL. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The insert succeeds — NULL evaluates to UNKNOWN, which CHECK does not treat as a violation" } },
-        { "id": "b", "text": { "en": "The insert fails with a constraint violation" } },
-        { "id": "c", "text": { "en": "The insert succeeds and Discount becomes 0" } },
-        { "id": "d", "text": { "en": "The behavior depends on ANSI_NULLS" } }
+        { "id": "a", "text": { "en": "The insert works, because the check is not FALSE" } },
+        { "id": "b", "text": { "en": "The insert works, and NULL is changed to 0" } },
+        { "id": "c", "text": { "en": "The insert fails, because NULL is not in the range" } },
+        { "id": "d", "text": { "en": "The insert fails, because CHECK adds NOT NULL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CHECK rejects rows only when the predicate is FALSE; UNKNOWN (from NULL) passes. This is the single most-tested CHECK fact. It doesn't fail ([[b]]), nothing substitutes 0 ([[c]] — that's DEFAULT's job and only when the column is omitted), and ANSI_NULLS doesn't change CHECK semantics here ([[d]])." },
+      "explanation": { "en": "NULL BETWEEN 0 AND 50 is UNKNOWN, and a CHECK rejects a row only when the result is FALSE. The value isn't replaced ([[b]]), UNKNOWN isn't a violation ([[c]]), and to forbid NULL you need NOT NULL ([[d]])." },
       "example": { "en": "To require a valid discount: Discount DECIMAL(5,2) NOT NULL CHECK (Discount BETWEEN 0 AND 50)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"],
+      "diagram": "d1-constraints-sequences/check-unknown"
     },
     {
       "id": "d1-constr-0004",
@@ -55,15 +57,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Deleting a customer must automatically delete all of the customer's orders. Which referential action implements this?" },
       "options": [
-        { "id": "a", "text": { "en": "ON DELETE CASCADE on the orders table's foreign key" } },
-        { "id": "b", "text": { "en": "ON DELETE NO ACTION" } },
-        { "id": "c", "text": { "en": "ON DELETE SET NULL" } },
+        { "id": "a", "text": { "en": "ON DELETE CASCADE" } },
+        { "id": "b", "text": { "en": "ON DELETE SET NULL" } },
+        { "id": "c", "text": { "en": "ON DELETE NO ACTION" } },
         { "id": "d", "text": { "en": "ON UPDATE CASCADE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ON DELETE CASCADE propagates the parent delete to child rows. NO ACTION ([[b]]) blocks the delete while orders exist. SET NULL ([[c]]) keeps the orders but orphans them logically (CustomerId = NULL). ON UPDATE CASCADE ([[d]]) reacts to key *updates*, not deletes." },
+      "explanation": { "en": "CASCADE deletes the child rows together with the parent. SET NULL ([[b]]) keeps the orders without a customer, NO ACTION ([[c]]) stops the delete while there are orders, and ON UPDATE ([[d]]) reacts to a changed key." },
       "example": { "en": "FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId) ON DELETE CASCADE" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"],
+      "diagram": "d1-constraints-sequences/fk-actions"
     },
     {
       "id": "d1-constr-0005",
@@ -71,13 +74,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What can a FOREIGN KEY reference in the parent table?" },
       "options": [
-        { "id": "a", "text": { "en": "A PRIMARY KEY or UNIQUE constraint (or unique index) on the parent" } },
-        { "id": "b", "text": { "en": "Any column" } },
-        { "id": "c", "text": { "en": "Only an IDENTITY column" } },
-        { "id": "d", "text": { "en": "Only the clustered index key" } }
+        { "id": "a", "text": { "en": "Columns with a primary key or a unique index" } },
+        { "id": "b", "text": { "en": "Columns with the clustered index of the table" } },
+        { "id": "c", "text": { "en": "Columns with the same name as in the child" } },
+        { "id": "d", "text": { "en": "Columns with the IDENTITY property" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The referenced columns must be guaranteed unique — PK, UNIQUE constraint, or unique index. Arbitrary columns ([[b]]) can't anchor referential integrity. IDENTITY ([[c]]) is irrelevant to the rule, and the key need not be clustered ([[d]])." },
+      "explanation": { "en": "The referenced value has to be unique. A clustered index ([[b]]) doesn't have to be unique, the names of the columns can differ ([[c]]), and IDENTITY ([[d]]) creates numbers but doesn't guarantee that they are unique." },
       "example": { "en": "FKs can also reference a UNIQUE alternate key: REFERENCES dbo.Products(Sku)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -112,7 +115,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Sequences are standalone: fetch values any time ([[a]]), feed any number of tables ([[b]]), and support CYCLE ([[c]]). Neither mechanism is gap-free ([[d]]) — rollbacks and caching skip values in both. And IDENTITY is actually the one that generates automatically without a DEFAULT; a sequence needs NEXT VALUE FOR somewhere ([[e]])." },
       "example": { "en": "CREATE SEQUENCE dbo.S START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 999 CYCLE;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"],
+      "diagram": "d1-constraints-sequences/identity-or-sequence"
     },
     {
       "id": "d1-constr-0008",
@@ -165,13 +169,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which requirement CANNOT be implemented with a CHECK constraint?" },
       "options": [
-        { "id": "a", "text": { "en": "OrderTotal must not exceed the customer's CreditLimit stored in another table" } },
-        { "id": "b", "text": { "en": "EndDate must be on or after StartDate in the same row" } },
-        { "id": "c", "text": { "en": "Email must match a regular expression pattern" } },
-        { "id": "d", "text": { "en": "Quantity must be between 1 and 100" } }
+        { "id": "a", "text": { "en": "An order must not exceed the credit limit in another table" } },
+        { "id": "b", "text": { "en": "The end date must not be earlier than the start date" } },
+        { "id": "c", "text": { "en": "The email address must match a regular expression" } },
+        { "id": "d", "text": { "en": "The quantity must be a number between 1 and 100" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CHECK constraints see only the current row (and scalar expressions) — they cannot query other tables. Cross-row/cross-table rules need FKs, triggers, or application logic. Same-row column comparison ([[b]]), regex via REGEXP_LIKE in SQL Server 2025 ([[c]]), and range checks ([[d]]) are all standard CHECK use." },
+      "explanation": { "en": "A CHECK sees the current row and can't query another table; that rule needs a trigger or code. (A function that reads the other table is a known workaround, but it misses later changes there.) Two columns of one row ([[b]]), REGEXP_LIKE ([[c]]) and a range ([[d]]) are normal uses." },
       "example": { "en": "CONSTRAINT CK_Dates CHECK (EndDate >= StartDate) is table-level because it references two columns." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -181,13 +185,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why would you create an index on dbo.Orders(CustomerId) right after adding FK_Orders_Customers?" },
       "options": [
-        { "id": "a", "text": { "en": "Joins to Customers and FK checks on parent DELETE/UPDATE scan Orders without one" } },
-        { "id": "b", "text": { "en": "The FK is invalid until an index exists" } },
-        { "id": "c", "text": { "en": "To make the constraint trusted" } },
-        { "id": "d", "text": { "en": "Foreign keys require a clustered index on the child" } }
+        { "id": "a", "text": { "en": "Joins and deletes of a customer otherwise scan Orders" } },
+        { "id": "b", "text": { "en": "Inserts of an order otherwise scan Customers" } },
+        { "id": "c", "text": { "en": "The foreign key is not checked until it has an index" } },
+        { "id": "d", "text": { "en": "The foreign key is not trusted until it has an index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When a parent row is deleted/updated, the engine must find matching children — without an index on the FK column, that's a scan of Orders per parent row; joins suffer identically. The FK itself is valid without any index ([[b]]), trust depends on validation not indexing ([[c]]), and no clustered requirement exists ([[d]])." },
+      "explanation": { "en": "When a customer is deleted, the engine looks for orders of this customer. An insert ([[b]]) uses the key of Customers, which already has an index. The foreign key works without an index ([[c]]), and trust depends on checking the existing rows ([[d]])." },
       "example": { "en": "Deleting one customer from a 100M-row Orders table without the FK index = one full table scan." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -198,12 +202,12 @@
       "text": { "en": "Which statement adds a named primary key to an existing table?" },
       "options": [
         { "id": "a", "text": { "en": "ALTER TABLE dbo.T ADD CONSTRAINT PK_T PRIMARY KEY (Id);" } },
-        { "id": "b", "text": { "en": "CREATE PRIMARY KEY PK_T ON dbo.T(Id);" } },
-        { "id": "c", "text": { "en": "ALTER TABLE dbo.T SET PRIMARY KEY (Id);" } },
-        { "id": "d", "text": { "en": "ADD PRIMARY KEY dbo.T(Id);" } }
+        { "id": "b", "text": { "en": "ALTER TABLE dbo.T SET CONSTRAINT PK_T PRIMARY KEY (Id);" } },
+        { "id": "c", "text": { "en": "ALTER TABLE dbo.T ALTER COLUMN Id ADD PRIMARY KEY PK_T;" } },
+        { "id": "d", "text": { "en": "CREATE CONSTRAINT PK_T ON dbo.T PRIMARY KEY (Id);" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Constraints are added through ALTER TABLE … ADD CONSTRAINT. The other forms are not T-SQL. Naming constraints explicitly (PK_T) matters for database projects and deployments — auto-generated names differ per database and cause schema-drift noise." },
+      "explanation": { "en": "Constraints are added with ALTER TABLE … ADD CONSTRAINT. SET ([[b]]) is for table options, ALTER COLUMN ([[c]]) changes the type of a column, and there's no CREATE CONSTRAINT ([[d]]). A name of your own keeps databases comparable." },
       "example": { "en": "Id must already be NOT NULL (or made so) before the PK can be added." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -237,15 +241,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does CACHE 100 on a sequence do, and what is the risk?" },
       "options": [
-        { "id": "a", "text": { "en": "Preallocates 100 values in memory for speed; an unexpected shutdown can skip the unused cached values" } },
-        { "id": "b", "text": { "en": "Caches the last 100 generated values for reuse" } },
-        { "id": "c", "text": { "en": "Limits the sequence to 100 values total" } },
-        { "id": "d", "text": { "en": "Stores 100 values per transaction, rolled back on failure" } }
+        { "id": "a", "text": { "en": "It keeps 100 values ready in memory; a crash can lose them" } },
+        { "id": "b", "text": { "en": "It keeps the last 100 values in memory; a crash repeats them" } },
+        { "id": "c", "text": { "en": "It gives each session 100 values; a rollback returns them" } },
+        { "id": "d", "text": { "en": "It stops after 100 values; a restart begins at 1 again" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CACHE writes metadata once per 100 values instead of per value — much faster — but a crash loses the unwritten remainder, creating gaps. Values are never 'reused' ([[b]]), there is no total cap ([[c]] — that's MAXVALUE), and caching is independent of transactions ([[d]])." },
+      "explanation": { "en": "Fewer writes make the sequence faster, but after a crash the unused values are skipped. Values aren't repeated ([[b]]), sessions share the sequence and a rollback doesn't return a number ([[c]]), and the limit of a sequence is MAXVALUE ([[d]])." },
       "example": { "en": "Gap-sensitive series → NO CACHE (still not gapless — rollbacks remain) or application-level serialization." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql"],
+      "diagram": "d1-constraints-sequences/shared-sequence"
     },
     {
       "id": "d1-constr-0015",
@@ -253,13 +258,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An INSERT into Orders fails with 'The INSERT statement conflicted with the FOREIGN KEY constraint'. What does this mean?" },
       "options": [
-        { "id": "a", "text": { "en": "The CustomerId being inserted does not exist in the referenced Customers table" } },
-        { "id": "b", "text": { "en": "The Orders table is full" } },
-        { "id": "c", "text": { "en": "A duplicate OrderId was inserted" } },
-        { "id": "d", "text": { "en": "The customer already has too many orders" } }
+        { "id": "a", "text": { "en": "The customer of the order does not exist" } },
+        { "id": "b", "text": { "en": "The customer column of the order is empty" } },
+        { "id": "c", "text": { "en": "The customer already has too many orders" } },
+        { "id": "d", "text": { "en": "The order number already exists in the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FK violations on INSERT mean the child references a non-existent parent key. Capacity ([[b]]) produces different errors; duplicates ([[c]]) violate PK/UNIQUE, not FK; and no constraint counts rows per parent ([[d]])." },
+      "explanation": { "en": "The child refers to a key that the parent table doesn't have. An empty column ([[b]]) is accepted by a foreign key, the number of orders ([[c]]) isn't limited, and a number that exists twice ([[d]]) violates the primary key." },
       "example": { "en": "Insert the parent first, or wrap both inserts in one transaction parent-then-child." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -284,13 +289,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "After ALTER TABLE Orders WITH NOCHECK ADD CONSTRAINT CK_Total CHECK (Total >= 0), what is true?" },
       "options": [
-        { "id": "a", "text": { "en": "Existing negative totals remain, new rows are checked, and the optimizer treats the constraint as untrusted" } },
-        { "id": "b", "text": { "en": "All existing rows were validated during the ALTER" } },
-        { "id": "c", "text": { "en": "The constraint is disabled until manually enabled" } },
-        { "id": "d", "text": { "en": "Negative totals are silently corrected to 0" } }
+        { "id": "a", "text": { "en": "Old rows stay unchecked, new rows are checked" } },
+        { "id": "b", "text": { "en": "Old rows were checked, new rows are not checked" } },
+        { "id": "c", "text": { "en": "Old rows are corrected to 0, new rows are checked" } },
+        { "id": "d", "text": { "en": "Old and new rows are not checked until you enable it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WITH NOCHECK adds the constraint without scanning existing data — bad rows stay, the constraint is marked not trusted (sys.check_constraints.is_not_trusted = 1), yet future DML is enforced. Validation did NOT occur ([[b]]). The constraint is enabled, just untrusted ([[c]]). Nothing rewrites data ([[d]])." },
+      "explanation": { "en": "The constraint is active but not trusted (is_not_trusted = 1), so the optimizer doesn't use it. NOCHECK skips the old rows and not the new ones ([[b]]), values aren't changed ([[c]]), and the constraint is already enabled ([[d]])." },
       "example": { "en": "Restore trust: ALTER TABLE Orders WITH CHECK CHECK CONSTRAINT CK_Total; -- fails if bad rows still exist" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -300,13 +305,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Orders.CustomerId allows NULL for guest checkouts. The FK to Customers exists. What happens when CustomerId is NULL?" },
       "options": [
-        { "id": "a", "text": { "en": "The row is accepted — NULL foreign keys are not validated against the parent" } },
-        { "id": "b", "text": { "en": "The insert fails the FK check" } },
-        { "id": "c", "text": { "en": "The engine substitutes a default customer" } },
-        { "id": "d", "text": { "en": "The FK must be dropped to allow this" } }
+        { "id": "a", "text": { "en": "The row is accepted, because NULL is not checked" } },
+        { "id": "b", "text": { "en": "The row is accepted, and it gets the default customer" } },
+        { "id": "c", "text": { "en": "The row is rejected, because NULL is not a customer" } },
+        { "id": "d", "text": { "en": "The row is rejected until the foreign key is removed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FK validation applies only to non-NULL values; NULL means 'no reference'. No failure ([[b]]), no substitution ([[c]] — that would be SET DEFAULT on parent actions, a different thing), and the FK can stay ([[d]])." },
+      "explanation": { "en": "NULL means that there's no reference. A default ([[b]]) applies only when the column is left out and has a DEFAULT, the parent table isn't searched for NULL ([[c]]), and the foreign key can stay ([[d]])." },
       "example": { "en": "To force every order to have a customer, add NOT NULL to the column — the FK alone doesn't." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -321,21 +326,21 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "FOREIGN KEY REFERENCES" } },
-            { "id": "c2", "text": { "en": "REFERS TO" } },
-            { "id": "c3", "text": { "en": "LINKS" } }
+            { "id": "c2", "text": { "en": "FOREIGN KEY TO" } },
+            { "id": "c3", "text": { "en": "PRIMARY KEY REFERENCES" } }
           ]
         },
         {
           "id": "b2", "label": { "en": "BLANK2" },
           "choices": [
             { "id": "c1", "text": { "en": "CHECK" } },
-            { "id": "c2", "text": { "en": "VERIFY" } },
-            { "id": "c3", "text": { "en": "ASSERT" } }
+            { "id": "c2", "text": { "en": "DEFAULT" } },
+            { "id": "c3", "text": { "en": "UNIQUE" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "Column-level FK syntax is [FOREIGN KEY] REFERENCES parent(col) — REFERS TO and LINKS aren't T-SQL. Value rules use CHECK; VERIFY/ASSERT don't exist in SQL Server (ASSERTION is unimplemented ANSI)." },
+      "explanation": { "en": "A foreign key names the parent with REFERENCES; there's no form with TO, and a primary key doesn't refer to another table. CHECK tests a value, DEFAULT fills in a missing one, and UNIQUE prevents duplicates." },
       "example": { "en": "Note the composite PK (OrderId, LineNo) — a classic header/lines model." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql"]
     },
@@ -345,13 +350,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about ON DELETE SET NULL is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "When the parent row is deleted, matching child FK columns become NULL — the FK column must be nullable" } },
-        { "id": "b", "text": { "en": "The child rows are deleted" } },
-        { "id": "c", "text": { "en": "The parent delete is blocked" } },
-        { "id": "d", "text": { "en": "It only works with composite keys" } }
+        { "id": "a", "text": { "en": "The child rows stay, and their key column becomes NULL" } },
+        { "id": "b", "text": { "en": "The child rows stay, and their key keeps the old value" } },
+        { "id": "c", "text": { "en": "The child rows are deleted together with the parent" } },
+        { "id": "d", "text": { "en": "The parent row stays, because child rows refer to it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SET NULL detaches children rather than deleting (that's CASCADE, [[b]]) or blocking (NO ACTION, [[c]]). Naturally the FK column must allow NULL or the action fails. No composite-key requirement exists ([[d]])." },
+      "explanation": { "en": "So the foreign key column has to allow NULL. The old value ([[b]]) would be a reference to nothing, deleting the children ([[c]]) is CASCADE, and keeping the parent ([[d]]) is NO ACTION." },
       "example": { "en": "Use case: deleting a sales rep keeps the accounts but clears their AssignedRepId." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -361,15 +366,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is the default referential action when a FOREIGN KEY omits ON DELETE?" },
       "options": [
-        { "id": "a", "text": { "en": "NO ACTION — the parent delete fails if children reference it" } },
+        { "id": "a", "text": { "en": "NO ACTION" } },
         { "id": "b", "text": { "en": "CASCADE" } },
         { "id": "c", "text": { "en": "SET NULL" } },
         { "id": "d", "text": { "en": "SET DEFAULT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NO ACTION is the safe default: the engine rejects parent deletions that would orphan children. CASCADE, SET NULL and SET DEFAULT must all be opted into explicitly — a deliberate design, since automatic cascades can silently delete large subtrees." },
+      "explanation": { "en": "The delete fails while there are child rows. CASCADE ([[b]]), SET NULL ([[c]]) and SET DEFAULT ([[d]]) change the child rows, so you have to ask for them explicitly." },
       "example": { "en": "Msg 547: 'The DELETE statement conflicted with the REFERENCE constraint…' is NO ACTION doing its job." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"],
+      "diagram": "d1-constraints-sequences/fk-actions"
     },
     {
       "id": "d1-constr-0022",
@@ -377,13 +383,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A sequence with MAXVALUE 999 and NO CYCLE reaches 999. What happens on the next NEXT VALUE FOR?" },
       "options": [
-        { "id": "a", "text": { "en": "An error is raised (sequence exhausted)" } },
-        { "id": "b", "text": { "en": "It silently restarts at MINVALUE" } },
-        { "id": "c", "text": { "en": "It returns NULL" } },
-        { "id": "d", "text": { "en": "It returns 999 repeatedly" } }
+        { "id": "a", "text": { "en": "The statement ends with an error" } },
+        { "id": "b", "text": { "en": "The statement returns NULL" } },
+        { "id": "c", "text": { "en": "The sequence returns 999 again" } },
+        { "id": "d", "text": { "en": "The sequence starts again at its minimum" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without CYCLE, exhausting the range raises an error (Msg 11728). Restarting at MINVALUE ([[b]]) is exactly what CYCLE would do. Sequences never return NULL ([[c]]) or repeat the max ([[d]])." },
+      "explanation": { "en": "Without CYCLE a used-up sequence raises an error. It returns neither NULL ([[b]]) nor the last value again ([[c]]), and it would start again ([[d]]) only with CYCLE." },
       "example": { "en": "ALTER SEQUENCE dbo.S RESTART WITH 1; -- manual reset, or declare CYCLE upfront when wraparound is acceptable" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql"]
     },
@@ -393,13 +399,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two statements about DEFAULT constraints are true? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "They apply only when the INSERT omits the column (or specifies DEFAULT)" } },
-        { "id": "b", "text": { "en": "They can use functions such as NEWID() or SYSUTCDATETIME()" } },
-        { "id": "c", "text": { "en": "They overwrite explicit NULLs with the default value" } },
-        { "id": "d", "text": { "en": "Only one DEFAULT is allowed per table" } }
+        { "id": "a", "text": { "en": "They apply when the INSERT leaves out the column" } },
+        { "id": "b", "text": { "en": "They can use functions such as SYSUTCDATETIME()" } },
+        { "id": "c", "text": { "en": "They replace a NULL that the INSERT contains" } },
+        { "id": "d", "text": { "en": "They are limited to one for each table" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Defaults fire on omission (or the DEFAULT keyword) and may call niladic/scalar functions. An explicit NULL is a supplied value — the default does NOT replace it ([[c]]), a frequent misconception. Each column may have its own default; there's no per-table limit ([[d]])." },
+      "explanation": { "en": "The keyword DEFAULT in the INSERT has the same effect as leaving out the column. An explicit NULL is a value and stays NULL ([[c]]), and each column can have a default of its own ([[d]])." },
       "example": { "en": "INSERT INTO T(Col) VALUES (NULL) stores NULL even with DEFAULT 'x' — use NOT NULL to prevent it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/specify-default-values-for-columns"]
     },
@@ -409,13 +415,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which design enforces that ReturnDate, when present, is never before CheckoutDate?" },
       "options": [
-        { "id": "a", "text": { "en": "A table-level CHECK (ReturnDate IS NULL OR ReturnDate >= CheckoutDate)" } },
-        { "id": "b", "text": { "en": "A DEFAULT on ReturnDate" } },
-        { "id": "c", "text": { "en": "A UNIQUE constraint over both columns" } },
-        { "id": "d", "text": { "en": "A FOREIGN KEY from ReturnDate to CheckoutDate" } }
+        { "id": "a", "text": { "en": "CHECK (ReturnDate IS NULL OR ReturnDate >= CheckoutDate)" } },
+        { "id": "b", "text": { "en": "CHECK (ReturnDate IS NOT NULL AND ReturnDate >= CheckoutDate)" } },
+        { "id": "c", "text": { "en": "UNIQUE (CheckoutDate, ReturnDate) as a table constraint" } },
+        { "id": "d", "text": { "en": "DEFAULT (CheckoutDate) for the ReturnDate column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Multi-column row rules are table-level CHECK constraints; the IS NULL arm admits open loans explicitly. DEFAULT ([[b]]) fills omitted values, UNIQUE ([[c]]) enforces uniqueness, and FKs ([[d]]) relate tables — none expresses an inequality between two columns." },
+      "explanation": { "en": "Books that are still out have no return date, and the first part accepts them. With IS NOT NULL ([[b]]) such a loan is rejected, UNIQUE ([[c]]) prevents duplicates and doesn't compare two columns, and a default ([[d]]) doesn't check anything (and can't refer to a column)." },
       "example": { "en": "CONSTRAINT CK_Loan_Dates CHECK (ReturnDate IS NULL OR ReturnDate >= CheckoutDate)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -425,13 +431,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You must validate email format at the database level on SQL Server 2025. Which is the most direct implementation?" },
       "options": [
-        { "id": "a", "text": { "en": "CHECK (REGEXP_LIKE(Email, '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$'))" } },
-        { "id": "b", "text": { "en": "CHECK (Email LIKE '%@%')" } },
+        { "id": "a", "text": { "en": "A CHECK constraint with REGEXP_LIKE" } },
+        { "id": "b", "text": { "en": "A CHECK constraint with LIKE '%@%'" } },
         { "id": "c", "text": { "en": "A DEFAULT constraint with a valid email" } },
-        { "id": "d", "text": { "en": "An INSTEAD OF trigger parsing the email in C#" } }
+        { "id": "d", "text": { "en": "An INSTEAD OF trigger with a CLR function" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2025's REGEXP_LIKE inside a CHECK gives real pattern validation — a scenario Microsoft's own docs showcase. LIKE '%@%' ([[b]]) accepts '@@@'. DEFAULT ([[c]]) doesn't validate. A trigger ([[d]]) adds complexity and still couldn't run C# directly (that would need CLR)." },
+      "explanation": { "en": "A regular expression describes the whole address. LIKE ([[b]]) accepts values such as '@@@', a default ([[c]]) doesn't check values, and a trigger with CLR ([[d]]) can work but is far more effort than one constraint." },
       "example": { "en": "Phone too: CHECK (REGEXP_LIKE(Phone, '^(\\d{3})-(\\d{3})-(\\d{4})$'))" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -458,13 +464,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which catalog view reveals whether a CHECK constraint is untrusted?" },
       "options": [
-        { "id": "a", "text": { "en": "sys.check_constraints (is_not_trusted column)" } },
-        { "id": "b", "text": { "en": "sys.dm_exec_sessions" } },
-        { "id": "c", "text": { "en": "sys.trusted_constraints" } },
-        { "id": "d", "text": { "en": "INFORMATION_SCHEMA.TABLES" } }
+        { "id": "a", "text": { "en": "sys.check_constraints" } },
+        { "id": "b", "text": { "en": "sys.default_constraints" } },
+        { "id": "c", "text": { "en": "INFORMATION_SCHEMA.CHECK_CONSTRAINTS" } },
+        { "id": "d", "text": { "en": "sys.dm_db_index_usage_stats" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.check_constraints (and sys.foreign_keys for FKs) expose is_not_trusted. dm_exec_sessions shows connections; sys.trusted_constraints doesn't exist; INFORMATION_SCHEMA.TABLES lists tables without trust metadata." },
+      "explanation": { "en": "Its column is_not_trusted shows it, and sys.foreign_keys has the same column. Defaults ([[b]]) have nothing to trust, the INFORMATION_SCHEMA view ([[c]]) shows the expression but not the trust, and the DMV ([[d]]) is about indexes." },
       "example": { "en": "SELECT name FROM sys.foreign_keys WHERE is_not_trusted = 1; -- candidates for revalidation" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-check-constraints-transact-sql"]
     },
@@ -506,13 +512,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A multi-tenant design requires TenantId + Email to be unique together, while Email alone may repeat across tenants. What enforces this?" },
       "options": [
-        { "id": "a", "text": { "en": "A composite UNIQUE constraint (or unique index) on (TenantId, Email)" } },
-        { "id": "b", "text": { "en": "A UNIQUE constraint on Email" } },
-        { "id": "c", "text": { "en": "Two separate UNIQUE constraints on TenantId and Email" } },
-        { "id": "d", "text": { "en": "A CHECK constraint comparing the columns" } }
+        { "id": "a", "text": { "en": "UNIQUE (TenantId, Email)" } },
+        { "id": "b", "text": { "en": "UNIQUE (TenantId), UNIQUE (Email)" } },
+        { "id": "c", "text": { "en": "UNIQUE (Email)" } },
+        { "id": "d", "text": { "en": "CHECK (TenantId <> Email)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Uniqueness over the combination requires one composite constraint. Email alone ([[b]]) wrongly blocks the same address across tenants. Separate constraints ([[c]]) are far stricter still — each column individually unique. CHECK ([[d]]) cannot see other rows." },
+      "explanation": { "en": "The combination has to be unique. Two constraints ([[b]]) would allow one row per tenant, UNIQUE on Email ([[c]]) forbids the same address for two tenants, and a CHECK ([[d]]) doesn't see other rows." },
       "example": { "en": "CONSTRAINT UQ_Users_Tenant_Email UNIQUE (TenantId, Email)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
     },
@@ -522,13 +528,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why do SQL Database Projects teams insist on explicitly named constraints (CONSTRAINT PK_Orders PRIMARY KEY …)?" },
       "options": [
-        { "id": "a", "text": { "en": "Auto-generated names differ between environments, causing false schema diffs and noisy deployments" } },
-        { "id": "b", "text": { "en": "Unnamed constraints are not enforced" } },
-        { "id": "c", "text": { "en": "Named constraints perform faster" } },
-        { "id": "d", "text": { "en": "The engine requires names since SQL Server 2022" } }
+        { "id": "a", "text": { "en": "Generated names differ per database and look like changes" } },
+        { "id": "b", "text": { "en": "Generated names are slower, because they are longer" } },
+        { "id": "c", "text": { "en": "Generated names are not enforced after a deployment" } },
+        { "id": "d", "text": { "en": "Generated names are not allowed since SQL Server 2022" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without a name, the engine invents one (PK__Orders__C3905BAF…) that varies per database — schema-compare then flags phantom differences and generates drop/recreate churn. Enforcement ([[b]]) and performance ([[c]]) are identical either way, and names remain optional ([[d]])." },
+      "explanation": { "en": "A name such as PK__Orders__C3905BAF is different in each database, so a comparison reports it and constraints are created again. The name has no effect on speed ([[b]]) or on enforcement ([[c]]), and it's still optional ([[d]])." },
       "example": { "en": "Naming conventions (PK_, FK_, CK_, DF_, UQ_) make deployment scripts deterministic." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -538,13 +544,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DBCC CHECKIDENT('dbo.Orders', RESEED, 500) does what?" },
       "options": [
-        { "id": "a", "text": { "en": "Sets the identity counter so the next inserted row gets 501 (current value becomes 500)" } },
-        { "id": "b", "text": { "en": "Deletes rows with identity above 500" } },
-        { "id": "c", "text": { "en": "Converts the identity column to a sequence" } },
-        { "id": "d", "text": { "en": "Renumbers existing rows from 1 to 500" } }
+        { "id": "a", "text": { "en": "It sets the counter, so the next order gets 501" } },
+        { "id": "b", "text": { "en": "It limits the table, so 500 more orders are possible" } },
+        { "id": "c", "text": { "en": "It deletes the orders with a number above 500" } },
+        { "id": "d", "text": { "en": "It numbers the existing orders again from 500" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RESEED repositions the counter only — existing data is untouched (so [[b,d]] are wrong). No conversion to sequences exists ([[c]]). Beware setting the seed below existing ids: future inserts can collide with the PK." },
+      "explanation": { "en": "RESEED changes only the counter, and in a table with rows the next value is 501. It isn't a limit ([[b]]), and existing rows are neither deleted ([[c]]) nor changed ([[d]]). If the counter is lower than existing numbers, later inserts can violate the primary key." },
       "example": { "en": "Common after bulk-loading historical rows with SET IDENTITY_INSERT ON." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-checkident-transact-sql"]
     },
@@ -615,13 +621,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why can enabling ON DELETE CASCADE across a deep chain of FKs (A→B→C→D) be risky in production?" },
       "options": [
-        { "id": "a", "text": { "en": "One parent delete can silently remove huge subtrees, with long locks and surprising data loss" } },
-        { "id": "b", "text": { "en": "Cascades are limited to two levels" } },
-        { "id": "c", "text": { "en": "Cascades bypass the transaction log" } },
-        { "id": "d", "text": { "en": "Cascade requires disabling the PK on children" } }
+        { "id": "a", "text": { "en": "One delete can remove many rows in other tables" } },
+        { "id": "b", "text": { "en": "One delete removes two levels of rows and then stops" } },
+        { "id": "c", "text": { "en": "One delete is not logged for the rows in other tables" } },
+        { "id": "d", "text": { "en": "One delete turns off the primary keys of the children" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cascades run as one transaction: a single DELETE may fan out to millions of rows — lock escalation, log growth, blocking, and data gone without any explicit statement touching it. Cascades traverse arbitrarily deep chains ([[b]] is false — though cycles/multiple paths are restricted at design time). Everything is fully logged ([[c]]). PKs remain intact ([[d]])." },
+      "explanation": { "en": "Everything runs in one transaction, with long locks and a lot of log, and nobody sees the other tables in the statement. A cascade goes through each level ([[b]]), it's fully logged ([[c]]), and keys stay active ([[d]])." },
       "example": { "en": "Many teams prefer NO ACTION + explicit, batched deletes (or soft deletes) for deep hierarchies." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -631,13 +637,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement temporarily disables a CHECK constraint for a bulk load, and what is the catch?" },
       "options": [
-        { "id": "a", "text": { "en": "ALTER TABLE T NOCHECK CONSTRAINT CK_X — but the constraint becomes untrusted until revalidated with WITH CHECK" } },
-        { "id": "b", "text": { "en": "DROP CONSTRAINT is the only way" } },
-        { "id": "c", "text": { "en": "DISABLE TRIGGER CK_X" } },
-        { "id": "d", "text": { "en": "SET CONSTRAINTS OFF" } }
+        { "id": "a", "text": { "en": "ALTER TABLE … NOCHECK CONSTRAINT; it is untrusted afterwards" } },
+        { "id": "b", "text": { "en": "ALTER TABLE … NOCHECK CONSTRAINT; it is deleted afterwards" } },
+        { "id": "c", "text": { "en": "ALTER TABLE … DISABLE CONSTRAINT; it is trusted afterwards" } },
+        { "id": "d", "text": { "en": "DISABLE TRIGGER …; it checks the loaded rows afterwards" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NOCHECK CONSTRAINT pauses enforcement; re-enabling with CHECK CONSTRAINT alone leaves it untrusted — you need WITH CHECK CHECK CONSTRAINT to validate and restore optimizer trust. Dropping ([[b]]) loses the definition. CHECKs aren't triggers ([[c]]). SET CONSTRAINTS is not T-SQL ([[d]])." },
+      "explanation": { "en": "To make it trusted again, use WITH CHECK CHECK CONSTRAINT, which tests the existing rows. The definition stays in the database ([[b]]), DISABLE CONSTRAINT isn't T-SQL ([[c]]), and a CHECK isn't a trigger ([[d]])." },
       "example": { "en": "ALTER TABLE T NOCHECK CONSTRAINT ALL; -- load --; ALTER TABLE T WITH CHECK CHECK CONSTRAINT ALL;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql"]
     },
@@ -661,7 +667,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "The four referential actions and their observable outcomes map one-to-one. NO ACTION blocks; CASCADE propagates; SET NULL detaches to NULL; SET DEFAULT detaches to the column default (which must itself reference an existing parent or be NULL)." },
       "example": { "en": "Exam questions describe the outcome and ask for the action, or vice versa — know both directions." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"],
+      "diagram": "d1-constraints-sequences/fk-actions"
     },
     {
       "id": "d1-constr-0039",
@@ -670,12 +677,12 @@
       "text": { "en": "Which constraint type is enforced through an index it creates automatically?" },
       "options": [
         { "id": "a", "text": { "en": "PRIMARY KEY and UNIQUE" } },
-        { "id": "b", "text": { "en": "CHECK" } },
-        { "id": "c", "text": { "en": "DEFAULT" } },
-        { "id": "d", "text": { "en": "FOREIGN KEY" } }
+        { "id": "b", "text": { "en": "FOREIGN KEY and CHECK" } },
+        { "id": "c", "text": { "en": "CHECK and DEFAULT" } },
+        { "id": "d", "text": { "en": "DEFAULT and NOT NULL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Uniqueness is enforced by unique indexes, so PK and UNIQUE always materialize one. CHECK and DEFAULT are metadata rules with no index. FOREIGN KEY creates no index on either side (the parent side *uses* the existing PK/UNIQUE index)." },
+      "explanation": { "en": "Both need a unique index, which is created with them. A foreign key uses the index of the parent but creates none for itself ([[b]]), and CHECK, DEFAULT and NOT NULL are rules about a value, without an index ([[c,d]])." },
       "example": { "en": "Dropping a PK also drops its index — and fails if FKs reference it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -693,7 +700,8 @@
       "answer": ["a"],
       "explanation": { "en": "A sequence hands the id out before any insert — one round trip, no ordering constraints among the inserts. SCOPE_IDENTITY ([[b]]) works but forces the parent insert first and is table-bound. MAX+1 ([[c]]) breaks under concurrency. ([[d]]) contradicts 'before inserting'." },
       "example": { "en": "DECLARE @id INT = NEXT VALUE FOR dbo.OrderSeq; INSERT Orders(OrderId,…) VALUES (@id,…); INSERT Audit(OrderId,…) VALUES (@id,…);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"],
+      "diagram": "d1-constraints-sequences/identity-or-sequence"
     },
     {
       "id": "d1-constr-0041",
@@ -709,7 +717,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no", "s4": "no" },
       "explanation": { "en": "5 > 0 is TRUE (passes). NULL > 0 is UNKNOWN — CHECK lets it through. 0 > 0 and -1 > 0 are FALSE — rejected. The NULL row is the trap: a CHECK alone never guarantees a value exists; pair with NOT NULL for that." },
       "example": { "en": "Qty INT NOT NULL CHECK (Qty > 0) — the airtight version." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints"],
+      "diagram": "d1-constraints-sequences/check-unknown"
     },
     {
       "id": "d1-constr-0042",
@@ -717,13 +726,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens to an ON UPDATE CASCADE child FK when the parent's key value changes from 10 to 99?" },
       "options": [
-        { "id": "a", "text": { "en": "All child rows referencing 10 are updated to reference 99 automatically" } },
-        { "id": "b", "text": { "en": "Child rows are deleted" } },
-        { "id": "c", "text": { "en": "The update is rejected" } },
-        { "id": "d", "text": { "en": "Child rows keep 10 and become orphans" } }
+        { "id": "a", "text": { "en": "The child rows change from 10 to 99 too" } },
+        { "id": "b", "text": { "en": "The child rows with the key 10 are deleted" } },
+        { "id": "c", "text": { "en": "The child rows keep 10 without a parent" } },
+        { "id": "d", "text": { "en": "The update fails because of the child rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ON UPDATE CASCADE propagates key changes to children — useful for natural keys that occasionally change. Deletion ([[b]]) is DELETE CASCADE. Rejection ([[c]]) is NO ACTION. Orphans ([[d]]) can't occur while the FK is enforced." },
+      "explanation": { "en": "The new key is passed on to the children. Deleting them ([[b]]) isn't what an update does, a foreign key prevents rows without a parent ([[c]]), and the update fails ([[d]]) only with NO ACTION." },
       "example": { "en": "With surrogate (IDENTITY) keys, parent key updates are rare — natural-key designs are where UPDATE CASCADE earns its keep." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -733,13 +742,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about constraints on the vector data type is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "Only NULL / NOT NULL are supported — no DEFAULT, CHECK, PK, FK or UNIQUE" } },
-        { "id": "b", "text": { "en": "All constraint types work normally" } },
-        { "id": "c", "text": { "en": "Only CHECK constraints are allowed" } },
-        { "id": "d", "text": { "en": "Vectors require a UNIQUE constraint" } }
+        { "id": "a", "text": { "en": "It can be NULL or NOT NULL, without others" } },
+        { "id": "b", "text": { "en": "It can have a CHECK, but not a UNIQUE constraint" } },
+        { "id": "c", "text": { "en": "It can have a DEFAULT, but not a primary key" } },
+        { "id": "d", "text": { "en": "It can have the same constraints as other types" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Vector columns support nullability constraints only; equality and ordering don't apply to vectors, so key and uniqueness constraints are meaningless and DEFAULT/CHECK are unsupported. This cross-feature fact bridges this subtopic to the AI domain." },
+      "explanation": { "en": "Two vectors aren't compared for equality or order, so keys and UNIQUE make no sense for them. CHECK ([[b]]) and DEFAULT ([[c]]) aren't supported either, so the type has fewer options than others ([[d]])." },
       "example": { "en": "Embedding VECTOR(1536) NOT NULL — the full extent of constraint support." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     },
@@ -749,29 +758,30 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "The business demands legally gapless invoice numbers. A sequence with NO CACHE is proposed. Is the requirement met?" },
       "options": [
-        { "id": "a", "text": { "en": "No — rolled-back transactions still consume values, so gaps remain possible; gapless needs serialized application logic" } },
-        { "id": "b", "text": { "en": "Yes — NO CACHE guarantees gapless numbering" } },
-        { "id": "c", "text": { "en": "Yes, if combined with CYCLE" } },
-        { "id": "d", "text": { "en": "No — but switching to IDENTITY fixes it" } }
+        { "id": "a", "text": { "en": "No, because a rollback also leaves a gap" } },
+        { "id": "b", "text": { "en": "No, but an IDENTITY column has no gaps" } },
+        { "id": "c", "text": { "en": "Yes, because a crash no longer loses values" } },
+        { "id": "d", "text": { "en": "Yes, but only together with the CYCLE option" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NO CACHE only removes cache-loss gaps; a rollback after NEXT VALUE FOR permanently burns that number. Gapless series require serializing issuance (e.g., a numbers table updated in the same committed transaction) at a concurrency cost. CYCLE ([[c]]) is unrelated, and IDENTITY ([[d]]) gaps identically." },
+      "explanation": { "en": "A number that was taken isn't given back when the transaction fails. Numbers without gaps need a counter row that is updated in the same transaction. IDENTITY ([[b]]) has the same gaps, NO CACHE solves only the case of a crash ([[c]]), and CYCLE ([[d]]) starts the numbers again." },
       "example": { "en": "UPDATE dbo.Counter SET LastNo = LastNo + 1 OUTPUT inserted.LastNo ... inside the same transaction as the invoice insert." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"],
+      "diagram": "d1-constraints-sequences/identity-or-sequence"
     },
     {
       "id": "d1-constr-0045",
       "domain": "design-develop", "topic": "t-db-objects", "subtopic": "d1-constraints-sequences",
       "type": "single", "difficulty": "easy",
-      "text": { "en": "Dropping a PRIMARY KEY that other tables reference with foreign keys will:" },
+      "text": { "en": "What happens when you drop a PRIMARY KEY that other tables reference with foreign keys?" },
       "options": [
-        { "id": "a", "text": { "en": "Fail until the referencing foreign keys are dropped first" } },
-        { "id": "b", "text": { "en": "Automatically drop the foreign keys" } },
-        { "id": "c", "text": { "en": "Convert the FKs to CHECK constraints" } },
-        { "id": "d", "text": { "en": "Succeed and leave the FKs dangling" } }
+        { "id": "a", "text": { "en": "It fails until the foreign keys are dropped" } },
+        { "id": "b", "text": { "en": "It fails until the referencing tables are empty" } },
+        { "id": "c", "text": { "en": "It works, and the foreign keys are dropped too" } },
+        { "id": "d", "text": { "en": "It works, and the foreign keys become untrusted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The engine protects referential integrity: you must remove dependent FKs before dropping the referenced PK/UNIQUE. Nothing is dropped implicitly ([[b]]), transformed ([[c]]), or left dangling ([[d]])." },
+      "explanation": { "en": "A foreign key depends on the key of its parent. It exists even when the child table is empty ([[b]]), nothing is dropped automatically ([[c]]), and a foreign key without a target isn't possible ([[d]])." },
       "example": { "en": "Msg 3725: 'The constraint ... is being referenced by table ..., foreign key constraint ...'" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -810,13 +820,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "SCOPE_IDENTITY() vs @@IDENTITY: why is SCOPE_IDENTITY() generally recommended?" },
       "options": [
-        { "id": "a", "text": { "en": "It ignores identities generated by triggers fired from your insert, returning only your scope's value" } },
-        { "id": "b", "text": { "en": "It is faster" } },
-        { "id": "c", "text": { "en": "@@IDENTITY is deprecated" } },
-        { "id": "d", "text": { "en": "SCOPE_IDENTITY() works across all sessions" } }
+        { "id": "a", "text": { "en": "It ignores values that a trigger of the table created" } },
+        { "id": "b", "text": { "en": "It returns the values of each row in a larger insert" } },
+        { "id": "c", "text": { "en": "It returns the last value of a table in all sessions" } },
+        { "id": "d", "text": { "en": "It is faster, because @@IDENTITY reads the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "If your insert fires a trigger that inserts into another identity table, @@IDENTITY returns the trigger's value — a subtle bug. SCOPE_IDENTITY() is confined to the current scope. Performance is equivalent ([[b]]), @@IDENTITY isn't deprecated ([[c]]), and both are session-scoped, not cross-session ([[d]]) — IDENT_CURRENT is table-level across sessions." },
+      "explanation": { "en": "When a trigger inserts into another table, @@IDENTITY returns the number from there. For several rows ([[b]]) use OUTPUT, the last value of a table over all sessions ([[c]]) is IDENT_CURRENT, and there's no real difference in speed ([[d]])." },
       "example": { "en": "Best of all for multi-row inserts: the OUTPUT clause (OUTPUT inserted.Id)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/scope-identity-transact-sql"]
     },
@@ -826,13 +836,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A table stores documents per department, and each department's documents must be numbered independently (1, 2, 3… per department). Which mechanism fits directly?" },
       "options": [
-        { "id": "a", "text": { "en": "Neither IDENTITY nor a single sequence — compute per-department numbers in the insert logic (e.g. serialized counter per department)" } },
-        { "id": "b", "text": { "en": "IDENTITY on the document id" } },
-        { "id": "c", "text": { "en": "One global sequence" } },
-        { "id": "d", "text": { "en": "A UNIQUE constraint generates the numbers" } }
+        { "id": "a", "text": { "en": "A counter per department that the insert logic updates" } },
+        { "id": "b", "text": { "en": "An IDENTITY column that starts again per department" } },
+        { "id": "c", "text": { "en": "A sequence with CYCLE that the departments share" } },
+        { "id": "d", "text": { "en": "A UNIQUE constraint on department and document number" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "IDENTITY and sequences generate one global series — they cannot restart per group. Per-group numbering needs either one sequence per department (unmanageable at scale) or application/stored-proc logic with a counters table. UNIQUE ([[d]]) validates but never generates." },
+      "explanation": { "en": "The counter and the document are written in one transaction. IDENTITY has one series per table ([[b]]), a shared sequence mixes the numbers of the departments ([[c]]), and UNIQUE ([[d]]) checks numbers but doesn't create them." },
       "example": { "en": "UPDATE DeptCounters SET LastNo += 1 OUTPUT inserted.LastNo WHERE DeptId = @d; -- inside the insert transaction" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -842,15 +852,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which two tables CAN legitimately share dbo.GlobalDocSeq as the source of their key values?" },
       "options": [
-        { "id": "a", "text": { "en": "dbo.Invoices and dbo.CreditNotes, so document numbers never collide across both" } },
-        { "id": "b", "text": { "en": "No two tables may share a sequence" } },
-        { "id": "c", "text": { "en": "Only tables with identical schemas" } },
-        { "id": "d", "text": { "en": "Only temporal tables" } }
+        { "id": "a", "text": { "en": "Invoices and CreditNotes, which need one common numbering" } },
+        { "id": "b", "text": { "en": "Invoices and CreditNotes, but only with identical columns" } },
+        { "id": "c", "text": { "en": "No tables, because a sequence belongs to one table" } },
+        { "id": "d", "text": { "en": "No tables, because each table needs an IDENTITY column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cross-table sharing is a design feature of sequences: one business-wide document series spanning multiple document types. There is no same-schema ([[c]]) or temporal ([[d]]) requirement, and sharing is explicitly supported ([[b]] is false)." },
+      "explanation": { "en": "A sequence is an object of its own, so a number is given out once for both tables. The columns of the tables don't matter ([[b]]), a sequence isn't tied to a table ([[c]]), and IDENTITY ([[d]]) is an alternative, not a requirement." },
       "example": { "en": "DEFAULT (NEXT VALUE FOR dbo.GlobalDocSeq) on both tables' DocNo columns." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"],
+      "diagram": "d1-constraints-sequences/shared-sequence"
     },
     {
       "id": "d1-constr-0050",

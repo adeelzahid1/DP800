@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "AE performs cryptography in the client driver with keys the server never holds. TDE ([[b]]) decrypts for anyone who can query. Masking ([[c]]) is presentation-layer obfuscation, trivially bypassed by authorized queries. TLS ([[d]]) protects only the wire." },
       "example": { "en": "Threat-model keyword 'protect from privileged users / cloud operators' → Always Encrypted." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/always-encrypted-keys"
     },
     {
       "id": "d2-enc-0002",
@@ -23,15 +24,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Where is the Column Master Key (CMK) stored?" },
       "options": [
-        { "id": "a", "text": { "en": "Outside the database — e.g. Azure Key Vault, Windows certificate store, or an HSM" } },
-        { "id": "b", "text": { "en": "In the table it protects" } },
-        { "id": "c", "text": { "en": "In master.sys.keys as plaintext" } },
-        { "id": "d", "text": { "en": "Inside the CEK" } }
+        { "id": "a", "text": { "en": "In a key store outside of the database" } },
+        { "id": "b", "text": { "en": "In the table with the encrypted column" } },
+        { "id": "c", "text": { "en": "In the master database of the server" } },
+        { "id": "d", "text": { "en": "In the encrypted value of the CEK" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The CMK must live beyond the server's reach — that externality IS the security model; the database stores only metadata about its location. ([[b,c,d]]) would put the key where the server (and its admins) could use it, defeating AE." },
+      "explanation": { "en": "It can be Azure Key Vault, the Windows certificate store or an HSM; the database has only a note of the location. In the table ([[b]]), in master ([[c]]) or inside the column encryption key ([[d]]), the server and its administrators could use it, and that is what Always Encrypted prevents." },
       "example": { "en": "CEK (in DB, encrypted) ← protected by CMK (outside DB). Two-level hierarchy." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/always-encrypted-keys"
     },
     {
       "id": "d2-enc-0003",
@@ -47,7 +49,8 @@
       "answer": ["a"],
       "explanation": { "en": "Deterministic encryption produces stable ciphertext, so the driver encrypts @ssn and the server compares ciphertexts — equality works. Randomized ([[b]]) yields different ciphertext per encryption: nothing matches. ([[c]]) is wrong therefore, and ([[d]]) ignores deterministic's purpose." },
       "example": { "en": "Equality/joins/GROUP BY → deterministic; everything else about the value stays hidden-but-patterned." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/deterministic-randomized"
     },
     {
       "id": "d2-enc-0004",
@@ -55,15 +58,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why is deterministic encryption risky for a column holding only 'M'/'F' values?" },
       "options": [
-        { "id": "a", "text": { "en": "With two distinct ciphertexts, frequency analysis trivially maps each ciphertext to its plaintext" } },
-        { "id": "b", "text": { "en": "Deterministic encryption rejects short values" } },
-        { "id": "c", "text": { "en": "It makes the column too large" } },
-        { "id": "d", "text": { "en": "It is not risky at all" } }
+        { "id": "a", "text": { "en": "Two values give two ciphertexts that are easy to guess" } },
+        { "id": "b", "text": { "en": "Two values give a longer column, so the table grows" } },
+        { "id": "c", "text": { "en": "Each row gets another ciphertext, so filters fail" } },
+        { "id": "d", "text": { "en": "Short values are not encrypted and stay readable" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic leaks equality patterns; low-cardinality domains collapse to a lookup exercise (the rarer ciphertext is 'F'...). Length ([[b]]) and size ([[c]]) aren't the issue. Microsoft explicitly warns about exactly this ([[d]])." },
+      "explanation": { "en": "Equal values give equal ciphertexts, and the number of rows shows which one is which. A longer column ([[b]]) isn't a security risk, different ciphertexts per row ([[c]]) come from randomized encryption, and short values are encrypted too ([[d]])." },
       "example": { "en": "Low-cardinality + sensitive → randomized; use deterministic only where lookup is required and cardinality is high." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/deterministic-randomized"
     },
     {
       "id": "d2-enc-0005",
@@ -79,7 +83,8 @@
       "answer": ["a"],
       "explanation": { "en": "Enclaves run computations on plaintext inside a hardware/VBS-protected enclave the host can't inspect — enabling rich computations (ranges, LIKE, sorting) on randomized-encrypted data. Classic randomized ([[b]]) supports no operations; TDE ([[c]]) doesn't protect from DBAs; DDM ([[d]]) isn't encryption." },
       "example": { "en": "'Rich computations on encrypted data' is the enclave signature phrase." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"],
+      "diagram": "d2-encryption/pick-protection"
     },
     {
       "id": "d2-enc-0006",
@@ -117,7 +122,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "At rest wholesale → TDE; in transit → TLS; in use/from admins → AE; selective server-side → ENCRYPTBYKEY. The four-threat matrix decides every 'which encryption' question." },
       "example": { "en": "First question to ask any scenario: WHO is the adversary?" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"],
+      "diagram": "d2-encryption/where-is-plaintext"
     },
     {
       "id": "d2-enc-0008",
@@ -125,15 +131,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In the classic SQL Server encryption hierarchy, what directly protects a symmetric key used with ENCRYPTBYKEY?" },
       "options": [
-        { "id": "a", "text": { "en": "A certificate (or asymmetric key / password) in the database" } },
-        { "id": "b", "text": { "en": "The Windows page file" } },
-        { "id": "c", "text": { "en": "The CEK" } },
-        { "id": "d", "text": { "en": "Nothing — symmetric keys are stored raw" } }
+        { "id": "a", "text": { "en": "A certificate or asymmetric key" } },
+        { "id": "b", "text": { "en": "A column encryption key (CEK)" } },
+        { "id": "c", "text": { "en": "A shared access signature" } },
+        { "id": "d", "text": { "en": "A server audit specification" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hierarchy: SMK → DMK → certificate/asymmetric key → symmetric key → data. The CEK ([[c]]) belongs to Always Encrypted, a different stack. Keys are never stored raw ([[d]]), and the page file ([[b]]) is noise." },
+      "explanation": { "en": "The chain is: service master key, database master key, certificate, symmetric key, data. A password is possible too. The column encryption key ([[b]]) belongs to Always Encrypted, a shared access signature ([[c]]) opens Azure Storage, and an audit specification ([[d]]) says what is recorded." },
       "example": { "en": "CREATE SYMMETRIC KEY K WITH ALGORITHM = AES_256 ENCRYPTION BY CERTIFICATE C;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"],
+      "diagram": "d2-encryption/key-hierarchy"
     },
     {
       "id": "d2-enc-0009",
@@ -162,7 +169,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "ENCRYPTBYKEY/DECRYPTBYKEY pair with an opened symmetric key (DECRYPTBYKEY needs no key GUID — it reads it from the ciphertext header). HASHBYTES is one-way (no decryption, hence no UNHASH — it doesn't exist). ENCRYPTBYPASSPHRASE pairs with DECRYPTBYPASSPHRASE, not the key infrastructure." },
       "example": { "en": "Hash for verification (passwords), encrypt for retrieval (card numbers) — different tools." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/encryptbykey-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/encryptbykey-transact-sql"],
+      "diagram": "d2-encryption/key-hierarchy"
     },
     {
       "id": "d2-enc-0010",
@@ -170,15 +178,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the critical operational difference between TDE and Always Encrypted for an application developer?" },
       "options": [
-        { "id": "a", "text": { "en": "TDE is invisible to queries; AE restricts operations on protected columns and requires driver support" } },
-        { "id": "b", "text": { "en": "TDE requires app changes; AE doesn't" } },
-        { "id": "c", "text": { "en": "Both require identical app changes" } },
-        { "id": "d", "text": { "en": "AE encrypts backups; TDE doesn't" } }
+        { "id": "a", "text": { "en": "TDE needs no change in the application, Always Encrypted does" } },
+        { "id": "b", "text": { "en": "Always Encrypted needs no change in the application, TDE does" } },
+        { "id": "c", "text": { "en": "TDE and Always Encrypted both need a new connection string" } },
+        { "id": "d", "text": { "en": "TDE and Always Encrypted both need queries with parameters" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TDE lives below the query layer (apps unaffected); AE moves crypto into the client — parameterization requirements, operation restrictions, enabled connection strings. ([[b]]) reverses it. TDE does cover backups ([[d]] reversed)." },
+      "explanation": { "en": "TDE works below the queries, on the files. With Always Encrypted the driver encrypts, so you need a suitable driver, a setting in the connection string and parameters, and some operations aren't possible. The second option ([[b]]) swaps them, and for TDE neither the connection string ([[c]]) nor the queries ([[d]]) change." },
       "example": { "en": "'No application changes allowed' + at-rest requirement → TDE. Column secrecy from admins → accept AE's constraints." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption"],
+      "diagram": "d2-encryption/where-is-plaintext"
     },
     {
       "id": "d2-enc-0011",
@@ -186,13 +195,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "During CMK rotation for Always Encrypted, what gets re-encrypted?" },
       "options": [
-        { "id": "a", "text": { "en": "Only the CEKs — the table data itself is untouched" } },
-        { "id": "b", "text": { "en": "All table data, row by row" } },
-        { "id": "c", "text": { "en": "Nothing — rotation is metadata-only" } },
-        { "id": "d", "text": { "en": "The entire database file" } }
+        { "id": "a", "text": { "en": "The column encryption keys" } },
+        { "id": "b", "text": { "en": "The rows of the encrypted columns" } },
+        { "id": "c", "text": { "en": "The files of the database" } },
+        { "id": "d", "text": { "en": "The passwords of the logins" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Because data is encrypted by CEKs, rotating the master key means decrypting/re-encrypting those small CEK values with the new CMK — fast and online. Full data rewrite ([[b]]) is what CEK rotation would cost. It's more than pure metadata ([[c]]) — CEK ciphertexts change. Files ([[d]]) are TDE territory." },
+      "explanation": { "en": "The master key protects only the column encryption keys, so just these small values are written again. The rows ([[b]]) are encrypted again when a column encryption key changes, the files ([[c]]) belong to TDE, and logins ([[d]]) aren't involved." },
       "example": { "en": "Key-rotation cost asymmetry is why the two-tier CMK/CEK design exists." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/rotate-always-encrypted-keys-using-ssms"]
     },
@@ -202,13 +211,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which Azure service is the recommended enterprise store for Column Master Keys?" },
       "options": [
-        { "id": "a", "text": { "en": "Azure Key Vault (incl. Managed HSM)" } },
+        { "id": "a", "text": { "en": "Azure Key Vault" } },
         { "id": "b", "text": { "en": "Azure Blob Storage" } },
-        { "id": "c", "text": { "en": "A table in the same database" } },
-        { "id": "d", "text": { "en": "App Service configuration" } }
+        { "id": "c", "text": { "en": "Azure App Configuration" } },
+        { "id": "d", "text": { "en": "A table in the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Key Vault provides access policies/RBAC, rotation, auditing and HSM backing — the canonical CMK home. Blob storage ([[b]]) is unmanaged bytes, in-database storage ([[c]]) breaks the model entirely, and app settings ([[d]]) leak through deployment tooling." },
+      "explanation": { "en": "It has permissions, rotation, logs and hardware protection for keys, also as Managed HSM. Blob Storage ([[b]]) and App Configuration ([[c]]) aren't made for keys, and in the database ([[d]]) the server could read the key." },
       "example": { "en": "Grant the app's managed identity get/unwrapKey on the vault — no secrets in config." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/create-and-store-column-master-keys-always-encrypted"]
     },
@@ -218,13 +227,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An ad-hoc UPDATE in SSMS sets an AE-encrypted column to a literal value and fails with 'Encryption scheme mismatch'. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "Plaintext literals can't be sent for encrypted columns; values must be parameterized so the enabled driver encrypts them" } },
-        { "id": "b", "text": { "en": "The column is corrupted" } },
-        { "id": "c", "text": { "en": "UPDATE is banned on encrypted columns" } },
-        { "id": "d", "text": { "en": "SSMS can never work with AE" } }
+        { "id": "a", "text": { "en": "The value was sent as plain text instead of a parameter" } },
+        { "id": "b", "text": { "en": "The value was encrypted with the master key of the server" } },
+        { "id": "c", "text": { "en": "The column can be changed by an application, not in SSMS" } },
+        { "id": "d", "text": { "en": "The column accepts no updates after it was encrypted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The server compares what you sent (plaintext) with what the column expects (ciphertext) — mismatch. Parameterize (SSMS: enable Parameterization for Always Encrypted on an enabled connection) so the driver encrypts @p before sending. Updates are fine when done correctly ([[c]]), and SSMS does support AE workflows ([[d]])." },
+      "explanation": { "en": "The server compares the encryption of the value with that of the column. With \"Parameterization for Always Encrypted\" SSMS turns the literal into a parameter, and the driver encrypts it. The value wasn't encrypted at all ([[b]]), SSMS can work with such columns ([[c]]), and updates are possible ([[d]])." },
       "example": { "en": "DECLARE @ssn CHAR(11) = '...'; UPDATE ... SET SSN = @ssn; -- with AE-enabled, parameterized connection" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-query-columns-ssms"]
     },
@@ -242,7 +251,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "no" },
       "explanation": { "en": "TDE covers files AND backups, transparently (no app changes), and is default-on in Azure SQL. It does nothing against authorized queries — data decrypts on page read for anyone with SELECT permission. Transparent = invisible to apps AND to logged-in attackers." },
       "example": { "en": "TDE answers 'stolen .bak file' scenarios, never 'malicious insider' ones." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption"],
+      "diagram": "d2-encryption/where-is-plaintext"
     },
     {
       "id": "d2-enc-0015",
@@ -250,13 +260,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two AE columns must be JOINed on equality (Orders.CustSSN = Customers.SSN). What must be true?" },
       "options": [
-        { "id": "a", "text": { "en": "Both columns use DETERMINISTIC encryption with the SAME column encryption key" } },
-        { "id": "b", "text": { "en": "Both use randomized encryption" } },
-        { "id": "c", "text": { "en": "Any combination works" } },
-        { "id": "d", "text": { "en": "Joins are impossible under AE" } }
+        { "id": "a", "text": { "en": "Both are deterministic and use the same key" } },
+        { "id": "b", "text": { "en": "Both are deterministic and use different keys" } },
+        { "id": "c", "text": { "en": "Both are randomized and use the same key" } },
+        { "id": "d", "text": { "en": "Both are in tables of the same schema" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ciphertext-equality joins require identical ciphertexts for identical plaintexts: deterministic type AND the same CEK on both sides. Randomized ([[b]]) never matches. Mixed keys/types ([[c]]) produce incomparable ciphertexts. Deterministic joins are supported ([[d]])." },
+      "explanation": { "en": "Only then do equal values have equal ciphertexts. With different keys ([[b]]) or randomized encryption ([[c]]) the ciphertexts never match, and the schema ([[d]]) doesn't matter." },
       "example": { "en": "Plan shared CEKs for columns that join — a design-time decision." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -266,13 +276,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "HASHBYTES('SHA2_256', Password) differs from encryption because hashing is:" },
       "options": [
-        { "id": "a", "text": { "en": "One-way — you can verify a value matches but never recover the original" } },
-        { "id": "b", "text": { "en": "Reversible with the right key" } },
-        { "id": "c", "text": { "en": "Faster encryption" } },
-        { "id": "d", "text": { "en": "Only for numbers" } }
+        { "id": "a", "text": { "en": "One-way: the original cannot be calculated back" } },
+        { "id": "b", "text": { "en": "One-way: the result is different for each call" } },
+        { "id": "c", "text": { "en": "Two-way: the original is returned with the key" } },
+        { "id": "d", "text": { "en": "Two-way: the original is returned with the salt" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hashes have no inverse — ideal for passwords (verify by re-hashing + compare, with salt), wrong for data you must read back (card numbers → encryption). Reversibility ([[b]]) defines encryption, not hashing. ([[c]]) and ([[d]]) are category errors." },
+      "explanation": { "en": "You check a password by calculating the hash again and comparing. The same input always gives the same hash ([[b]]), a key ([[c]]) returns the original only with encryption, and a salt ([[d]]) makes hashes different per user but doesn't open them." },
       "example": { "en": "Store: salt + HASHBYTES('SHA2_512', salt + password). Never ENCRYPTBYKEY for passwords." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql"]
     },
@@ -282,13 +292,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Secure enclaves: what prevents the SQL Server host administrator from reading plaintext inside the enclave?" },
       "options": [
-        { "id": "a", "text": { "en": "Hardware/hypervisor isolation (VBS or SGX) — host processes can't inspect enclave memory, and the client attests the enclave before sending keys" } },
-        { "id": "b", "text": { "en": "An operating system password" } },
-        { "id": "c", "text": { "en": "Obfuscated code" } },
-        { "id": "d", "text": { "en": "Nothing — admins can read enclave memory" } }
+        { "id": "a", "text": { "en": "The memory is isolated by the hypervisor or the processor" } },
+        { "id": "b", "text": { "en": "The memory is protected by a password of the administrator" } },
+        { "id": "c", "text": { "en": "The memory is encrypted with the key of the database" } },
+        { "id": "d", "text": { "en": "The memory is cleared after each statement" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Enclave memory is protected by the platform (virtualization-based security or Intel SGX); **attestation** proves to the client that a genuine, untampered enclave is running before CEKs are released to it. Passwords ([[b]]) and obfuscation ([[c]]) are not isolation; ([[d]]) would void the feature." },
+      "explanation": { "en": "The technology is VBS or Intel SGX, and attestation shows the client that the enclave is genuine before it gets keys. A password ([[b]]) would be known to the administrator, the key of the database ([[c]]) belongs to TDE, and clearing the memory ([[d]]) wouldn't help while a statement runs." },
       "example": { "en": "Attestation services (e.g. Microsoft Azure Attestation) are part of enclave deployment questions." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
     },
@@ -298,13 +308,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "GDPR-driven requirement: the app must read card numbers, auditors accept server-side key management, DBAs are trusted operationally. Minimal-friction choice?" },
       "options": [
-        { "id": "a", "text": { "en": "Column-level ENCRYPTBYKEY with the database key hierarchy (optionally procedures wrapping access)" } },
-        { "id": "b", "text": { "en": "Always Encrypted with enclaves" } },
-        { "id": "c", "text": { "en": "No encryption, just masking" } },
-        { "id": "d", "text": { "en": "Store card numbers in plain text with TLS" } }
+        { "id": "a", "text": { "en": "Column encryption with ENCRYPTBYKEY" } },
+        { "id": "b", "text": { "en": "Always Encrypted with secure enclaves" } },
+        { "id": "c", "text": { "en": "Dynamic data masking of the card number" } },
+        { "id": "d", "text": { "en": "TLS for each connection to the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When the threat model trusts server admins, the classic hierarchy delivers selective encryption with zero client/driver changes — simpler than AE ([[b]]), which earns its complexity only when admins are IN the threat model. Masking ([[c]]) isn't encryption; TLS-only ([[d]]) leaves rest exposure." },
+      "explanation": { "en": "The administrators are trusted, so keys on the server are fine, and the client needs no change. Always Encrypted ([[b]]) is for the case where they aren't trusted, masking ([[c]]) leaves the stored data readable, and TLS ([[d]]) protects only the network." },
       "example": { "en": "Match mechanism strength to the ACTUAL adversary — over-engineering is also a wrong answer." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encrypt-a-column-of-data"]
     },
@@ -343,13 +353,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Who can decrypt data protected by classic column-level encryption (ENCRYPTBYKEY), in principle?" },
       "options": [
-        { "id": "a", "text": { "en": "Anyone with sufficient database permissions on the keys/certificates — including privileged admins" } },
-        { "id": "b", "text": { "en": "Nobody but the application vendor" } },
-        { "id": "c", "text": { "en": "Only Windows administrators" } },
-        { "id": "d", "text": { "en": "Decryption is impossible once encrypted" } }
+        { "id": "a", "text": { "en": "Whoever has permission on the keys, also administrators" } },
+        { "id": "b", "text": { "en": "Whoever has SELECT on the table, also without the keys" } },
+        { "id": "c", "text": { "en": "The application alone, because it stores the keys" } },
+        { "id": "d", "text": { "en": "Nobody, because the encryption is one-way" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The server holds the whole key chain; CONTROL-level principals can open keys and decrypt — the fundamental threat-model difference from AE. Vendors ([[b]]) and OS admins ([[c]]) aren't the boundary; and reversibility is the point of encryption ([[d]])." },
+      "explanation": { "en": "The server has the whole chain of keys, which is the big difference from Always Encrypted. Without the key ([[b]]) DECRYPTBYKEY returns NULL, keys in the application ([[c]]) are the model of Always Encrypted, and only hashing is one-way ([[d]])." },
       "example": { "en": "Exam phrasing: 'protects data at rest within the database, but not from administrators'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"]
     },
@@ -359,15 +369,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which operations remain possible on a RANDOMIZED Always Encrypted column WITHOUT enclaves?" },
       "options": [
-        { "id": "a", "text": { "en": "Storing and retrieving the value (decrypted client-side) — no server-side computation at all" } },
-        { "id": "b", "text": { "en": "Equality filters" } },
-        { "id": "c", "text": { "en": "ORDER BY" } },
-        { "id": "d", "text": { "en": "LIKE searches" } }
+        { "id": "a", "text": { "en": "Storing it and reading it in the client" } },
+        { "id": "b", "text": { "en": "Finding a value with an equality filter" } },
+        { "id": "c", "text": { "en": "Finding a part of a value with LIKE" } },
+        { "id": "d", "text": { "en": "Sorting the values with ORDER BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Randomized columns are opaque blobs to the server: insert/select round-trips work (the client decrypts), but no predicates, sorts or pattern matches ([[b,c,d]] all need enclaves or deterministic). Maximum secrecy, minimum computability." },
+      "explanation": { "en": "For the server the values are only bytes. An equality filter ([[b]]) needs deterministic encryption, and LIKE ([[c]]) and sorting ([[d]]) need an enclave." },
       "example": { "en": "Design: filter on other columns, retrieve the randomized ones for display." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/deterministic-randomized"
     },
     {
       "id": "d2-enc-0022",
@@ -375,13 +386,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which statement about encryption in transit for Azure SQL is true?" },
       "options": [
-        { "id": "a", "text": { "en": "Connections are TLS-encrypted; Azure SQL enforces encryption in transit" } },
-        { "id": "b", "text": { "en": "Transit encryption must be bought separately" } },
-        { "id": "c", "text": { "en": "Only AE-enabled apps get TLS" } },
-        { "id": "d", "text": { "en": "TLS replaces the need for at-rest encryption" } }
+        { "id": "a", "text": { "en": "Connections are encrypted with TLS by default" } },
+        { "id": "b", "text": { "en": "Connections are encrypted after you buy an add-on" } },
+        { "id": "c", "text": { "en": "Connections are encrypted with Always Encrypted" } },
+        { "id": "d", "text": { "en": "Connections are encrypted, so TDE is not needed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL requires encrypted connections (TLS); it's part of the platform, not an add-on ([[b]]) and independent of AE ([[c]]). Layers are complementary — transit encryption does nothing for files at rest ([[d]])." },
+      "explanation": { "en": "TLS is a part of the platform and costs nothing extra ([[b]]). It works for each client, with or without Always Encrypted ([[c]]), and it protects the network, not the files and backups ([[d]])." },
       "example": { "en": "Defense in depth: TLS + TDE + (AE where the threat model demands)." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/security-overview"]
     },
@@ -406,15 +417,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Backups of an Always Encrypted database are restored to a dev server. What can dev admins see in the protected columns?" },
       "options": [
-        { "id": "a", "text": { "en": "Only ciphertext — without the CMK they cannot decrypt, making AE backups inherently safe for key-less environments" } },
-        { "id": "b", "text": { "en": "Plaintext — restore decrypts data" } },
-        { "id": "c", "text": { "en": "Nothing — the restore fails" } },
-        { "id": "d", "text": { "en": "Masked values" } }
+        { "id": "a", "text": { "en": "The encrypted values, because the keys are missing" } },
+        { "id": "b", "text": { "en": "The real values, because a restore decrypts them" } },
+        { "id": "c", "text": { "en": "The masked values, because they are not the owner" } },
+        { "id": "d", "text": { "en": "No values, because the restore ends with an error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ciphertext travels with backups; keys don't. Restores succeed ([[c]] is wrong) but protected data stays opaque ([[b]] is wrong) — a feature for dev/test refresh workflows. Masking ([[d]]) is a different feature." },
+      "explanation": { "en": "The column master key isn't part of the backup, so such a copy is safe for a test server. A restore doesn't decrypt ([[b]]), masking ([[c]]) is another feature, and the restore works normally ([[d]])." },
       "example": { "en": "Pair with synthetic test data generation for usable dev environments." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/always-encrypted-keys"
     },
     {
       "id": "d2-enc-0025",
@@ -422,13 +434,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Access to CMKs in Azure Key Vault should be granted to applications via:" },
       "options": [
-        { "id": "a", "text": { "en": "Managed identities with least-privilege key permissions (get/unwrapKey)" } },
-        { "id": "b", "text": { "en": "A shared master password in source code" } },
-        { "id": "c", "text": { "en": "Public anonymous access" } },
-        { "id": "d", "text": { "en": "Copying the key into appsettings.json" } }
+        { "id": "a", "text": { "en": "A managed identity with the key permissions it needs" } },
+        { "id": "b", "text": { "en": "A managed identity with the role Owner on the vault" } },
+        { "id": "c", "text": { "en": "A client secret that is stored in the source code" } },
+        { "id": "d", "text": { "en": "A copy of the key in the file appsettings.json" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity + scoped vault permissions = no secrets anywhere, auditable key usage. Hard-coded passwords ([[b]]), public access ([[c]]) and config-file keys ([[d]]) each reintroduce the leak the vault exists to prevent." },
+      "explanation": { "en": "There's no secret to store, and the identity can only read and unwrap keys. Owner ([[b]]) is far too much, and a secret in the code ([[c]]) or a key in a file ([[d]]) can be copied by many people." },
       "example": { "en": "This bridges to Domain 2's 'passwordless' bullet — the same identity pattern everywhere." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/create-and-store-column-master-keys-always-encrypted"]
     },
@@ -438,13 +450,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why can't you index a RANDOMIZED Always Encrypted column with a regular B-tree (without enclaves)?" },
       "options": [
-        { "id": "a", "text": { "en": "Index order would be meaningless: ciphertexts don't preserve plaintext order, and identical values differ in ciphertext" } },
-        { "id": "b", "text": { "en": "Indexes are disabled database-wide by AE" } },
-        { "id": "c", "text": { "en": "The column is too long" } },
-        { "id": "d", "text": { "en": "You can — it works normally" } }
+        { "id": "a", "text": { "en": "Equal values look different, and there is no useful order" } },
+        { "id": "b", "text": { "en": "Equal values look the same, so the index has duplicates" } },
+        { "id": "c", "text": { "en": "The encrypted value is too long for the key of an index" } },
+        { "id": "d", "text": { "en": "The encryption allows no index on the whole table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "B-trees need stable, order-preserving keys; randomized encryption destroys both properties by design. Other columns index normally ([[b]]). Length ([[c]]) isn't the principle. Deterministic columns CAN be indexed (for equality) — randomized cannot ([[d]]). Enclave-enabled indexes change this story on supported platforms." },
+      "explanation": { "en": "An index has to find equal values and keep an order. Equal ciphertexts ([[b]]) come from deterministic encryption, which can be indexed, the length ([[c]]) isn't the reason, and other columns can still have indexes ([[d]])." },
       "example": { "en": "Encryption type choice = queryability choice. Decide per column at design time." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -470,13 +482,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A report user WITHOUT access to the CMK queries an AE-protected column through an enabled connection. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The query fails (or returns ciphertext on a non-enabled connection) — key access is required for decryption" } },
-        { "id": "b", "text": { "en": "The server decrypts for them" } },
-        { "id": "c", "text": { "en": "They see masked values" } },
-        { "id": "d", "text": { "en": "They see NULLs" } }
+        { "id": "a", "text": { "en": "The query fails, because the key cannot be read" } },
+        { "id": "b", "text": { "en": "The query works, because the server decrypts" } },
+        { "id": "c", "text": { "en": "The query works, but the values are masked" } },
+        { "id": "d", "text": { "en": "The query works, but the values are NULL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Decryption requires CMK access (Key Vault permission / cert private key); without it the driver can't unwrap the CEK — errors on enabled connections, raw varbinary on plain ones. The server never decrypts ([[b]]). Masking ([[c]]) and NULLs ([[d]]) are different mechanisms." },
+      "explanation": { "en": "The driver has to unwrap the column encryption key and has no access to the master key. The server can't decrypt ([[b]]), masking ([[c]]) is another feature, and the driver reports an error instead of NULL ([[d]]). Without column encryption in the connection the user would see the ciphertext." },
       "example": { "en": "AE adds a second authorization layer: database permission AND key permission." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -486,29 +498,30 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which is NOT an encryption feature?" },
       "options": [
-        { "id": "a", "text": { "en": "Dynamic Data Masking" } },
-        { "id": "b", "text": { "en": "Always Encrypted" } },
-        { "id": "c", "text": { "en": "TDE" } },
+        { "id": "a", "text": { "en": "Dynamic data masking" } },
+        { "id": "b", "text": { "en": "Transparent data encryption" } },
+        { "id": "c", "text": { "en": "Always Encrypted" } },
         { "id": "d", "text": { "en": "ENCRYPTBYKEY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DDM rewrites RESULTS for display; the stored data remains plaintext and any permitted query path can reveal it — obfuscation, not cryptography. The other three perform real encryption at different layers." },
+      "explanation": { "en": "Masking changes what a query shows, and the stored data stays readable. TDE ([[b]]) encrypts the files, Always Encrypted ([[c]]) encrypts columns in the client, and ENCRYPTBYKEY ([[d]]) encrypts values on the server." },
       "example": { "en": "Masking vs encryption is a guaranteed discriminator question — DDM protects from accidental viewing, not from attackers." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking"],
+      "diagram": "d2-encryption/pick-protection"
     },
     {
       "id": "d2-enc-0030",
       "domain": "secure-optimize-deploy", "topic": "t-security", "subtopic": "d2-encryption",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "ENCRYPTBYPASSPHRASE('secret', Data) compared with the key-hierarchy approach:" },
+      "text": { "en": "How does ENCRYPTBYPASSPHRASE('secret', Data) compare with the key-hierarchy approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Simpler (no key objects) but the passphrase must be managed by the caller and appears in T-SQL — weaker operationally" } },
-        { "id": "b", "text": { "en": "More secure in every way" } },
-        { "id": "c", "text": { "en": "It is asymmetric encryption" } },
-        { "id": "d", "text": { "en": "It cannot be decrypted" } }
+        { "id": "a", "text": { "en": "It needs no key objects, but the phrase is in the T-SQL" } },
+        { "id": "b", "text": { "en": "It needs no key objects, and nobody can see the phrase" } },
+        { "id": "c", "text": { "en": "It needs a certificate, which protects the phrase" } },
+        { "id": "d", "text": { "en": "It needs a key pair, because it is asymmetric" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Passphrase functions trade infrastructure for exposure: the secret rides in statements (plan cache, traces, logs!) and rotation is manual. The hierarchy centralizes and protects keys. ([[b]]) inverts the trade; it's symmetric ([[c]]); DECRYPTBYPASSPHRASE exists ([[d]])." },
+      "explanation": { "en": "It's simple, but the caller has to keep the phrase safe, and it can appear in traces and code. So it isn't hidden ([[b]]), it works without a certificate ([[c]]), and the encryption is symmetric ([[d]])." },
       "example": { "en": "If you see a passphrase literal in code, flag it in review — observability surfaces leak it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/encryptbypassphrase-transact-sql"]
     },
@@ -525,7 +538,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "Cloud-operator protection and key/data duty separation are AE's defining scenarios (keys live with security officers, data with DBAs). Whole-database, zero-app-change at-rest encryption is TDE's sentence." },
       "example": { "en": "Requirement-phrase pattern matching wins these questions quickly and safely." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"],
+      "diagram": "d2-encryption/pick-protection"
     },
     {
       "id": "d2-enc-0032",
@@ -533,13 +547,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does the AEAD_AES_256_CBC_HMAC_SHA_256 algorithm name tell you about AE's encryption?" },
       "options": [
-        { "id": "a", "text": { "en": "Authenticated encryption: AES-256 confidentiality plus HMAC integrity — tampering with ciphertext is detected" } },
-        { "id": "b", "text": { "en": "It is a hashing-only scheme" } },
-        { "id": "c", "text": { "en": "It uses 56-bit DES" } },
-        { "id": "d", "text": { "en": "The algorithm is configurable per query" } }
+        { "id": "a", "text": { "en": "It encrypts with AES-256 and detects changed values" } },
+        { "id": "b", "text": { "en": "It creates a 256-bit hash that cannot be decrypted" } },
+        { "id": "c", "text": { "en": "It encrypts with DES, as the number 56 shows" } },
+        { "id": "d", "text": { "en": "It is chosen again by the driver for each query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AEAD = authenticated encryption with associated data: modification of stored ciphertext fails decryption rather than yielding garbage silently. It encrypts (not hash-only, [[b]]), uses AES-256 (not DES, [[c]]), and is fixed per column at definition time ([[d]])." },
+      "explanation": { "en": "AEAD means authenticated encryption: the HMAC part shows when a ciphertext was changed. The value can be decrypted, so it isn't just a hash ([[b]]), the number is 256 and the method AES ([[c]]), and the algorithm is fixed when the column is defined ([[d]])." },
       "example": { "en": "Integrity protection matters: an attacker who can WRITE ciphertext still can't forge values." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-cryptography"]
     },
@@ -549,13 +563,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A company needs AE-protected data searchable by exact account number AND the security team worries about ciphertext pattern analysis across the 10M-row table. Reasonable mitigation?" },
       "options": [
-        { "id": "a", "text": { "en": "Accept deterministic for the high-cardinality account number (patterns reveal little when values are unique) while using randomized for low-cardinality sensitive columns" } },
-        { "id": "b", "text": { "en": "Use randomized everywhere and drop the search requirement silently" } },
-        { "id": "c", "text": { "en": "Use deterministic everywhere including status flags" } },
-        { "id": "d", "text": { "en": "Store plaintext but rename the column" } }
+        { "id": "a", "text": { "en": "Deterministic for account numbers, randomized for flags" } },
+        { "id": "b", "text": { "en": "Deterministic for flags, randomized for account numbers" } },
+        { "id": "c", "text": { "en": "Deterministic for both, because both are in one table" } },
+        { "id": "d", "text": { "en": "Randomized for both, because it is more secure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic leakage is equality patterns; for near-unique values that leakage approximates nothing useful, while low-cardinality columns (flags, categories) genuinely suffer — so split the strategy per column. ([[b]]) breaks requirements unilaterally, ([[c]]) maximizes leakage, ([[d]]) is security theater." },
+      "explanation": { "en": "Account numbers are almost unique, so equal ciphertexts reveal little, and the search works. The reverse ([[b]]) loses the search and exposes the flags, deterministic for both ([[c]]) exposes the flags too, and randomized for both ([[d]]) makes the search impossible." },
       "example": { "en": "Cardinality-aware encryption-type selection is the designed 'hard' version of the deterministic/randomized question." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -581,13 +595,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The dev team wants to log decrypted card numbers 'temporarily for debugging'. Correct response?" },
       "options": [
-        { "id": "a", "text": { "en": "Refuse: logs are an unprotected copy outside every encryption boundary; debug with masked/last-4 values" } },
-        { "id": "b", "text": { "en": "Allow it since the database is encrypted" } },
-        { "id": "c", "text": { "en": "Allow if the log file is renamed .tmp" } },
-        { "id": "d", "text": { "en": "Encrypt the whole log server with TDE" } }
+        { "id": "a", "text": { "en": "Refuse, and log the last four digits instead" } },
+        { "id": "b", "text": { "en": "Agree, because the database is encrypted" } },
+        { "id": "c", "text": { "en": "Agree, if the log file is deleted in a week" } },
+        { "id": "d", "text": { "en": "Agree, if the log server uses TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Encryption protects the database; plaintext exfiltrated into logs recreates the exposure elsewhere (and violates PCI-style rules outright). 'Database is encrypted' ([[b]]) is the classic fallacy; file renaming ([[c]]) is nothing; TDE on a log server ([[d]]) still leaves authorized-read exposure and misses the point." },
+      "explanation": { "en": "A log is a readable copy outside the protection of the database. The encryption of the database ([[b]]) doesn't cover it, one week ([[c]]) is long enough for a leak, and with TDE ([[d]]) everyone who can read the log still sees the numbers." },
       "example": { "en": "Data protection follows the DATA, not the original container." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"]
     },
@@ -597,13 +611,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Always Encrypted is supported by which client stack component?" },
       "options": [
-        { "id": "a", "text": { "en": "Modern Microsoft drivers (ADO.NET/Microsoft.Data.SqlClient, JDBC, ODBC) with column encryption enabled" } },
-        { "id": "b", "text": { "en": "Any driver automatically" } },
-        { "id": "c", "text": { "en": "Only SSMS" } },
-        { "id": "d", "text": { "en": "A browser plug-in" } }
+        { "id": "a", "text": { "en": "A Microsoft driver with column encryption enabled" } },
+        { "id": "b", "text": { "en": "SQL Server Management Studio, but no application" } },
+        { "id": "c", "text": { "en": "A browser extension that reads the certificate" } },
+        { "id": "d", "text": { "en": "Each driver, because the server does the work" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AE lives in the driver; supported Microsoft drivers implement the key retrieval and crypto. Arbitrary/old drivers see ciphertext ([[b]]). SSMS is just one AE-capable client ([[c]]). Browsers ([[d]]) don't speak TDS." },
+      "explanation": { "en": "Examples are Microsoft.Data.SqlClient, JDBC and ODBC. SSMS uses such a driver, and applications can as well ([[b]]), a browser isn't involved ([[c]]), and the server has no keys, so the driver has to do the work ([[d]])." },
       "example": { "en": "Driver support is a deployment-checklist item for AE adoption." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-client-development"]
     },
@@ -627,21 +641,22 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Four similarly-named keys, three different features: CMK/CEK belong to Always Encrypted, DMK to the classic hierarchy, DEK to TDE. Mixing them up is the question's design." },
       "example": { "en": "Feature → key vocabulary: AE (CMK, CEK) | hierarchy (SMK, DMK, certs) | TDE (DEK)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/encryption-hierarchy"],
+      "diagram": "d2-encryption/always-encrypted-keys"
     },
     {
       "id": "d2-enc-0038",
       "domain": "secure-optimize-deploy", "topic": "t-security", "subtopic": "d2-encryption",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "Enclave attestation in Always Encrypted with secure enclaves serves to:" },
+      "text": { "en": "What does enclave attestation do in Always Encrypted with secure enclaves?" },
       "options": [
-        { "id": "a", "text": { "en": "Prove to the client that a genuine, untampered enclave is running before keys are shared with it" } },
-        { "id": "b", "text": { "en": "Speed up queries" } },
-        { "id": "c", "text": { "en": "Compress enclave memory" } },
-        { "id": "d", "text": { "en": "Authenticate end users" } }
+        { "id": "a", "text": { "en": "It proves that the enclave is genuine" } },
+        { "id": "b", "text": { "en": "It makes queries in the enclave faster" } },
+        { "id": "c", "text": { "en": "It compresses the memory of the enclave" } },
+        { "id": "d", "text": { "en": "It signs the user in to the enclave" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Attestation is trust bootstrapping: the client verifies enclave identity/integrity (via an attestation service) before releasing CEKs into it. It's security, not performance ([[b]]) or memory management ([[c]]), and user auth ([[d]]) is a separate layer." },
+      "explanation": { "en": "The client checks this before it sends keys to the enclave. It's about trust and not about speed ([[b]]) or memory ([[c]]), and users sign in to the database as usual ([[d]])." },
       "example": { "en": "No successful attestation → no keys → no enclave computations. Fail-closed." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-enclaves"]
     },
@@ -651,13 +666,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "After enabling AE on columns, application INSERTs via an OLD driver (no AE support) behave how?" },
       "options": [
-        { "id": "a", "text": { "en": "They fail — the driver sends plaintext where ciphertext is required (and reads return raw binary)" } },
-        { "id": "b", "text": { "en": "They work transparently" } },
-        { "id": "c", "text": { "en": "The server encrypts on their behalf" } },
-        { "id": "d", "text": { "en": "Data is silently stored unencrypted" } }
+        { "id": "a", "text": { "en": "They fail, because the values arrive as plain text" } },
+        { "id": "b", "text": { "en": "They work, because the server encrypts the values" } },
+        { "id": "c", "text": { "en": "They work, but the values are stored as plain text" } },
+        { "id": "d", "text": { "en": "They work, because the driver plays no part in it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without an AE-aware driver, writes mismatch the column's encryption requirements and error out; the server never encrypts for clients ([[c]] — it has no keys), nothing bypasses the column definition ([[d]]). Driver upgrades are part of AE rollout planning ([[b]] is the wish, not the reality)." },
+      "explanation": { "en": "The column accepts only encrypted values, so plan new drivers before you turn it on. The server has no keys to encrypt with ([[b]]), it doesn't store plain text in such a column ([[c]]), and the driver does the encryption ([[d]])." },
       "example": { "en": "Inventory every consuming app's driver version before flipping columns to ENCRYPTED." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-client-development"]
     },
@@ -667,13 +682,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Performance: what's the main query-plan consequence of filtering on a deterministic AE column vs a plaintext column?" },
       "options": [
-        { "id": "a", "text": { "en": "Equality still seeks (ciphertext index), but the optimizer loses histogram insight into plaintext value distribution, and only equality predicates are usable" } },
-        { "id": "b", "text": { "en": "All queries become table scans forever" } },
-        { "id": "c", "text": { "en": "Plans are identical in every way" } },
-        { "id": "d", "text": { "en": "The server decrypts per row to evaluate predicates" } }
+        { "id": "a", "text": { "en": "Equality can use an index, but ranges cannot" } },
+        { "id": "b", "text": { "en": "Equality reads the whole table, as ranges do" } },
+        { "id": "c", "text": { "en": "Equality and ranges both work as before" } },
+        { "id": "d", "text": { "en": "Equality is checked after the server decrypts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deterministic equality is index-seekable on ciphertext, but ranges/LIKE/functions are gone and statistics describe ciphertext, not business values. Not everything scans ([[b]]), plans aren't identical ([[c]]), and the server never decrypts ([[d]]) — that's the entire model." },
+      "explanation": { "en": "Equal values have equal ciphertexts, so a seek is possible, but the order of the values is lost. So not each query is a scan ([[b]]), ranges don't work ([[c]]), and the server never decrypts ([[d]]). The statistics also describe ciphertexts and not real values." },
       "example": { "en": "Capacity planning for AE: audit every query pattern against the allowed-operations list first." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -683,13 +698,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about backing up the Database Master Key (DMK) is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "BACKUP MASTER KEY TO FILE ... ENCRYPTION BY PASSWORD — without a backup, losing it makes hierarchy-encrypted data unrecoverable" } },
-        { "id": "b", "text": { "en": "DMKs regenerate automatically with the same value" } },
-        { "id": "c", "text": { "en": "DMKs never need backups" } },
-        { "id": "d", "text": { "en": "DMK backups are part of every database backup" } }
+        { "id": "a", "text": { "en": "It must be saved with BACKUP MASTER KEY" } },
+        { "id": "b", "text": { "en": "It is created again with the same value" } },
+        { "id": "c", "text": { "en": "It needs no backup, because it never changes" } },
+        { "id": "d", "text": { "en": "It opens on each server without a password" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Key loss = data loss for ENCRYPTBYKEY data; explicit key backups (stored separately and securely) are mandatory operational practice. Keys don't regenerate to the same value ([[b]]), 'never' ([[c]]) is how disasters happen, and database backups include the encrypted key but recovery scenarios (restore elsewhere) still demand the password/backup ([[d]] oversimplifies)." },
+      "explanation": { "en": "Without the key, data that depends on it is lost. A new key has another value ([[b]]), a key that never changes can still be lost ([[c]]), and after a restore on another server you need its password ([[d]]), so keep the password and the backup in a safe place." },
       "example": { "en": "BACKUP CERTIFICATE / BACKUP SYMMETRIC KEY equivalents round out the key-recovery kit." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/backup-master-key-transact-sql"]
     },
@@ -706,7 +721,8 @@
       "answerMap": { "s1": "no", "s2": "yes", "s3": "no" },
       "explanation": { "en": "Backup/media protection = TDE (or backup encryption). Hiding from your own ops = AE's defining case. Display-level redaction = Dynamic Data Masking. Only s2 needs client-side encryption's threat model." },
       "example": { "en": "Three lookalike requirements, three different features — the core triage skill." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"],
+      "diagram": "d2-encryption/pick-protection"
     },
     {
       "id": "d2-enc-0043",
@@ -714,13 +730,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "OPEN SYMMETRIC KEY must happen before DECRYPTBYKEY because:" },
       "options": [
-        { "id": "a", "text": { "en": "The key must be decrypted (via its certificate/password) into the session's key ring before use" } },
-        { "id": "b", "text": { "en": "It locks the table" } },
-        { "id": "c", "text": { "en": "It starts a transaction" } },
-        { "id": "d", "text": { "en": "It is optional ceremony" } }
+        { "id": "a", "text": { "en": "It decrypts the key for the session" } },
+        { "id": "b", "text": { "en": "It locks the key for other sessions" } },
+        { "id": "c", "text": { "en": "It starts a transaction for the key" } },
+        { "id": "d", "text": { "en": "It reads the key from Azure Key Vault" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Symmetric keys are stored encrypted; OPEN unwraps them into session scope (CLOSE removes them). No table locks ([[b]]) or transactions ([[c]]) are involved, and skipping it makes DECRYPTBYKEY return NULL — not optional ([[d]])." },
+      "explanation": { "en": "The key is stored in encrypted form, and its certificate or password opens it. Other sessions can use it too ([[b]]), no transaction is involved ([[c]]), and the key is in the database, not in a vault ([[d]])." },
       "example": { "en": "DECRYPTBYKEYAUTOCERT combines open+decrypt in one call for convenience." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/open-symmetric-key-transact-sql"]
     },
@@ -730,15 +746,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DECRYPTBYKEY returns NULL for rows that definitely contain encrypted data. Common causes include:" },
       "options": [
-        { "id": "a", "text": { "en": "The key isn't open, the wrong key is open, or the ciphertext was produced by a different key" } },
-        { "id": "b", "text": { "en": "The data is too old" } },
-        { "id": "c", "text": { "en": "NULL means success" } },
-        { "id": "d", "text": { "en": "The table needs reindexing" } }
+        { "id": "a", "text": { "en": "The right key is not open in this session" } },
+        { "id": "b", "text": { "en": "The value was encrypted before the last backup" } },
+        { "id": "c", "text": { "en": "The index on this column needs a rebuild" } },
+        { "id": "d", "text": { "en": "The NULL shows that the call was successful" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DECRYPTBYKEY fails soft: wrong/missing key → NULL, not an error — a notorious silent-failure design. Age ([[b]]), success-NULL ([[c]]) and indexes ([[d]]) have nothing to do with it." },
+      "explanation": { "en": "The function doesn't raise an error when the key is closed or another key is open. The age of the data ([[b]]) and indexes ([[c]]) have no influence, and a successful call returns the value ([[d]])." },
       "example": { "en": "Debug: SELECT * FROM sys.openkeys; -- is the right key open in this session?" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/decryptbykey-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/decryptbykey-transact-sql"],
+      "diagram": "d2-encryption/key-hierarchy"
     },
     {
       "id": "d2-enc-0045",
@@ -746,13 +763,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "The study guide bullet reads 'design and implement data encryption, including Always Encrypted and column-level encryption'. Which pairing matches those two names?" },
       "options": [
-        { "id": "a", "text": { "en": "Client-side AE (CMK/CEK) and server-side ENCRYPTBYKEY with the key hierarchy" } },
-        { "id": "b", "text": { "en": "TLS and HTTPS" } },
-        { "id": "c", "text": { "en": "Masking and RLS" } },
-        { "id": "d", "text": { "en": "BitLocker and EFS" } }
+        { "id": "a", "text": { "en": "Keys in the client, and ENCRYPTBYKEY on the server" } },
+        { "id": "b", "text": { "en": "TLS in the network, and HTTPS in the web browser" } },
+        { "id": "c", "text": { "en": "BitLocker on the disk, and EFS for the files" } },
+        { "id": "d", "text": { "en": "Masks for columns, and filters for rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The bullet's two named techniques are exactly this subtopic's two halves. Transit protocols ([[b]]), access-control features ([[c]]) and OS disk encryption ([[d]]) are different exam bullets or out of scope." },
+      "explanation": { "en": "Always Encrypted works in the client, and column-level encryption works on the server. TLS and HTTPS ([[b]]) protect the network, BitLocker and EFS ([[c]]) protect disks and files, and masks and filters ([[d]]) control what is shown." },
       "example": { "en": "When a bullet names features, know each one's threat model, syntax and limitations." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -762,13 +779,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A migration to AE stalls: one consuming service is a reporting tool that cannot use AE-enabled drivers but must aggregate over the encrypted amounts. Architecturally sound resolution?" },
       "options": [
-        { "id": "a", "text": { "en": "Re-evaluate the column split: keep aggregable measures unencrypted (protected by other controls) or introduce an authorized decryption service that feeds the tool — don't break AE's model with workarounds" } },
-        { "id": "b", "text": { "en": "Give the reporting tool the CMK password in its config" } },
-        { "id": "c", "text": { "en": "Switch those columns to deterministic so SUM works" } },
-        { "id": "d", "text": { "en": "Have a trigger decrypt into a shadow table" } }
+        { "id": "a", "text": { "en": "Decide again which columns need Always Encrypted" } },
+        { "id": "b", "text": { "en": "Give the reporting tool the column master key" } },
+        { "id": "c", "text": { "en": "Make the amounts deterministic, so that SUM works" } },
+        { "id": "d", "text": { "en": "Copy the amounts to a plain table with a trigger" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SUM over ciphertext doesn't work under ANY AE type — deterministic enables equality only ([[c]] is a false fix). Shipping master key material into tool configs ([[b]]) or building server-side plaintext shadows ([[d]] — impossible under AE anyway, and a leak by design) destroy the guarantee. Right answer: revisit what truly needs AE, or build a controlled decryption tier." },
+      "explanation": { "en": "The amounts could stay unencrypted with strict permissions, or a trusted service could decrypt them for the tool. Its driver can't use a key ([[b]]), SUM doesn't work with any kind of Always Encrypted ([[c]]), and a trigger on the server can't decrypt the values ([[d]])." },
       "example": { "en": "Feature limits sometimes mean redesign — the exam rewards recognizing when a workaround is a hole." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -778,13 +795,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which permission model applies to USING an existing CEK-protected column (reading plaintext) in an app with AE?" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT on the column + VIEW ANY COLUMN ENCRYPTION KEY DEFINITION metadata access + access to the CMK in its store" } },
-        { "id": "b", "text": { "en": "db_owner only" } },
-        { "id": "c", "text": { "en": "Just SELECT, nothing else" } },
-        { "id": "d", "text": { "en": "Windows admin rights" } }
+        { "id": "a", "text": { "en": "SELECT, key metadata permissions and access to the key store" } },
+        { "id": "b", "text": { "en": "SELECT on the table, because the server decrypts the values" } },
+        { "id": "c", "text": { "en": "Membership in the role db_owner, which includes each key" } },
+        { "id": "d", "text": { "en": "Administrator rights in Windows on the database server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Three gates: data permission, AE metadata visibility, and real key access (e.g. Key Vault policy). SELECT alone ([[c]]) yields ciphertext at best. db_owner ([[b]]) without key access still reads nothing. OS rights ([[d]]) are orthogonal (unless the CMK is in the local cert store — then ACLs on it matter)." },
+      "explanation": { "en": "The metadata permissions are VIEW ANY COLUMN MASTER KEY DEFINITION and VIEW ANY COLUMN ENCRYPTION KEY DEFINITION. With SELECT alone ([[b]]) you get ciphertext, db_owner ([[c]]) has no access to the key store, and rights in Windows ([[d]]) don't open it either." },
       "example": { "en": "The key-access gate is what makes AE's separation of duties real." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-database-engine"]
     },
@@ -823,13 +840,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where do Always Encrypted and the ledger feature differ in purpose?" },
       "options": [
-        { "id": "a", "text": { "en": "AE provides confidentiality (hiding values); ledger provides integrity evidence (proving values weren't tampered with)" } },
-        { "id": "b", "text": { "en": "They are interchangeable" } },
-        { "id": "c", "text": { "en": "Ledger encrypts more strongly" } },
-        { "id": "d", "text": { "en": "AE proves tamper-evidence" } }
+        { "id": "a", "text": { "en": "One hides values, the other proves changes" } },
+        { "id": "b", "text": { "en": "One hides values, the other hides rows" } },
+        { "id": "c", "text": { "en": "Both hide values, but with different keys" } },
+        { "id": "d", "text": { "en": "Both prove changes, but in different tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Confidentiality vs integrity — orthogonal goals, combinable features (noting vector/ledger/AE cross-feature limits). Ledger doesn't encrypt at all ([[c]]), and AE makes no tamper-evidence claims ([[d]])." },
+      "explanation": { "en": "Always Encrypted is about secrecy, ledger about proof. Rows are hidden ([[b]]) by row-level security, ledger doesn't encrypt ([[c]]), and Always Encrypted doesn't record changes ([[d]])." },
       "example": { "en": "CIA triad mapping: AE→C, ledger→I, availability→HA/DR features." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview"]
     },

@@ -1,0 +1,213 @@
+{
+  "subtopic": "d2-source-control",
+  "diagrams": [
+    {
+      "id": "github-flow",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "A schema change through GitHub flow", "roman": "GitHub flow se ek schema change" },
+      "summary": {
+        "en": "Short branch, pull request, checks, merge: **main is always deployable**.",
+        "roman": "Chhoti branch, pull request, checks, merge: **main hamesha deploy ke qabil**."
+      },
+      "actors": [
+        { "id": "m", "label": "main", "tone": "ok" },
+        { "id": "f", "label": "feature/add-email", "tone": "primary" },
+        { "id": "c", "label": "CI", "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "m", "to": "f", "label": { "en": "create the branch", "roman": "branch banayein" } },
+        { "id": "e2", "at": "f", "label": { "en": "edit Customers.sql, commit", "roman": "Customers.sql edit, commit" } },
+        { "id": "e3", "from": "f", "to": "c", "label": { "en": "open a pull request", "roman": "pull request kholein" } },
+        { "id": "e4", "at": "c", "label": { "en": "build, unit tests, script", "roman": "build, unit tests, script" }, "tone": "warn" },
+        { "id": "e5", "from": "c", "to": "f", "label": { "en": "checks are green", "roman": "checks green" }, "tone": "ok", "reply": true },
+        { "id": "e6", "from": "f", "to": "m", "label": { "en": "review and merge", "roman": "review aur merge" }, "tone": "ok" },
+        { "id": "e7", "at": "m", "label": { "en": "deployment starts", "roman": "deployment shuru" }, "tone": "accent" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Work on a branch that lives for days, not months.", "roman": "Aisi branch par kaam karein jo dinon ki ho, mahinon ki nahi." },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "The pull request starts CI. The generated script shows reviewers the real ALTERs.",
+            "roman": "Pull request CI shuru karta hai. Generated script reviewers ko asal ALTERs dikhati hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        { "text": { "en": "Green checks and an approval, then merge.", "roman": "Green checks aur approval, phir merge." }, "on": ["e5", "e6"] },
+        { "text": { "en": "The merge to main triggers the deployment.", "roman": "main par merge se deployment shuru hoti hai." }, "on": ["e7"] }
+      ]
+    },
+    {
+      "id": "semantic-conflict",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "Merges cleanly, still broken", "roman": "Merge saaf, phir bhi kharab" },
+      "summary": {
+        "en": "Git compares **lines**, not meaning. Only the build sees that the two changes do not fit.",
+        "roman": "Git **lines** dekhta hai, matlab nahi. Yeh sirf build ko nazar aata hai ke dono changes fit nahi."
+      },
+      "height": 185,
+      "nodes": [
+        { "id": "m", "x": 35, "y": 92, "label": "main", "w": 56, "h": 32 },
+        {
+          "id": "a",
+          "x": 135,
+          "y": 38,
+          "label": { "en": "Branch A", "roman": "Branch A" },
+          "w": 108,
+          "h": 38,
+          "tone": "primary",
+          "note": "Amt → Amount"
+        },
+        {
+          "id": "z",
+          "x": 135,
+          "y": 146,
+          "label": { "en": "Branch B", "roman": "Branch B" },
+          "w": 108,
+          "h": 38,
+          "tone": "accent",
+          "note": { "en": "view uses Amt", "roman": "view mein Amt" }
+        },
+        { "id": "g", "x": 222, "y": 92, "label": { "en": "merge ✓", "roman": "merge ✓" }, "w": 66, "h": 32, "tone": "ok" },
+        { "id": "c", "x": 290, "y": 92, "label": { "en": "build ✗", "roman": "build ✗" }, "w": 54, "h": 32, "tone": "err" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "m", "to": "a" },
+        { "id": "e2", "from": "m", "to": "z" },
+        { "id": "e3", "from": "a", "to": "g" },
+        { "id": "e4", "from": "z", "to": "g" },
+        { "id": "e5", "from": "g", "to": "c", "tone": "err" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Branch A renames the column in the table file.", "roman": "Branch A table file mein column ka naam badalti hai." },
+          "on": ["m", "e1", "a"]
+        },
+        {
+          "text": {
+            "en": "Branch B adds a view in another file and still uses the old name.",
+            "roman": "Branch B doosri file mein view banati hai aur purana naam use karti hai."
+          },
+          "on": ["e2", "z"]
+        },
+        {
+          "text": { "en": "Different files, so Git reports no conflict.", "roman": "Alag files hain, is liye Git koi conflict nahi batata." },
+          "on": ["e3", "e4", "g"]
+        },
+        {
+          "text": {
+            "en": "The build of the merged state fails: unresolved reference. That is why CI runs again before the merge.",
+            "roman": "Merge ki hui haalat ka build fail: unresolved reference. Isi liye merge se pehle CI dobara chalti hai."
+          },
+          "on": ["e5", "c"]
+        }
+      ]
+    },
+    {
+      "id": "oidc-login",
+      "section": 3,
+      "kind": "lanes",
+      "title": { "en": "OIDC: deploy without a stored secret", "roman": "OIDC: save kiye secret ke baghair deploy" },
+      "summary": {
+        "en": "GitHub vouches for the workflow, Azure checks **repository and environment**, and the token expires soon.",
+        "roman": "GitHub workflow ki zamanat deta hai, Azure **repository aur environment** check karta hai, aur token jald khatam hota hai."
+      },
+      "actors": [
+        { "id": "w", "label": { "en": "Workflow", "roman": "Workflow" } },
+        { "id": "g", "label": "GitHub OIDC", "tone": "plain" },
+        { "id": "a", "label": "Entra ID", "tone": "accent" },
+        { "id": "d", "label": "Azure SQL", "tone": "ok" }
+      ],
+      "events": [
+        { "id": "e1", "from": "w", "to": "g", "label": { "en": "id-token: write", "roman": "id-token: write" } },
+        { "id": "e2", "from": "g", "to": "w", "label": { "en": "signed identity", "roman": "signed identity" }, "tone": "primary", "reply": true },
+        { "id": "e3", "from": "w", "to": "a", "label": { "en": "azure/login", "roman": "azure/login" } },
+        { "id": "e4", "at": "a", "label": { "en": "subject matches?", "roman": "subject match?" }, "tone": "warn" },
+        { "id": "e5", "from": "a", "to": "w", "label": { "en": "short-lived token", "roman": "chhoti muddat ka token" }, "tone": "ok", "reply": true },
+        { "id": "e6", "from": "w", "to": "d", "label": { "en": "publish dacpac", "roman": "dacpac publish" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The job asks GitHub for a signed statement: this repository, this environment.",
+            "roman": "Job GitHub se signed bayan leti hai: yeh repository, yeh environment."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "Azure compares it with the federated credential. A job without `environment: production` does not match.",
+            "roman": "Azure isay federated credential se milata hai. `environment: production` ke baghair job match nahi karti."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "Azure returns a token for this run only. There is no client secret to leak or rotate.",
+            "roman": "Azure sirf is run ka token deta hai. Koi client secret nahi jo leak ho ya badalna pare."
+          },
+          "on": ["e5", "e6"]
+        }
+      ]
+    },
+    {
+      "id": "leaked-secret",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "A password was pushed. What now?", "roman": "Password push ho gaya. Ab kya?" },
+      "summary": {
+        "en": "Deleting the line is not enough: it stays in the **history**. Rotate first.",
+        "roman": "Line delete karna kaafi nahi: woh **history** mein rehti hai. Pehle rotate karein."
+      },
+      "nodes": [
+        {
+          "id": "r",
+          "label": { "en": "Rotate", "roman": "Rotate" },
+          "note": { "en": "the old one is dead", "roman": "purana khatam" },
+          "tone": "err"
+        },
+        {
+          "id": "c",
+          "label": { "en": "Check the logs", "roman": "Logs dekhein" },
+          "note": { "en": "was it used?", "roman": "use hua?" },
+          "tone": "warn"
+        },
+        { "id": "m", "label": { "en": "Remove from code", "roman": "Code se hatayein" }, "note": "Key Vault, OIDC", "tone": "primary" },
+        { "id": "h", "label": { "en": "Clean history", "roman": "History saaf" }, "note": { "en": "if needed", "roman": "zaroorat ho to" } },
+        { "id": "p", "label": { "en": "Prevent", "roman": "Aage rokein" }, "note": "push protection", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Everybody with a clone may have it. Change it right away.",
+            "roman": "Jis ke paas clone hai us ke paas password ho sakta hai. Foran badlein."
+          },
+          "on": ["r"]
+        },
+        { "text": { "en": "Look at the audit log for sign-ins you do not know.", "roman": "Audit log mein anjaan sign-ins dekhein." }, "on": ["c"] },
+        {
+          "text": {
+            "en": "Read it from Key Vault, or use an identity without a password.",
+            "roman": "Key Vault se parhein, ya password ke baghair identity use karein."
+          },
+          "on": ["m"]
+        },
+        {
+          "text": { "en": "Rewriting the history is optional once the value is worthless.", "roman": "Value bekaar ho jaye to history likhna optional hai." },
+          "on": ["h"]
+        },
+        {
+          "text": {
+            "en": "Secret scanning and push protection stop the next one before it is stored.",
+            "roman": "Secret scanning aur push protection agla secret save hone se pehle rok dete hain."
+          },
+          "on": ["p"]
+        }
+      ]
+    }
+  ]
+}

@@ -23,15 +23,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "In MATCH(a-(e)->b), what does the arrow direction express?" },
       "options": [
-        { "id": "a", "text": { "en": "The edge goes FROM node a TO node b" } },
-        { "id": "b", "text": { "en": "Alphabetical ordering of nodes" } },
-        { "id": "c", "text": { "en": "a is newer than b" } },
-        { "id": "d", "text": { "en": "Nothing — direction is ignored" } }
+        { "id": "a", "text": { "en": "The edge goes from node a to node b" } },
+        { "id": "b", "text": { "en": "The edge goes from node b to node a" } },
+        { "id": "c", "text": { "en": "The edge connects a and b in both directions" } },
+        { "id": "d", "text": { "en": "The edge was inserted after node a was created" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The arrow mirrors $from_id → $to_id: a is the edge's source, b its target. Direction is semantic (who follows whom) and MATCH honors it — reversed patterns return different rows." },
+      "explanation": { "en": "The arrow follows $from_id to $to_id. The reverse ([[b]]) is written a<-(e)-b, an edge has one direction ([[c]]), so \"follows\" isn't mutual, and the arrow says nothing about the time of an insert ([[d]])." },
       "example": { "en": "MATCH(a<-(e)-b) flips it: b follows a." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"],
+      "diagram": "d1-graph-error/match-two-hops"
     },
     {
       "id": "d1-graph-0003",
@@ -39,15 +40,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which construct finds a path of ANY length between two people in a Follows graph?" },
       "options": [
-        { "id": "a", "text": { "en": "MATCH(SHORTEST_PATH(p1(-(f)->p2)+)) with FOR PATH aliases" } },
-        { "id": "b", "text": { "en": "MATCH(p1-(f)->p2) repeated 10 times with OR" } },
-        { "id": "c", "text": { "en": "A CROSS JOIN of all nodes" } },
-        { "id": "d", "text": { "en": "SELECT * FROM Follows" } }
+        { "id": "a", "text": { "en": "MATCH(SHORTEST_PATH(p1(-(f)->p2)+))" } },
+        { "id": "b", "text": { "en": "MATCH(SHORTEST_PATH(p1(-(f)->p2){10}))" } },
+        { "id": "c", "text": { "en": "MATCH(p1-(f)->p2 OR p1-(f)->p3)" } },
+        { "id": "d", "text": { "en": "MATCH(p1-(f1)->p2-(f2)->p3)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SHORTEST_PATH with the + quantifier traverses arbitrary depth (bounded version: {1,n}). OR between MATCH patterns isn't supported ([[b]]), CROSS JOIN produces combinations not paths ([[c]]), and raw edges are single hops ([[d]])." },
+      "explanation": { "en": "The + repeats the step until the target is found; the tables in that part need FOR PATH. The other quantifier is {1,n}, not a single number ([[b]]), OR isn't supported in MATCH ([[c]]), and a fixed pattern ([[d]]) finds paths of exactly two steps." },
       "example": { "en": "FROM Person p1, Follows FOR PATH f, Person FOR PATH p2 WHERE MATCH(SHORTEST_PATH(p1(-(f)->p2)+))" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"],
+      "diagram": "d1-graph-error/shortest-path"
     },
     {
       "id": "d1-graph-0004",
@@ -63,7 +65,8 @@
       "answer": ["a"],
       "explanation": { "en": "Graph path projection uses the special WITHIN GROUP (GRAPH PATH) form of STRING_AGG / LAST_VALUE / COUNT / SUM / AVG / MIN / MAX. The OVER clause ([[b]]) is window syntax, CONCAT_PATH ([[c]]) doesn't exist, and JSON_ARRAYAGG ([[d]]) is a JSON aggregate without graph-path semantics." },
       "example": { "en": "LAST_VALUE(p2.Name) WITHIN GROUP (GRAPH PATH) gives the path's terminal node." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"],
+      "diagram": "d1-graph-error/shortest-path"
     },
     {
       "id": "d1-graph-0005",
@@ -87,13 +90,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why is @@ERROR considered fragile compared to ERROR_NUMBER() in CATCH?" },
       "options": [
-        { "id": "a", "text": { "en": "@@ERROR resets after EVERY statement, so any intervening statement (even IF) destroys the value" } },
-        { "id": "b", "text": { "en": "@@ERROR requires sysadmin" } },
-        { "id": "c", "text": { "en": "@@ERROR returns text, not numbers" } },
-        { "id": "d", "text": { "en": "They behave identically" } }
+        { "id": "a", "text": { "en": "@@ERROR changes after each statement, also after an IF" } },
+        { "id": "b", "text": { "en": "@@ERROR returns the message text and not a number" } },
+        { "id": "c", "text": { "en": "@@ERROR is empty inside a CATCH block" } },
+        { "id": "d", "text": { "en": "@@ERROR needs a permission on the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The classic pre-2005 pattern required capturing @@ERROR into a variable immediately; ERROR_NUMBER() remains stable anywhere in the CATCH block. No permission issue ([[b]]); @@ERROR is numeric ([[c]]); the behaviors differ fundamentally ([[d]])." },
+      "explanation": { "en": "You have to save @@ERROR at once, while ERROR_NUMBER() keeps its value in the whole CATCH block. @@ERROR is a number ([[b]]), it does have a value at the start of the CATCH block ([[c]]), and every user can read it ([[d]])." },
       "example": { "en": "IF @@ERROR <> 0 PRINT @@ERROR; -- the second reference already prints 0!" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-transact-sql"]
     },
@@ -124,7 +127,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "MATCH is the graph predicate keyword (PATH/CONNECT belong to other dialects — CONNECT BY is Oracle). Excluding Alice herself needs <> (two-hop paths can loop back to the start)." },
       "example": { "en": "Also consider excluding direct friends with NOT EXISTS for a pure 'new suggestions' list." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"],
+      "diagram": "d1-graph-error/match-two-hops"
     },
     {
       "id": "d1-graph-0008",
@@ -148,15 +152,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is wrong with: THROW 100, 'Custom problem', 1; ?" },
       "options": [
-        { "id": "a", "text": { "en": "Custom THROW error numbers must be ≥ 50000" } },
-        { "id": "b", "text": { "en": "THROW cannot take arguments" } },
-        { "id": "c", "text": { "en": "The severity argument is missing" } },
-        { "id": "d", "text": { "en": "Nothing is wrong" } }
+        { "id": "a", "text": { "en": "The error number has to be 50000 or higher" } },
+        { "id": "b", "text": { "en": "The error number has to be registered in sys.messages" } },
+        { "id": "c", "text": { "en": "The severity has to follow the message text" } },
+        { "id": "d", "text": { "en": "The state has to be between 11 and 16" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "User-defined error numbers start at 50000; 100 is reserved system range — the statement fails. THROW's three-argument form is valid ([[b]]). Severity isn't an argument at all — THROW always raises severity 16 ([[c]] misreads the signature)." },
+      "explanation": { "en": "Lower numbers are reserved for the system. THROW doesn't need an entry in sys.messages ([[b]]), it has no severity argument, because the severity is always 16 ([[c]]), and the state can be from 0 to 255 ([[d]])." },
       "example": { "en": ";THROW 50001, 'Custom problem', 1; -- note the preceding semicolon convention too" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"],
+      "diagram": "d1-graph-error/throw-or-raiserror"
     },
     {
       "id": "d1-graph-0010",
@@ -164,13 +169,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A statement before THROW lacks a semicolon and the batch fails with a syntax error near THROW. Why does THROW specifically need this?" },
       "options": [
-        { "id": "a", "text": { "en": "THROW can be parsed as a continuation of the previous statement (e.g. a column alias), so the previous statement must be explicitly terminated" } },
-        { "id": "b", "text": { "en": "THROW runs in its own transaction" } },
-        { "id": "c", "text": { "en": "All T-SQL statements require semicolons" } },
-        { "id": "d", "text": { "en": "It's a parser bug fixed in 2025" } }
+        { "id": "a", "text": { "en": "The parser can read THROW as a part of the previous statement" } },
+        { "id": "b", "text": { "en": "The parser can read THROW as the name of a stored procedure" } },
+        { "id": "c", "text": { "en": "THROW starts a new transaction, so the earlier one has to end" } },
+        { "id": "d", "text": { "en": "THROW starts a new batch, so the earlier one has to end" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "THROW isn't a reserved keyword, so 'SELECT x THROW ...' parses ambiguously — hence the documented guidance to terminate the preceding statement. Transactions are irrelevant ([[b]]). Semicolons are still optional for most statements ([[c]] — though recommended). It's by-design parsing, not a bug ([[d]])." },
+      "explanation": { "en": "THROW isn't a reserved keyword, so without a semicolon it can be read as an alias, for example after SELECT. It isn't confused with a procedure name ([[b]]), and it starts neither a transaction ([[c]]) nor a batch ([[d]])." },
       "example": { "en": "The defensive habit: always write ;THROW inside CATCH blocks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -188,7 +193,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Error → jump to CATCH (transaction possibly still open and committable with XACT_ABORT OFF) → interrogate XACT_STATE() and roll back as needed → re-raise. Skipping step 3 risks committing partial work or leaving orphan transactions." },
       "example": { "en": "With XACT_ABORT ON, the transaction would arrive in CATCH already doomed (XACT_STATE() = -1)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"],
+      "diagram": "d1-graph-error/try-catch"
     },
     {
       "id": "d1-graph-0012",
@@ -196,15 +202,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which RAISERROR capability does THROW lack?" },
       "options": [
-        { "id": "a", "text": { "en": "printf-style message formatting with substitution parameters (%s, %d)" } },
-        { "id": "b", "text": { "en": "Raising custom messages at all" } },
-        { "id": "c", "text": { "en": "Working inside CATCH" } },
-        { "id": "d", "text": { "en": "Stopping batch execution" } }
+        { "id": "a", "text": { "en": "Placeholders such as %s and %d in the message text" } },
+        { "id": "b", "text": { "en": "Custom messages with a number of your own" } },
+        { "id": "c", "text": { "en": "Use inside a CATCH block to raise the error again" } },
+        { "id": "d", "text": { "en": "Use outside a TRY block to stop the batch" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RAISERROR formats messages (%s/%d, WITH NOWAIT/LOG, severity choice); THROW takes a plain message only — use FORMATMESSAGE() to pre-format if needed. THROW does raise custom errors ([[b]]), works in CATCH ([[c]] — where it's king), and terminates the batch MORE decisively than RAISERROR ([[d]])." },
+      "explanation": { "en": "RAISERROR fills placeholders; with THROW you prepare the text with FORMATMESSAGE. THROW can raise custom messages ([[b]]), it's the recommended way to raise the original error again ([[c]]), and it ends the batch when nothing catches it ([[d]])." },
       "example": { "en": "DECLARE @m NVARCHAR(200) = FORMATMESSAGE('Step %s failed for id %d', 'load', @id); THROW 50002, @m, 1;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"],
+      "diagram": "d1-graph-error/throw-or-raiserror"
     },
     {
       "id": "d1-graph-0013",
@@ -212,13 +219,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An edge constraint (ADD CONSTRAINT EC CONNECTION (Person TO Company)) on an edge table does what?" },
       "options": [
-        { "id": "a", "text": { "en": "Restricts the edge to connect only the listed node-table pairs (and blocks deleting nodes with connected edges)" } },
-        { "id": "b", "text": { "en": "Creates an index on the edge" } },
-        { "id": "c", "text": { "en": "Limits the number of edges per node" } },
-        { "id": "d", "text": { "en": "Makes the edge bidirectional" } }
+        { "id": "a", "text": { "en": "The edge can connect only a Person to a Company" } },
+        { "id": "b", "text": { "en": "The edge can connect only one Person to each Company" } },
+        { "id": "c", "text": { "en": "The edge gets an index on the Person and the Company" } },
+        { "id": "d", "text": { "en": "The edge can be followed from the Company to the Person" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints are the graph world's referential integrity: only specified from/to node-type pairs are allowed, and node rows that still have edges can't be deleted. No index is implied ([[b]]), no cardinality limit exists ([[c]]), and direction semantics stay as-is ([[d]])." },
+      "explanation": { "en": "It also prevents deleting a node that still has edges. The number of edges per node isn't limited ([[b]]), the constraint doesn't create an index ([[c]]), and it doesn't change how a pattern reads the direction ([[d]])." },
       "example": { "en": "ALTER TABLE WorksAt ADD CONSTRAINT EC_WorksAt CONNECTION (Person TO Company) ON DELETE NO ACTION;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },
@@ -228,13 +235,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "ERROR_LINE() inside CATCH returns:" },
       "options": [
-        { "id": "a", "text": { "en": "The line number where the error occurred" } },
-        { "id": "b", "text": { "en": "The error message's first line" } },
-        { "id": "c", "text": { "en": "The number of lines executed" } },
-        { "id": "d", "text": { "en": "Always 1" } }
+        { "id": "a", "text": { "en": "The line number at which the error occurred" } },
+        { "id": "b", "text": { "en": "The line number at which CATCH begins" } },
+        { "id": "c", "text": { "en": "The number of lines that ran before the error" } },
+        { "id": "d", "text": { "en": "The number of errors in the TRY block" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ERROR_LINE pinpoints the failing line within the routine/batch — invaluable for logging. The other readings misinterpret the function." },
+      "explanation": { "en": "The line is counted inside the procedure or batch where the error happened. It doesn't point to the CATCH block ([[b]]), and it counts neither executed lines ([[c]]) nor errors ([[d]])." },
       "example": { "en": "Log Num + Msg + Proc + Line and most production errors become diagnosable from the log alone." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-line-transact-sql"]
     },
@@ -244,13 +251,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which pattern correctly retries a deadlock victim up to 3 times?" },
       "options": [
-        { "id": "a", "text": { "en": "A WHILE loop around TRY/CATCH that checks ERROR_NUMBER() = 1205 in CATCH, decrements a counter, and re-attempts" } },
-        { "id": "b", "text": { "en": "SET DEADLOCK_RETRY 3" } },
-        { "id": "c", "text": { "en": "Deadlocks cannot be caught" } },
-        { "id": "d", "text": { "en": "WITH RETRY on the transaction" } }
+        { "id": "a", "text": { "en": "Repeat the TRY block in a loop while ERROR_NUMBER() is 1205" } },
+        { "id": "b", "text": { "en": "Repeat the TRY block in a loop while @@TRANCOUNT is above 0" } },
+        { "id": "c", "text": { "en": "Run SET DEADLOCK_PRIORITY HIGH before the TRY block" } },
+        { "id": "d", "text": { "en": "Run SET LOCK_TIMEOUT 3000 before the TRY block" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Error 1205 (deadlock victim) IS catchable; manual retry logic (with a short delay) is the standard pattern. No SET/WITH retry options exist in T-SQL ([[b,d]]). ([[c]]) is false — that's timeouts/severity≥20 that escape CATCH." },
+      "explanation": { "en": "CATCH can handle error 1205; roll back, wait briefly and try again up to three times. @@TRANCOUNT ([[b]]) doesn't tell you what went wrong. A high priority ([[c]]) makes another session the victim, and a lock timeout ([[d]]) ends a long wait with error 1222, but neither one repeats the work." },
       "example": { "en": "IF ERROR_NUMBER() = 1205 AND @retry > 0 BEGIN SET @retry -= 1; WAITFOR DELAY '00:00:00.2'; CONTINUE; END; THROW;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -267,7 +274,8 @@
       "answerMap": { "s1": "no", "s2": "yes", "s3": "yes" },
       "explanation": { "en": "SHORTEST_PATH returns ONE arbitrary shortest path per endpoint pair (not all ties). The {1,n} quantifier bounds hops; + means unbounded. FOR PATH marks the tables that participate in the repeatable pattern — omitting it is a compile error." },
       "example": { "en": "MATCH(SHORTEST_PATH(p1(-(f)->p2){1,3}))" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"],
+      "diagram": "d1-graph-error/shortest-path"
     },
     {
       "id": "d1-graph-0017",
@@ -275,13 +283,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Combining two MATCH patterns in one WHERE clause requires:" },
       "options": [
-        { "id": "a", "text": { "en": "AND — OR between MATCH predicates is not supported" } },
+        { "id": "a", "text": { "en": "AND" } },
         { "id": "b", "text": { "en": "OR" } },
-        { "id": "c", "text": { "en": "UNION inside MATCH" } },
-        { "id": "d", "text": { "en": "A nested MATCH" } }
+        { "id": "c", "text": { "en": "UNION" } },
+        { "id": "d", "text": { "en": "NOT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MATCH predicates combine with AND only; expressing OR-semantics requires separate queries UNIONed at the statement level. ([[c]]) and ([[d]]) aren't valid syntax." },
+      "explanation": { "en": "MATCH patterns can be combined only with AND. OR ([[b]]) and NOT ([[d]]) aren't supported, and UNION ([[c]]) combines complete queries, which is a way to express an OR." },
       "example": { "en": "WHERE MATCH(a-(e1)->b) AND MATCH(b-(e2)->c) -- valid; replace AND with OR → error" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -291,15 +299,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "In a CATCH block you call a logging procedure BEFORE checking the transaction. The log INSERT fails with error 3930 ('current transaction cannot be committed'). Why?" },
       "options": [
-        { "id": "a", "text": { "en": "The transaction is doomed (XACT_STATE() = -1): no writes are allowed until ROLLBACK — roll back first, then log" } },
-        { "id": "b", "text": { "en": "Logging inside CATCH is forbidden" } },
-        { "id": "c", "text": { "en": "The log table is corrupted" } },
-        { "id": "d", "text": { "en": "CATCH blocks are read-only" } }
+        { "id": "a", "text": { "en": "The transaction cannot be committed; roll back first, then log" } },
+        { "id": "b", "text": { "en": "The log table is locked by the transaction; log with NOLOCK" } },
+        { "id": "c", "text": { "en": "CATCH allows no writes; log after the END CATCH statement" } },
+        { "id": "d", "text": { "en": "XACT_ABORT is off; turn it on before the log is written" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A doomed transaction (common with XACT_ABORT ON) permits no further writes; attempts raise 3930. Correct order: IF XACT_STATE() = -1 ROLLBACK; then log (the rollback also preserves the log row, which would otherwise be undone with the doomed transaction!). Logging is fine once handled ([[b,d]]), and corruption ([[c]]) is fiction." },
+      "explanation": { "en": "When XACT_STATE() is -1, no writes are possible until ROLLBACK, and a rollback after logging would remove the log row too. A session doesn't block itself ([[b]]), CATCH does allow writes ([[c]]), and XACT_ABORT ON ([[d]]) makes this state more likely." },
       "example": { "en": "Pattern: capture ERROR_* into variables → rollback → insert log from variables → THROW." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/xact-state-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/xact-state-transact-sql"],
+      "diagram": "d1-graph-error/xact-state"
     },
     {
       "id": "d1-graph-0019",
@@ -307,13 +316,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which query lists each person Alice follows together with the Since attribute stored on the edge?" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT p2.Name, f.Since FROM Person p1, Follows f, Person p2 WHERE MATCH(p1-(f)->p2) AND p1.Name='Alice'" } },
-        { "id": "b", "text": { "en": "SELECT p2.Name, Follows.Since FROM Person p2 -- edges join implicitly" } },
-        { "id": "c", "text": { "en": "Edge attributes cannot be selected" } },
-        { "id": "d", "text": { "en": "SELECT * FROM MATCH(...)" } }
+        { "id": "a", "text": { "en": "SELECT p2.Name, f.Since FROM Person p1, Follows f, Person p2 WHERE MATCH(p1-(f)->p2) AND p1.Name = 'Alice'" } },
+        { "id": "b", "text": { "en": "SELECT p2.Name, f.Since FROM Person p1, Follows f, Person p2 WHERE MATCH(p2-(f)->p1) AND p1.Name = 'Alice'" } },
+        { "id": "c", "text": { "en": "SELECT p2.Name, p2.Since FROM Person p1, Follows f, Person p2 WHERE MATCH(p1-(f)->p2) AND p1.Name = 'Alice'" } },
+        { "id": "d", "text": { "en": "SELECT p2.Name, f.Since FROM MATCH(Person p1-(Follows f)->Person p2) WHERE p1.Name = 'Alice'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge tables are regular tables: alias them in FROM, reference their columns anywhere. Implicit joins ([[b]]) don't exist — MATCH provides the connection. Edge attributes are selectable ([[c]]). MATCH is a predicate, not a rowsource ([[d]])." },
+      "explanation": { "en": "An edge table is a normal table in FROM, so you can select its columns. The reversed arrow ([[b]]) returns the people who follow Alice, Since is a column of the edge and not of the person ([[c]]), and MATCH is a condition, not a source of rows ([[d]])." },
       "example": { "en": "Edges-with-attributes (Since, Weight, Role) are why edges are tables, not just FK pairs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -344,7 +353,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "XACT_STATE() = -1 detects the doomed state (@@TRANCOUNT only counts nesting and can't distinguish doomed; ERROR_STATE is the error's state number). Re-raising with THROW tells the caller the truth; RETURN 0 fakes success and COMMIT after an error is exactly what must not happen blindly." },
       "example": { "en": "This is the canonical template — memorize it as a unit." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"],
+      "diagram": "d1-graph-error/try-catch"
     },
     {
       "id": "d1-graph-0021",
@@ -352,13 +362,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "ERROR_PROCEDURE() returns NULL in your CATCH block. What does that tell you?" },
       "options": [
-        { "id": "a", "text": { "en": "The error occurred in ad-hoc batch code, not inside a stored procedure/trigger/function" } },
-        { "id": "b", "text": { "en": "The error has no message" } },
-        { "id": "c", "text": { "en": "CATCH was entered without an error" } },
-        { "id": "d", "text": { "en": "The procedure name is encrypted" } }
+        { "id": "a", "text": { "en": "The error happened outside a procedure, trigger or function" } },
+        { "id": "b", "text": { "en": "The error happened in a procedure in another database" } },
+        { "id": "c", "text": { "en": "The error happened in a procedure that was encrypted" } },
+        { "id": "d", "text": { "en": "The error happened in the CATCH block itself" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ERROR_PROCEDURE names the module where the error happened; NULL means the failing statement ran outside any module (ad-hoc batch/dynamic SQL). Messages always exist for real errors ([[b]]); CATCH only runs on errors ([[c]]); encryption doesn't null it ([[d]])." },
+      "explanation": { "en": "The function returns the name of the module with the error, and an ad-hoc batch has no module. A procedure in another database ([[b]]) and an encrypted one ([[c]]) still have a name, and an error in the CATCH block ([[d]]) goes to the next outer handler." },
       "example": { "en": "Log COALESCE(ERROR_PROCEDURE(), '<ad-hoc>') for readable logs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-procedure-transact-sql"]
     },
@@ -368,15 +378,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Recommendation scenario: 'people who bought what Alice bought'. Which MATCH pattern expresses it?" },
       "options": [
-        { "id": "a", "text": { "en": "MATCH(alice-(b1)->product<-(b2)-other) with alice.Name='Alice' AND other.Id <> alice.Id" } },
-        { "id": "b", "text": { "en": "MATCH(alice-(b1)->other)" } },
-        { "id": "c", "text": { "en": "MATCH(product-(b1)->alice-(b2)->other)" } },
-        { "id": "d", "text": { "en": "MATCH(alice<-(b1)-product<-(b2)-other)" } }
+        { "id": "a", "text": { "en": "MATCH(alice-(b1)->product<-(b2)-other)" } },
+        { "id": "b", "text": { "en": "MATCH(alice-(b1)->product-(b2)->other)" } },
+        { "id": "c", "text": { "en": "MATCH(alice<-(b1)-product-(b2)->other)" } },
+        { "id": "d", "text": { "en": "MATCH(alice-(b1)->other<-(b2)-product)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Two Bought edges converging on the same product node: alice →bought→ product ←bought← other. ([[b]]) connects people directly with a Bought edge — type-invalid. ([[c]]) has the product buying Alice. ([[d]]) points both edges away from the people's purchases (product bought alice?)." },
+      "explanation": { "en": "Both people point to the same product with a Bought edge; add other.Id <> alice.Id in WHERE. A product doesn't buy anything, so an edge that starts at the product is wrong ([[b,c,d]])." },
       "example": { "en": "Converging/diverging arrows on shared nodes is how co-occurrence patterns are written." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"],
+      "diagram": "d1-graph-error/match-two-hops"
     },
     {
       "id": "d1-graph-0023",
@@ -384,13 +395,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What severity does a parameterless THROW use when re-raising?" },
       "options": [
-        { "id": "a", "text": { "en": "The original error's severity" } },
-        { "id": "b", "text": { "en": "Always 16" } },
-        { "id": "c", "text": { "en": "Always 10" } },
-        { "id": "d", "text": { "en": "Configurable via SET" } }
+        { "id": "a", "text": { "en": "The severity of the original error" } },
+        { "id": "b", "text": { "en": "The severity 16, for each error" } },
+        { "id": "c", "text": { "en": "The severity 10, as information" } },
+        { "id": "d", "text": { "en": "The severity that was set with RAISERROR" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Re-raise means re-raise: number, message, severity and state come from the original. It's the PARAMETERIZED THROW (50000+) that fixes severity at 16 — the nuance between the two forms. ([[c]])/([[d]]) are wrong for both forms." },
+      "explanation": { "en": "Without parameters, THROW raises the original error with its number, severity and state. A severity of 16 ([[b]]) applies to THROW with parameters, 10 ([[c]]) is only a message, and an earlier RAISERROR ([[d]]) doesn't set anything." },
       "example": { "en": "Two THROWs: 'THROW;' = faithful re-raise; 'THROW 50001, msg, 1;' = new error at severity 16." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql"]
     },
@@ -400,13 +411,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "MATCH queries must reference node/edge tables how in the FROM clause?" },
       "options": [
-        { "id": "a", "text": { "en": "As comma-separated table sources (old-style), with MATCH supplying the connection logic" } },
-        { "id": "b", "text": { "en": "With INNER JOIN ... ON $from_id = $node_id" } },
-        { "id": "c", "text": { "en": "Via CROSS APPLY only" } },
-        { "id": "d", "text": { "en": "Inside a derived table named GRAPH" } }
+        { "id": "a", "text": { "en": "As a list with commas, without join conditions" } },
+        { "id": "b", "text": { "en": "As INNER JOINs, with conditions on $node_id" } },
+        { "id": "c", "text": { "en": "As CROSS APPLYs, with one per edge table" } },
+        { "id": "d", "text": { "en": "As a derived table, with an alias for the graph" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented MATCH form uses comma-joined sources; MATCH replaces explicit ON conditions. Manually joining pseudo-columns ([[b]]) works WITHOUT match but isn't the MATCH syntax asked for and loses pattern readability. ([[c]])/([[d]]) are invented requirements." },
+      "explanation": { "en": "MATCH in WHERE describes the connections, so the tables only have to be listed. Joins on the pseudo-columns ([[b]]) are another way to query a graph, without MATCH, and APPLY ([[c]]) or a derived table ([[d]]) isn't the form that MATCH uses." },
       "example": { "en": "FROM Person p1, Follows f, Person p2 WHERE MATCH(...) — commas are correct style here, exceptionally." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -431,13 +442,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "LAST_VALUE(p2.Name) WITHIN GROUP (GRAPH PATH) in a SHORTEST_PATH query returns:" },
       "options": [
-        { "id": "a", "text": { "en": "The final node's name at the end of each found path" } },
-        { "id": "b", "text": { "en": "The alphabetically last name" } },
-        { "id": "c", "text": { "en": "The most recently inserted node" } },
-        { "id": "d", "text": { "en": "A random node on the path" } }
+        { "id": "a", "text": { "en": "The name of the last person on each path" } },
+        { "id": "b", "text": { "en": "The last name in alphabetical order on each path" } },
+        { "id": "c", "text": { "en": "The name of the person who was added last" } },
+        { "id": "d", "text": { "en": "The name of the person before the last step" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph-path aggregates run along the traversal: LAST_VALUE = the path's terminal node (useful to know WHERE you arrived when hops vary). Not alphabetical ([[b]]), not insert-time ([[c]]), not random ([[d]])." },
+      "explanation": { "en": "The aggregate follows the order of the path, so it returns the end point. It doesn't sort by name ([[b]]) or by the time of the insert ([[c]]), and the last value belongs to the final node, not the one before it ([[d]])." },
       "example": { "en": "Pair with COUNT(...) WITHIN GROUP (GRAPH PATH) to report destination + distance." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -447,13 +458,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Your org chart uses a self-referencing ManagerId column. When is migrating to graph tables justified versus keeping recursive CTEs?" },
       "options": [
-        { "id": "a", "text": { "en": "When traversal queries multiply (shortest paths, many relationship types, pattern matching) — a single parent link handled fine by recursive CTEs doesn't justify graph" } },
-        { "id": "b", "text": { "en": "Always — graph is strictly better" } },
-        { "id": "c", "text": { "en": "Never — graph tables are deprecated" } },
-        { "id": "d", "text": { "en": "Only when the table exceeds 1M rows" } }
+        { "id": "a", "text": { "en": "When queries need shortest paths and several kinds of relationships" } },
+        { "id": "b", "text": { "en": "When the hierarchy has more levels than the default recursion limit" } },
+        { "id": "c", "text": { "en": "When the table has more than one million employees" } },
+        { "id": "d", "text": { "en": "When the ManagerId column has no index and no foreign key" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph pays off with heterogeneous relationships and pattern/path queries (SHORTEST_PATH, multi-edge MATCH). A simple hierarchy is idiomatic recursive-CTE territory. 'Always' ([[b]]) ignores migration cost; graph isn't deprecated ([[c]]); size ([[d]]) isn't the deciding axis." },
+      "explanation": { "en": "Pattern matching and path searches are what graph tables are good at; a simple hierarchy works well with a recursive CTE. The recursion limit ([[b]]) is changed with MAXRECURSION, a large table ([[c]]) is no problem for a recursive CTE with an index, and a missing index ([[d]]) is easy to add." },
       "example": { "en": "Decision cue in scenarios: count the RELATIONSHIP TYPES and TRAVERSAL styles, not the rows." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
     },
@@ -463,13 +474,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "FORMATMESSAGE() is useful with THROW because:" },
       "options": [
-        { "id": "a", "text": { "en": "It performs the printf-style substitution THROW lacks, producing the message string beforehand" } },
-        { "id": "b", "text": { "en": "THROW requires message ids" } },
-        { "id": "c", "text": { "en": "It logs to the Windows event log" } },
-        { "id": "d", "text": { "en": "It increases severity" } }
+        { "id": "a", "text": { "en": "It fills placeholders in a text that THROW can then raise" } },
+        { "id": "b", "text": { "en": "It stores the message in sys.messages for THROW to use" } },
+        { "id": "c", "text": { "en": "It adds a severity to the message that THROW raises" } },
+        { "id": "d", "text": { "en": "It writes the message to the Windows event log" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FORMATMESSAGE('%s failed at %d', @step, @id) builds the dynamic text; THROW then raises it. THROW takes literal/variable messages, not ids ([[b]] — RAISERROR uses sys.messages ids). Event-log writing is RAISERROR WITH LOG ([[c]]). Severity stays 16 ([[d]])." },
+      "explanation": { "en": "THROW takes a finished text, and FORMATMESSAGE prepares it, for example with %s and %d. It doesn't store messages ([[b]]; sp_addmessage does), it can't change the severity of 16 ([[c]]), and it doesn't write to a log ([[d]]; RAISERROR … WITH LOG does)." },
       "example": { "en": "DECLARE @m NVARCHAR(2048) = FORMATMESSAGE(...); THROW 50010, @m, 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/formatmessage-transact-sql"]
     },
@@ -501,13 +512,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A heterogeneous graph has Person and Company nodes and a WorksAt edge. Which query finds colleagues (people working at the same company)?" },
       "options": [
-        { "id": "a", "text": { "en": "FROM Person p1, WorksAt w1, Company c, WorksAt w2, Person p2 WHERE MATCH(p1-(w1)->c<-(w2)-p2) AND p1.Id <> p2.Id" } },
-        { "id": "b", "text": { "en": "MATCH(p1-(w1)->p2)" } },
-        { "id": "c", "text": { "en": "MATCH(c-(w1)->p1-(w2)->p2)" } },
-        { "id": "d", "text": { "en": "SELECT * FROM WorksAt WHERE $from_id = $to_id" } }
+        { "id": "a", "text": { "en": "MATCH(p1-(w1)->c<-(w2)-p2) AND p1.Id <> p2.Id" } },
+        { "id": "b", "text": { "en": "MATCH(p1-(w1)->c-(w2)->p2) AND p1.Id <> p2.Id" } },
+        { "id": "c", "text": { "en": "MATCH(p1<-(w1)-c-(w2)->p2) AND p1.Id <> p2.Id" } },
+        { "id": "d", "text": { "en": "MATCH(p1-(w1)->p2) AND p1.Id <> p2.Id" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Converging arrows on the shared company express co-membership. ([[b]]) connects people directly via WorksAt — type mismatch. ([[c]]) has the company employed by a person. ([[d]]) asks for self-loop edges — meaningless here." },
+      "explanation": { "en": "Both WorksAt edges point to the same company. In the other patterns an edge starts at the company ([[b,c]]) or connects two people directly ([[d]]), and WorksAt goes from a person to a company." },
       "example": { "en": "Same convergence pattern as 'bought the same product' — learn it once, reuse everywhere." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -517,13 +528,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which statement about severity levels is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "11–16 are user-correctable errors; 17–19 resource/system; 20+ terminate the connection" } },
-        { "id": "b", "text": { "en": "Higher severity means lower priority" } },
-        { "id": "c", "text": { "en": "All severities are catchable" } },
-        { "id": "d", "text": { "en": "Severity 0 kills the server" } }
+        { "id": "a", "text": { "en": "11 to 16 can be corrected by the user; 20 and higher end the connection" } },
+        { "id": "b", "text": { "en": "11 to 16 are information; 20 and higher can be corrected by the user" } },
+        { "id": "c", "text": { "en": "0 to 10 end the connection; 11 to 16 can be corrected by the user" } },
+        { "id": "d", "text": { "en": "17 to 19 are information; 20 and higher can be handled by CATCH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented bands: ≤10 informational, 11–16 user errors (constraint violations live here), 17–19 serious but catchable, 20–25 fatal to the connection and uncatchable. ([[b]]) inverts meaning, ([[c]]) ignores the ≥20 rule, ([[d]]) is backwards — 0 is informational." },
+      "explanation": { "en": "0 to 10 is information, 17 to 19 are resource or software problems. The other options move these ranges ([[b,c,d]]): messages up to 10 don't even start the CATCH block, and an error of 20 or higher that ends the connection can't be handled there." },
       "example": { "en": "RAISERROR above severity 18 requires sysadmin WITH LOG." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-error-severities"]
     },
@@ -533,29 +544,30 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In SSMS you want progress messages from a long loop to appear immediately, not buffered. Which statement?" },
       "options": [
-        { "id": "a", "text": { "en": "RAISERROR('step %d done', 0, 1, @i) WITH NOWAIT" } },
-        { "id": "b", "text": { "en": "PRINT 'step done'" } },
-        { "id": "c", "text": { "en": "THROW 50001, 'step done', 1" } },
-        { "id": "d", "text": { "en": "SELECT 'step done'" } }
+        { "id": "a", "text": { "en": "RAISERROR('step %d done', 0, 1, @i) WITH NOWAIT;" } },
+        { "id": "b", "text": { "en": "RAISERROR('step %d done', 16, 1, @i) WITH LOG;" } },
+        { "id": "c", "text": { "en": "PRINT CONCAT('step ', @i, ' done');" } },
+        { "id": "d", "text": { "en": "THROW 50001, 'step done', 1;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RAISERROR severity 0–10 WITH NOWAIT flushes the message buffer instantly — the classic progress-reporting trick (one place RAISERROR still beats THROW). PRINT buffers ([[b]]). THROW raises a real error and kills the batch ([[c]]). SELECT emits result sets, also buffered ([[d]])." },
+      "explanation": { "en": "Severity 0 is information, and NOWAIT sends it at once. Severity 16 WITH LOG ([[b]]) raises an error and writes it to the log, PRINT ([[c]]) is buffered, and THROW ([[d]]) ends the batch." },
       "example": { "en": "Low-severity RAISERROR = messages; high-severity = errors. Dual personality worth knowing." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql"],
+      "diagram": "d1-graph-error/throw-or-raiserror"
     },
     {
       "id": "d1-graph-0033",
       "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-graph-error",
       "type": "single", "difficulty": "hard",
-      "text": { "en": "SHORTEST_PATH must find paths only through edges where f.Active = 1. Where does that filter go?" },
+      "text": { "en": "A SHORTEST_PATH query should follow only active edges. A developer adds WHERE f.Active = 1, where f is the FOR PATH alias of the edge table. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "Inside the pattern's quantified part isn't filterable per-hop in the WHERE clause — pre-filter via a view/derived requirement or apply conditions the syntax supports; per-hop edge predicates inside SHORTEST_PATH patterns are not supported in WHERE" } },
-        { "id": "b", "text": { "en": "WHERE f.Active = 1 filters each hop normally" } },
-        { "id": "c", "text": { "en": "ON (f.Active = 1) inside MATCH" } },
-        { "id": "d", "text": { "en": "HAVING f.Active = 1" } }
+        { "id": "a", "text": { "en": "The query fails; first put the active edges in their own edge table" } },
+        { "id": "b", "text": { "en": "The query works; the filter is applied to each step of the path" } },
+        { "id": "c", "text": { "en": "The query works; the filter is applied to the last step of the path" } },
+        { "id": "d", "text": { "en": "The query fails; the filter has to be in HAVING instead of WHERE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Columns of FOR PATH tables can't be referenced outside graph-path aggregates — so WHERE f.Active = 1 is invalid for the repeated edge ([[b]]). MATCH has no ON ([[c]]); HAVING needs grouping ([[d]]). Workaround: filter edges into a view/table first, build the path over that." },
+      "explanation": { "en": "A table with FOR PATH returns a collection, so its columns can be used only in graph path aggregates such as STRING_AGG and LAST_VALUE. The filter is applied to neither each step ([[b]]) nor the last one ([[c]]), and HAVING ([[d]]) doesn't change this rule." },
       "example": { "en": "CREATE VIEW ActiveFollows AS SELECT * FROM Follows WHERE Active = 1; -- then traverse the view" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
     },
@@ -565,15 +577,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens to the rest of the TRY block after an error transfers control to CATCH?" },
       "options": [
-        { "id": "a", "text": { "en": "It is skipped entirely — execution never returns to the TRY block" } },
-        { "id": "b", "text": { "en": "It resumes after CATCH completes" } },
-        { "id": "c", "text": { "en": "Only the failed statement is skipped" } },
-        { "id": "d", "text": { "en": "It re-runs from the beginning" } }
+        { "id": "a", "text": { "en": "It is skipped, and it does not run after CATCH either" } },
+        { "id": "b", "text": { "en": "It is skipped, and it runs after CATCH has finished" } },
+        { "id": "c", "text": { "en": "It runs until its end, and then CATCH starts" } },
+        { "id": "d", "text": { "en": "It runs again from the start after CATCH has finished" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Control flows TRY → CATCH → statement AFTER the CATCH block; remaining TRY statements never execute. There's no resume ([[b]] — some languages differ!), no skip-and-continue ([[c]]), no auto-retry ([[d]])." },
+      "explanation": { "en": "Control goes to CATCH and then to the statement after END CATCH. T-SQL has no way to resume the TRY block ([[b]]), the error interrupts it at once ([[c]]), and a retry ([[d]]) needs a loop of your own." },
       "example": { "en": "Need retries? Implement them explicitly with loops around the TRY/CATCH." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"],
+      "diagram": "d1-graph-error/try-catch"
     },
     {
       "id": "d1-graph-0035",
@@ -596,13 +609,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An INSERT into an edge table fails with an edge-constraint violation. What does this mean?" },
       "options": [
-        { "id": "a", "text": { "en": "The $from_id/$to_id pair references node types not allowed by the CONNECTION constraint" } },
-        { "id": "b", "text": { "en": "The edge already exists" } },
-        { "id": "c", "text": { "en": "The nodes don't exist" } },
-        { "id": "d", "text": { "en": "Edges cannot be inserted manually" } }
+        { "id": "a", "text": { "en": "The edge connects node types that are not allowed" } },
+        { "id": "b", "text": { "en": "The edge connects two nodes that are already connected" } },
+        { "id": "c", "text": { "en": "The edge has a value in $edge_id that is already used" } },
+        { "id": "d", "text": { "en": "The edge has a column that is empty but required" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints whitelist node-type pairs; connecting, say, Company TO Company when only Person TO Company is allowed violates it. Duplicate edges are permitted unless separately constrained ([[b]]). Nonexistent node ids produce different errors ([[c]]). Manual edge inserts are standard ([[d]])." },
+      "explanation": { "en": "The CONNECTION clause lists the allowed pairs, such as Person TO Company. Two edges between the same nodes ([[b]]) are allowed unless a unique index prevents them, the system creates $edge_id ([[c]]), and an empty column ([[d]]) violates NOT NULL, not the edge constraint." },
       "example": { "en": "CONSTRAINT EC_WorksAt CONNECTION (Person TO Company)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },
@@ -612,13 +625,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which tool records every error a production system raises inside procs, with number, line and procedure, WITHOUT changing application behavior?" },
       "options": [
-        { "id": "a", "text": { "en": "A log-and-rethrow CATCH pattern writing to an error table, THROW preserving original behavior" } },
-        { "id": "b", "text": { "en": "Swallowing errors in CATCH and writing to the log only" } },
-        { "id": "c", "text": { "en": "PRINT statements" } },
-        { "id": "d", "text": { "en": "Setting all severities to 10" } }
+        { "id": "a", "text": { "en": "Write the error to a table in CATCH, and then use THROW" } },
+        { "id": "b", "text": { "en": "Write the error to a table in CATCH, and then use RETURN 0" } },
+        { "id": "c", "text": { "en": "Write the error with PRINT in CATCH, and then use THROW" } },
+        { "id": "d", "text": { "en": "Write the error to a table in CATCH, and then use COMMIT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Log-then-THROW keeps the caller's error contract intact while capturing diagnostics. Swallowing ([[b]]) silently changes behavior — callers think operations succeeded. PRINT ([[c]]) vanishes with the session. Severity manipulation ([[d]]) isn't a thing you can globally set and would break semantics." },
+      "explanation": { "en": "The table keeps the details, and THROW gives the caller the original error. RETURN 0 ([[b]]) tells the caller that all went well, PRINT ([[c]]) isn't stored anywhere, and COMMIT ([[d]]) hides the error and can save half of the work." },
       "example": { "en": "Behavior-preserving observability = the production requirement behind the pattern." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -628,13 +641,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "ERROR_STATE() differs from ERROR_NUMBER() how?" },
       "options": [
-        { "id": "a", "text": { "en": "State distinguishes different SOURCES of the same error number — useful when one number can be raised from several code paths" } },
-        { "id": "b", "text": { "en": "State is the severity" } },
-        { "id": "c", "text": { "en": "They are identical" } },
-        { "id": "d", "text": { "en": "State is the line number" } }
+        { "id": "a", "text": { "en": "State tells apart the places that raise the same error number" } },
+        { "id": "b", "text": { "en": "State tells how serious an error with that number is" } },
+        { "id": "c", "text": { "en": "State tells the line in which the error number was raised" } },
+        { "id": "d", "text": { "en": "State tells how often the error number was raised" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Number identifies WHAT failed; state (1–255) disambiguates WHERE/WHY variants of that error — Microsoft support uses states to pinpoint internal origins, and your THROWs can use states the same way. Severity ([[b]]) and line ([[d]]) have their own functions; ([[c]]) is false." },
+      "explanation": { "en": "The number says what went wrong, and the state can say where or why. The seriousness ([[b]]) is ERROR_SEVERITY, the line ([[c]]) is ERROR_LINE, and errors aren't counted ([[d]])." },
       "example": { "en": ";THROW 50001, 'Validation failed', 2; -- state 2 = the inventory check branch" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/error-state-transact-sql"]
     },
@@ -661,12 +674,12 @@
       "text": { "en": "To find nodes with NO outgoing Follows edges (graph anti-join), which approach works?" },
       "options": [
         { "id": "a", "text": { "en": "WHERE NOT EXISTS (SELECT 1 FROM Person p2, Follows f WHERE MATCH(p1-(f)->p2))" } },
-        { "id": "b", "text": { "en": "MATCH(NOT p1-(f)->p2)" } },
-        { "id": "c", "text": { "en": "MATCH(p1-(f)->NULL)" } },
-        { "id": "d", "text": { "en": "OUTER MATCH" } }
+        { "id": "b", "text": { "en": "WHERE NOT MATCH(p1-(f)->p2)" } },
+        { "id": "c", "text": { "en": "WHERE MATCH(p1-(f)->p2) AND p2.$node_id IS NULL" } },
+        { "id": "d", "text": { "en": "WHERE EXISTS (SELECT 1 FROM Person p2, Follows f WHERE MATCH(p2-(f)->p1))" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MATCH has no negation/outer forms ([[b,d]]) and no NULL node concept ([[c]]); the relational NOT EXISTS wrapper around a correlated MATCH subquery provides anti-join semantics — graph and classic T-SQL compose." },
+      "explanation": { "en": "MATCH inside a subquery with NOT EXISTS gives the people without outgoing edges. NOT in front of MATCH isn't supported ([[b]]), a match always has a node at both ends ([[c]]), and the last option ([[d]]) finds people who have followers." },
       "example": { "en": "'Followers with no followees', 'products never bought' — same template." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph"]
     },
@@ -692,15 +705,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "COUNT(p2.Name) WITHIN GROUP (GRAPH PATH) AS Hops returns 3 for a path. How many edges did the traversal cross?" },
       "options": [
-        { "id": "a", "text": { "en": "3 — the aggregate counts traversed pattern iterations (nodes visited after the start), matching edge hops" } },
+        { "id": "a", "text": { "en": "3" } },
         { "id": "b", "text": { "en": "2" } },
         { "id": "c", "text": { "en": "4" } },
-        { "id": "d", "text": { "en": "Cannot be determined" } }
+        { "id": "d", "text": { "en": "1" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each iteration of the quantified pattern adds one edge and one new node; counting the path's p2 occurrences equals the hop count. Off-by-one readings ([[b,c]]) come from counting the start node or fenceposts incorrectly." },
+      "explanation": { "en": "Each repetition of the pattern crosses one edge and reaches one new node, so the count of p2 equals the number of steps. The result isn't one lower ([[b]]) or one higher ([[c]]), because the start node p1 isn't counted, and it isn't the number of paths ([[d]])." },
       "example": { "en": "Start → A → B → C: three p2 values (A, B, C), three edges." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-shortest-path"],
+      "diagram": "d1-graph-error/shortest-path"
     },
     {
       "id": "d1-graph-0043",
@@ -708,13 +722,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which scenario is the AI-domain bridge for graph queries mentioned in modern SQL guidance?" },
       "options": [
-        { "id": "a", "text": { "en": "GraphRAG-style retrieval: combining relationship traversal with vector similarity to ground LLM answers in connected context" } },
-        { "id": "b", "text": { "en": "Graphs replace embeddings entirely" } },
-        { "id": "c", "text": { "en": "MATCH generates embeddings" } },
-        { "id": "d", "text": { "en": "No relationship exists between graph and AI features" } }
+        { "id": "a", "text": { "en": "Vector search finds similar nodes, and the graph adds related ones" } },
+        { "id": "b", "text": { "en": "Vector search replaces the graph when the nodes have embeddings" } },
+        { "id": "c", "text": { "en": "MATCH creates the embeddings, and vector search compares them" } },
+        { "id": "d", "text": { "en": "MATCH sorts the nodes by meaning, and the model reads the first ones" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Graph + vector is an emerging retrieval pattern: vectors find semantically similar nodes, graph traversal expands to related entities (citations, ownership chains) for richer LLM context. Graphs complement, not replace, embeddings ([[b]]); MATCH traverses, never embeds ([[c]]); the synergy is real ([[d]])." },
+      "explanation": { "en": "This is known as GraphRAG: relationships add context that similarity alone doesn't find. The two complement each other ([[b]]), MATCH follows edges and doesn't create embeddings ([[c]]), and it has no idea of meaning ([[d]])." },
       "example": { "en": "Retrieve top-k similar documents by vector, then MATCH authors/citations around them for the prompt." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/graphs/sql-graph-overview"]
     },
@@ -724,13 +738,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "sys.messages and sp_addmessage serve what purpose in error handling?" },
       "options": [
-        { "id": "a", "text": { "en": "A catalog of reusable, localizable error messages RAISERROR can raise by id (msg_id 50001+ user-defined)" } },
-        { "id": "b", "text": { "en": "A log of all raised errors" } },
-        { "id": "c", "text": { "en": "THROW requires messages registered there" } },
-        { "id": "d", "text": { "en": "They configure severity colors in SSMS" } }
+        { "id": "a", "text": { "en": "They store messages that RAISERROR can raise by number" } },
+        { "id": "b", "text": { "en": "They store the errors that were raised on the server" } },
+        { "id": "c", "text": { "en": "They store the messages that THROW needs for its text" } },
+        { "id": "d", "text": { "en": "They store the alerts that SQL Server Agent sends" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.messages holds message templates (with language variants); sp_addmessage registers custom ones for RAISERROR(msg_id, …). It's a catalog, not an occurrence log ([[b]]). THROW uses ad-hoc strings — no registration ([[c]]). ([[d]]) is decoration fantasy." },
+      "explanation": { "en": "sp_addmessage adds a message with a number above 50000, also in several languages. It's a catalog, not a log ([[b]]), THROW takes its text directly ([[c]]), and alerts ([[d]]) are defined in msdb." },
       "example": { "en": "EXEC sp_addmessage 50100, 16, N'Customer %d exceeded credit limit.'; RAISERROR(50100, 16, 1, @custId);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-addmessage-transact-sql"]
     },
@@ -747,7 +761,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "XACT_ABORT + TRY/CATCH cooperate: CATCH still fires, but the transaction arrives doomed (-1) — only ROLLBACK is permitted; attempting COMMIT raises 3930. This triple is the exact interplay the exam's hard error-handling items test." },
       "example": { "en": "Doomed ≠ rolled back: you must still issue the ROLLBACK yourself in CATCH." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql"],
+      "diagram": "d1-graph-error/xact-state"
     },
     {
       "id": "d1-graph-0046",
@@ -755,13 +770,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Nested procedures: ProcA calls ProcB; ProcB's CATCH throws. ProcA has no TRY/CATCH. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The error propagates through ProcA to its caller/client" } },
-        { "id": "b", "text": { "en": "The error vanishes" } },
-        { "id": "c", "text": { "en": "ProcA restarts ProcB" } },
-        { "id": "d", "text": { "en": "SQL Server adds an implicit CATCH" } }
+        { "id": "a", "text": { "en": "The error goes through ProcA to the caller of ProcA" } },
+        { "id": "b", "text": { "en": "The error ends in ProcB, and ProcA goes on normally" } },
+        { "id": "c", "text": { "en": "The error starts ProcB again from ProcA" } },
+        { "id": "d", "text": { "en": "The error is changed to a return value of ProcA" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Unhandled errors bubble up the call stack until a TRY/CATCH or the client receives them — standard propagation. Errors never silently vanish ([[b]]), nothing auto-retries ([[c]]), and no implicit handlers exist ([[d]])." },
+      "explanation": { "en": "An error moves up until a CATCH block or the client gets it. It isn't lost ([[b]]), because ProcB raised it again, nothing is repeated automatically ([[c]]), and an error doesn't turn into a return value ([[d]])." },
       "example": { "en": "Decide ONE layer that owns transaction/rollback handling; inner layers log-and-rethrow." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -771,13 +786,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which exam-relevant pairing is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "MATCH → graph traversal; TRY/CATCH → error handling; both in 'write advanced T-SQL code'" } },
-        { "id": "b", "text": { "en": "MATCH → error handling" } },
-        { "id": "c", "text": { "en": "TRY/CATCH → graph pattern syntax" } },
-        { "id": "d", "text": { "en": "Neither is in the study guide" } }
+        { "id": "a", "text": { "en": "MATCH for graph queries, TRY…CATCH for error handling" } },
+        { "id": "b", "text": { "en": "MATCH for full-text queries, TRY…CATCH for error handling" } },
+        { "id": "c", "text": { "en": "MATCH for graph queries, TRY…CATCH for concurrency" } },
+        { "id": "d", "text": { "en": "MATCH for regular expressions, TRY…CATCH for transactions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Domain 1 advanced T-SQL skill explicitly lists 'write graph queries that use the MATCH operator' and 'implement error handling' — this subtopic's two halves." },
+      "explanation": { "en": "Both are listed under writing advanced T-SQL code in Domain 1. Full-text uses CONTAINS and FREETEXT ([[b]]), concurrency is handled with isolation levels ([[c]]), and regular expressions use the REGEXP functions ([[d]])." },
       "example": { "en": "Blueprint awareness helps allocate study effort to named bullets." },
       "sources": ["https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-800"]
     },
@@ -787,13 +802,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A conversion error occurs while assigning to a variable inside CATCH (while logging). The original error details are lost to the caller. How should the CATCH be structured to survive logging failures?" },
       "options": [
-        { "id": "a", "text": { "en": "Capture ERROR_* values into variables FIRST, wrap the logging itself in a nested TRY/CATCH, then THROW using the captured context" } },
-        { "id": "b", "text": { "en": "Log first, capture later" } },
-        { "id": "c", "text": { "en": "Avoid logging entirely" } },
-        { "id": "d", "text": { "en": "Use PRINT for logging" } }
+        { "id": "a", "text": { "en": "Save the error values first, log in a nested TRY, and then THROW" } },
+        { "id": "b", "text": { "en": "Log the error first, save the error values, and then THROW" } },
+        { "id": "c", "text": { "en": "Log the error with PRINT, and then THROW without parameters" } },
+        { "id": "d", "text": { "en": "Log the error after THROW, in a second CATCH block" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Defensive CATCH design: snapshot the error context immediately (a failing statement inside CATCH replaces the 'current' error!), isolate the fragile logging in its own handler, and re-raise from the snapshot. ([[b]]) risks exactly the described loss; ([[c]]) sacrifices observability; ([[d]]) isn't persistence." },
+      "explanation": { "en": "A second error inside CATCH replaces the current one, so save the details first and let the logging fail on its own. If you log first ([[b]]), the details can be lost, PRINT ([[c]]) doesn't store anything, and nothing after THROW runs in that block ([[d]])." },
       "example": { "en": "DECLARE @n INT = ERROR_NUMBER(), @m NVARCHAR(2048) = ERROR_MESSAGE(); BEGIN TRY INSERT Log... END TRY BEGIN CATCH END CATCH; THROW 50000 + @n, @m, 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
     },
@@ -803,13 +818,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Deleting a Person node that still has Follows edges (with an edge constraint, default action) results in:" },
       "options": [
-        { "id": "a", "text": { "en": "An error — connected nodes can't be deleted until their edges are removed (NO ACTION default)" } },
-        { "id": "b", "text": { "en": "Silent cascade deletion of edges" } },
-        { "id": "c", "text": { "en": "Orphaned edges remain" } },
-        { "id": "d", "text": { "en": "The node is soft-deleted" } }
+        { "id": "a", "text": { "en": "An error, because the node still has edges" } },
+        { "id": "b", "text": { "en": "A success, and the edges are deleted as well" } },
+        { "id": "c", "text": { "en": "A success, and the edges stay without a node" } },
+        { "id": "d", "text": { "en": "A success, and the edges get NULL in $from_id" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Edge constraints default to ON DELETE NO ACTION — the delete fails while edges reference the node. ON DELETE CASCADE can be declared for edge-cleanup behavior ([[b]] describes the opt-in, not the default). Constraints exist precisely to prevent orphans ([[c]]); soft deletion ([[d]]) is an application pattern." },
+      "explanation": { "en": "The default is ON DELETE NO ACTION. The edges are deleted too ([[b]]) only with ON DELETE CASCADE, the constraint exists to prevent edges without a node ([[c]]), and there's no SET NULL action for edges ([[d]])." },
       "example": { "en": "CONSTRAINT EC CONNECTION (Person TO Person) ON DELETE CASCADE — opt-in edge cleanup." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/graph-edge-constraints"]
     },
@@ -834,6 +849,23 @@
       "explanation": { "en": "One-hop queries, path-length computation, all-or-nothing transactions and faithful re-raising map to their four canonical tools — the summary of this entire subtopic in one matching exercise." },
       "example": { "en": "If you can do this matching cold, both halves of the subtopic are exam-ready." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/match-sql-graph", "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql"]
+    },
+    {
+      "id": "d1-graph-0051",
+      "domain": "design-develop", "topic": "t-advanced-tsql", "subtopic": "d1-graph-error",
+      "type": "single", "difficulty": "easy",
+      "text": { "en": "Inside one explicit transaction, the first UPDATE changes the balance of account A from 100 to 60. The UPDATE for account B then fails, and the CATCH block runs ROLLBACK TRANSACTION. What is the balance of account A afterwards?" },
+      "options": [
+        { "id": "a", "text": { "en": "100, because the rollback undoes every change since BEGIN TRANSACTION" } },
+        { "id": "b", "text": { "en": "60, because the rollback undoes only the statement that failed" } },
+        { "id": "c", "text": { "en": "60, because the first UPDATE was committed when it finished" } },
+        { "id": "d", "text": { "en": "100, because an UPDATE is written only when COMMIT runs" } }
+      ],
+      "answer": ["a"],
+      "explanation": { "en": "A transaction is atomic: ROLLBACK TRANSACTION undoes all changes made since BEGIN TRANSACTION, including those of statements that succeeded. It isn't limited to the failed statement ([[b]]). Statements commit by themselves only in autocommit mode, not inside an explicit transaction ([[c]]). The UPDATE does change the row at once, and the rollback has to undo it; the change isn't held back until COMMIT ([[d]])." },
+      "example": { "en": "BEGIN TRY BEGIN TRAN; … COMMIT; END TRY BEGIN CATCH IF XACT_STATE() <> 0 ROLLBACK; THROW; END CATCH" },
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/language-elements/rollback-transaction-transact-sql"],
+      "diagram": "f-tsql-refresher/all-or-nothing"
     }
   ]
 }

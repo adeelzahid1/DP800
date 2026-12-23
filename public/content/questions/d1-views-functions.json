@@ -8,14 +8,15 @@
       "text": { "en": "You need a reusable query that behaves like a view but accepts a @customerId parameter. What should you create?" },
       "options": [
         { "id": "a", "text": { "en": "An inline table-valued function" } },
-        { "id": "b", "text": { "en": "A view with a parameter" } },
-        { "id": "c", "text": { "en": "A scalar function" } },
-        { "id": "d", "text": { "en": "A trigger" } }
+        { "id": "b", "text": { "en": "An indexed view with a filter" } },
+        { "id": "c", "text": { "en": "A scalar function with a parameter" } },
+        { "id": "d", "text": { "en": "A synonym for the filtered query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Inline TVFs are exactly 'parameterized views': a single RETURN (SELECT…) the optimizer expands inline. Views cannot take parameters ([[b]]). A scalar function returns one value, not a rowset ([[c]]). Triggers react to DML — irrelevant ([[d]])." },
+      "explanation": { "en": "It has one SELECT and a parameter, and the optimizer expands it like a view. A view can't have parameters ([[b]]), a scalar function returns one value ([[c]]), and a synonym ([[d]]) is another name for an object." },
       "example": { "en": "CREATE FUNCTION Sales.GetOrders(@customerId INT) RETURNS TABLE AS RETURN (SELECT ... WHERE CustomerId = @customerId);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"],
+      "diagram": "d1-views-functions/inline-tvf"
     },
     {
       "id": "d1-viewfn-0002",
@@ -23,13 +24,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does WITH SCHEMABINDING on a view do?" },
       "options": [
-        { "id": "a", "text": { "en": "Prevents dropping or altering the referenced columns/tables while the view exists" } },
-        { "id": "b", "text": { "en": "Encrypts the view definition" } },
-        { "id": "c", "text": { "en": "Caches the view's results" } },
-        { "id": "d", "text": { "en": "Grants the view owner's permissions to callers" } }
+        { "id": "a", "text": { "en": "It protects the tables from changes that break the view" } },
+        { "id": "b", "text": { "en": "It protects the text of the view from being read" } },
+        { "id": "c", "text": { "en": "It stores the rows of the view in the database" } },
+        { "id": "d", "text": { "en": "It runs the view with the permissions of its owner" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Schemabinding ties the view to the referenced schema, blocking breaking changes underneath it — and it's the prerequisite for indexing the view. Encryption is WITH ENCRYPTION ([[b]]). Result storage needs an indexed view's clustered index, not schemabinding alone ([[c]]). Permission chaining is ownership chaining, a separate mechanism ([[d]])." },
+      "explanation": { "en": "Columns that the view uses can't be dropped or changed, and an indexed view needs this option. The text is hidden ([[b]]) with ENCRYPTION, rows are stored ([[c]]) only with a unique clustered index, and permissions ([[d]]) follow from the ownership chain." },
       "example": { "en": "ALTER TABLE ... DROP COLUMN X fails with 'object is schemabound' if a schemabound view uses X." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"]
     },
@@ -39,15 +40,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A dashboard reads SUM(Total) grouped by day thousands of times per hour from a 400M-row table. Writes are moderate. Which object pre-computes and auto-maintains this aggregate?" },
       "options": [
-        { "id": "a", "text": { "en": "An indexed view with SCHEMABINDING, COUNT_BIG(*) and a unique clustered index" } },
-        { "id": "b", "text": { "en": "A regular view" } },
-        { "id": "c", "text": { "en": "An mTVF refreshed by Agent job" } },
-        { "id": "d", "text": { "en": "A scalar UDF per day" } }
+        { "id": "a", "text": { "en": "An indexed view that is grouped by day" } },
+        { "id": "b", "text": { "en": "A normal view that is grouped by day" } },
+        { "id": "c", "text": { "en": "A table that a nightly job fills by day" } },
+        { "id": "d", "text": { "en": "A scalar function that is called per day" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An indexed view materializes the aggregate; the engine keeps it in sync on every write and can answer reads from the tiny stored result. A plain view ([[b]]) recomputes the aggregation every call. An Agent-refreshed function ([[c]]) serves stale data and TVFs aren't materialized anyway. Scalar UDFs per day ([[d]]) is row-by-row madness." },
+      "explanation": { "en": "The sums are stored and updated with each write. A normal view ([[b]]) calculates them again for each read, a nightly table ([[c]]) is out of date during the day, and a function per day ([[d]]) reads the large table again and again." },
       "example": { "en": "CREATE VIEW v WITH SCHEMABINDING AS SELECT OrderDate, SUM(Total) Revenue, COUNT_BIG(*) N FROM Sales.Orders GROUP BY OrderDate; CREATE UNIQUE CLUSTERED INDEX CIX ON v(OrderDate);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"],
+      "diagram": "d1-views-functions/indexed-view"
     },
     {
       "id": "d1-viewfn-0004",
@@ -55,15 +57,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why must an aggregating indexed view include COUNT_BIG(*)?" },
       "options": [
-        { "id": "a", "text": { "en": "The engine needs the row count per group to maintain the aggregates incrementally when rows are deleted" } },
-        { "id": "b", "text": { "en": "COUNT(*) is deprecated" } },
-        { "id": "c", "text": { "en": "To prevent integer overflow in query results" } },
-        { "id": "d", "text": { "en": "It is only a style convention" } }
+        { "id": "a", "text": { "en": "To know when a group is empty after a delete" } },
+        { "id": "b", "text": { "en": "To avoid an overflow of the INT data type" } },
+        { "id": "c", "text": { "en": "To replace COUNT(*), which is deprecated" } },
+        { "id": "d", "text": { "en": "To make the view writable for applications" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When base rows are deleted, the engine must know whether a group became empty (drop the row) or just smaller (adjust SUM) — the stored COUNT_BIG enables that bookkeeping. COUNT(*) isn't deprecated ([[b]]); the bigint width is about maintenance bookkeeping, not your result's type ([[c]]); and it's a hard requirement, not style ([[d]])." },
+      "explanation": { "en": "When rows are deleted, the engine reduces the count and removes the group at 0. The reason isn't your result type ([[b]]), COUNT(*) isn't deprecated ([[c]]), and a view with GROUP BY can't be updated ([[d]])." },
       "example": { "en": "Omitting COUNT_BIG(*) in a GROUP BY indexed view fails at CREATE INDEX time." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"],
+      "diagram": "d1-views-functions/indexed-view"
     },
     {
       "id": "d1-viewfn-0005",
@@ -71,13 +74,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A view defined as SELECT * FROM Orders WHERE Region = 'EU' WITH CHECK OPTION. What does an UPDATE through the view setting Region = 'US' do?" },
       "options": [
-        { "id": "a", "text": { "en": "Fails — CHECK OPTION rejects changes that would make rows invisible to the view" } },
-        { "id": "b", "text": { "en": "Succeeds; the row silently disappears from the view" } },
-        { "id": "c", "text": { "en": "Updates the row and changes the view's filter" } },
-        { "id": "d", "text": { "en": "Converts the UPDATE into a DELETE" } }
+        { "id": "a", "text": { "en": "It fails, because the row would leave the view" } },
+        { "id": "b", "text": { "en": "It works, and the row is no longer in the view" } },
+        { "id": "c", "text": { "en": "It works, and the view then shows both regions" } },
+        { "id": "d", "text": { "en": "It works, and the row is deleted from Orders" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WITH CHECK OPTION enforces the view's predicate on INSERT/UPDATE through the view. Without it, ([[b]]) would happen — the silent-disappearance behavior the option exists to prevent. Views never rewrite their own filters ([[c]]) or transform statements ([[d]])." },
+      "explanation": { "en": "CHECK OPTION rejects changes that don't fit the filter. Without the option the row would just disappear from the view ([[b]]). The filter of the view stays the same ([[c]]), and an update doesn't delete ([[d]])." },
       "example": { "en": "Msg 550: 'The attempted insert or update failed because the target view ... specifies WITH CHECK OPTION'." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql"]
     },
@@ -95,7 +98,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "iTVFs are single-SELECT and get inlined — the two properties that make them fast. mTVFs are the ones with historically POOR estimates ([[c]] reverses it). IF/ELSE requires a BEGIN/END body, i.e. a multi-statement function ([[d]]) — in an iTVF you'd express branching with CASE or WHERE logic." },
       "example": { "en": "RETURNS TABLE AS RETURN (SELECT …) = inline; RETURNS @t TABLE (…) BEGIN … END = multi-statement." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"],
+      "diagram": "d1-views-functions/inline-tvf"
     },
     {
       "id": "d1-viewfn-0007",
@@ -111,7 +115,8 @@
       "answer": ["a"],
       "explanation": { "en": "APPLY (CROSS = inner semantics, OUTER = keep rows with empty results) passes each outer row's columns as arguments to the TVF. JOIN cannot pass correlated arguments to a function ([[b]]). UNION ALL combines sets ([[c]]), PIVOT rotates ([[d]])." },
       "example": { "en": "SELECT c.Name, o.* FROM Customers c CROSS APPLY Sales.GetCustomerOrders(c.CustomerId) o;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"],
+      "diagram": "d1-views-functions/cross-outer-apply"
     },
     {
       "id": "d1-viewfn-0008",
@@ -135,13 +140,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A query calling dbo.GetDiscount(Price) per row is slow on SQL Server 2017 but fast after upgrading to 2022 with compatibility level 160. What most likely explains it?" },
       "options": [
-        { "id": "a", "text": { "en": "Scalar UDF inlining (2019+) transformed the function into relational expressions inside the plan" } },
-        { "id": "b", "text": { "en": "2022 caches function results permanently" } },
-        { "id": "c", "text": { "en": "The function became a stored procedure" } },
-        { "id": "d", "text": { "en": "Row-mode execution was removed" } }
+        { "id": "a", "text": { "en": "The function is now inlined into the query plan" } },
+        { "id": "b", "text": { "en": "The function is now compiled to machine code" } },
+        { "id": "c", "text": { "en": "The results of the function are now cached" } },
+        { "id": "d", "text": { "en": "The rows are now processed one after another" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scalar UDF inlining (intelligent query processing, compat 150+) rewrites eligible T-SQL scalar UDFs into the query, eliminating per-row invocation overhead. No permanent result cache exists ([[b]]), objects don't transmute ([[c]]), and row mode remains ([[d]])." },
+      "explanation": { "en": "Scalar UDF inlining needs compatibility level 150 or higher and turns the function into a part of the query. Machine code ([[b]]) is for natively compiled modules, results aren't cached between calls ([[c]]), and row by row ([[d]]) was the slow way before." },
       "example": { "en": "SELECT is_inlineable FROM sys.sql_modules WHERE object_id = OBJECT_ID('dbo.GetDiscount');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"]
     },
@@ -180,13 +185,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which restriction applies to T-SQL scalar user-defined functions?" },
       "options": [
-        { "id": "a", "text": { "en": "They cannot modify database state (no INSERT/UPDATE/DELETE on permanent tables)" } },
-        { "id": "b", "text": { "en": "They cannot call other functions" } },
-        { "id": "c", "text": { "en": "They cannot use parameters" } },
-        { "id": "d", "text": { "en": "They cannot return dates" } }
+        { "id": "a", "text": { "en": "They cannot change rows in a table" } },
+        { "id": "b", "text": { "en": "They cannot call another function" } },
+        { "id": "c", "text": { "en": "They cannot have several parameters" } },
+        { "id": "d", "text": { "en": "They cannot return a date or time" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Functions must be side-effect free — they can read but not change permanent data (table variables inside are fine). Nesting functions is allowed ([[b]]), parameters are the point ([[c]]), and any scalar type can be returned, dates included ([[d]])." },
+      "explanation": { "en": "Functions have no side effects; for changes use a procedure. They can call other functions ([[b]]), have many parameters ([[c]]), and return dates ([[d]])." },
       "example": { "en": "Need side effects + a return value? That's a stored procedure with OUTPUT parameters." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/user-defined-functions"]
     },
@@ -196,13 +201,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "sp_refreshview is needed when:" },
       "options": [
-        { "id": "a", "text": { "en": "A non-schemabound view used SELECT * and the base table gained columns — the view's metadata is stale" } },
-        { "id": "b", "text": { "en": "An indexed view's data is out of date" } },
-        { "id": "c", "text": { "en": "A view's permissions changed" } },
-        { "id": "d", "text": { "en": "Every night, as routine maintenance" } }
+        { "id": "a", "text": { "en": "A view with SELECT * does not show a new column" } },
+        { "id": "b", "text": { "en": "An indexed view does not show the newest rows" } },
+        { "id": "c", "text": { "en": "A user has lost the permission on a view" } },
+        { "id": "d", "text": { "en": "A view has not been used for a long time" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Views snapshot their column metadata at creation; SELECT * views don't see later-added columns until refreshed (one of several reasons to avoid SELECT * in views). Indexed views are always transactionally current ([[b]]). Permissions ([[c]]) don't involve metadata refresh, and no routine refresh is needed ([[d]])." },
+      "explanation": { "en": "The columns are saved when the view is created. An indexed view is updated in the same transaction ([[b]]), permissions ([[c]]) are set with GRANT, and an unused view ([[d]]) doesn't get old." },
       "example": { "en": "EXEC sp_refreshview 'Sales.vOrders'; -- or ALTER the view with explicit columns" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-refreshview-transact-sql"]
     },
@@ -226,7 +231,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Column-hiding interface → view; parameterized rowset → iTVF; materialized aggregate → indexed view; per-row calculation → scalar function (or computed column). This mapping decides most 'which object' questions." },
       "example": { "en": "When two could work, the differentiator is parameters (TVF) or materialization (indexed view)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"],
+      "diagram": "d1-views-functions/view-or-function"
     },
     {
       "id": "d1-viewfn-0014",
@@ -234,13 +240,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which statement changes an existing view's definition while preserving its permissions?" },
       "options": [
-        { "id": "a", "text": { "en": "ALTER VIEW (or CREATE OR ALTER VIEW)" } },
-        { "id": "b", "text": { "en": "DROP VIEW then CREATE VIEW" } },
-        { "id": "c", "text": { "en": "UPDATE VIEW" } },
-        { "id": "d", "text": { "en": "sp_rename" } }
+        { "id": "a", "text": { "en": "ALTER VIEW" } },
+        { "id": "b", "text": { "en": "DROP VIEW and CREATE VIEW" } },
+        { "id": "c", "text": { "en": "UPDATE STATISTICS" } },
+        { "id": "d", "text": { "en": "sp_refreshview" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ALTER VIEW (and the idempotent CREATE OR ALTER) replaces the definition keeping grants intact. DROP+CREATE ([[b]]) loses permissions. UPDATE VIEW isn't T-SQL ([[c]]) — UPDATE through a view changes data, not definition. sp_rename renames only ([[d]])." },
+      "explanation": { "en": "ALTER VIEW, and also CREATE OR ALTER VIEW, keeps the permissions. After DROP and CREATE ([[b]]) they have to be granted again, UPDATE STATISTICS ([[c]]) is about estimates, and sp_refreshview ([[d]]) reads the columns again but keeps the text." },
       "example": { "en": "CREATE OR ALTER VIEW Sales.vOrders AS SELECT ...; -- deployment-friendly" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-view-transact-sql"]
     },
@@ -250,13 +256,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "In Azure SQL Database / SQL Server Enterprise, when can a query benefit from an indexed view WITHOUT referencing the view by name?" },
       "options": [
-        { "id": "a", "text": { "en": "The optimizer can automatically match a query against the base tables to an existing indexed view" } },
-        { "id": "b", "text": { "en": "Never — the view must be named with NOEXPAND" } },
-        { "id": "c", "text": { "en": "Only inside stored procedures" } },
-        { "id": "d", "text": { "en": "Only when the view has no aggregation" } }
+        { "id": "a", "text": { "en": "When the optimizer matches the query to the view" } },
+        { "id": "b", "text": { "en": "When the query runs inside a stored procedure" } },
+        { "id": "c", "text": { "en": "When the view has no GROUP BY and no SUM" } },
+        { "id": "d", "text": { "en": "When the query has the hint NOEXPAND" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Automatic indexed-view matching (Enterprise-class feature, available in Azure SQL Database) lets queries over the base tables silently use the materialized view. On lower editions the NOEXPAND hint on the view reference is required — but that's not 'never' for the editions in question ([[b]]). No procedure ([[c]]) or aggregation ([[d]]) conditions exist." },
+      "explanation": { "en": "With these editions, a query on the base tables can use the stored result automatically. It doesn't need a procedure ([[b]]), views with sums are the typical case ([[c]]), and NOEXPAND ([[d]]) is written after the name of the view, so the view would be referenced." },
       "example": { "en": "On Standard edition: SELECT * FROM Sales.vDailyRevenue WITH (NOEXPAND);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
     },
@@ -266,13 +272,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which of these can you NOT do through a view that joins two tables?" },
       "options": [
-        { "id": "a", "text": { "en": "A single UPDATE statement that modifies columns from both base tables" } },
-        { "id": "b", "text": { "en": "SELECT with additional filters" } },
-        { "id": "c", "text": { "en": "An UPDATE affecting columns of only one base table" } },
-        { "id": "d", "text": { "en": "Build another view on top of it" } }
+        { "id": "a", "text": { "en": "Change columns of both tables in one UPDATE" } },
+        { "id": "b", "text": { "en": "Change columns of one table in one UPDATE" } },
+        { "id": "c", "text": { "en": "Filter the rows with another condition" } },
+        { "id": "d", "text": { "en": "Create a second view on top of it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DML through a multi-table view may touch only ONE base table per statement. Single-table-targeting updates work ([[c]]), reads filter freely ([[b]]), and views stack ([[d]]). (INSTEAD OF triggers are the workaround for multi-table modifications.)" },
+      "explanation": { "en": "One statement can change only one of the tables; an INSTEAD OF trigger is the way around this. Changes to one table ([[b]]), filters ([[c]]) and nested views ([[d]]) are possible." },
       "example": { "en": "Msg 4405: 'View or function ... is not updatable because the modification affects multiple base tables.'" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql"]
     },
@@ -290,7 +296,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no", "s4": "no" },
       "explanation": { "en": "Unique clustered index first and SCHEMABINDING are hard requirements. Writes get *more* expensive — the view is one more structure to maintain synchronously. Determinism is required throughout; GETDATE() & friends disqualify the view from indexing." },
       "example": { "en": "Indexed views trade write cost for read speed — never free." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"],
+      "diagram": "d1-views-functions/indexed-view"
     },
     {
       "id": "d1-viewfn-0018",
@@ -298,15 +305,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A multi-statement TVF builds its @result table in 5 steps. Queries joining it misestimate rows badly on SQL Server 2016. What modern feature (2017+) specifically improves this?" },
       "options": [
-        { "id": "a", "text": { "en": "Interleaved execution for multi-statement TVFs" } },
-        { "id": "b", "text": { "en": "Columnstore indexes" } },
-        { "id": "c", "text": { "en": "Query Store" } },
-        { "id": "d", "text": { "en": "Temporal tables" } }
+        { "id": "a", "text": { "en": "Interleaved execution" } },
+        { "id": "b", "text": { "en": "Memory grant feedback" } },
+        { "id": "c", "text": { "en": "Batch mode on rowstore" } },
+        { "id": "d", "text": { "en": "Adaptive joins" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Interleaved execution pauses optimization, executes the mTVF, and re-optimizes with the ACTUAL row count — replacing the old fixed guess (100 rows). Columnstore ([[b]]) is storage, Query Store ([[c]]) records history, temporal ([[d]]) is versioning." },
+      "explanation": { "en": "The function runs first, and the rest of the plan uses the real number of rows instead of a fixed guess. Memory grant feedback ([[b]]) corrects memory after a run, batch mode ([[c]]) speeds up scans, and an adaptive join ([[d]]) chooses the join type but doesn't correct this estimate." },
       "example": { "en": "Part of the Intelligent Query Processing family; still, prefer rewriting mTVFs as inline when possible." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details"],
+      "diagram": "d1-views-functions/inline-tvf"
     },
     {
       "id": "d1-viewfn-0019",
@@ -314,13 +322,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "CREATE VIEW ... WITH ENCRYPTION does what?" },
       "options": [
-        { "id": "a", "text": { "en": "Obfuscates the view's definition text in catalog views" } },
-        { "id": "b", "text": { "en": "Encrypts the data returned by the view with TLS" } },
-        { "id": "c", "text": { "en": "Requires Always Encrypted on base tables" } },
-        { "id": "d", "text": { "en": "Compresses the view output" } }
+        { "id": "a", "text": { "en": "It hides the text of the view" } },
+        { "id": "b", "text": { "en": "It encrypts the rows of the view" } },
+        { "id": "c", "text": { "en": "It encrypts the connection to the view" } },
+        { "id": "d", "text": { "en": "It compresses the result of the view" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WITH ENCRYPTION hides the module's source (sys.sql_modules shows NULL) — light obfuscation of intellectual property, not data protection. Data-in-transit encryption is a connection concern ([[b]]); Always Encrypted ([[c]]) and compression ([[d]]) are unrelated." },
+      "explanation": { "en": "sys.sql_modules then shows NULL for the definition. It's no protection for data ([[b]]), the connection ([[c]]) is encrypted with TLS, and nothing is compressed ([[d]])." },
       "example": { "en": "Caution: keep the original script in source control — you can't recover the text from the server easily." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql"]
     },
@@ -359,13 +367,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why is SELECT * discouraged inside view definitions?" },
       "options": [
-        { "id": "a", "text": { "en": "The column list is frozen at creation, so later table changes cause stale metadata or subtle breakage" } },
-        { "id": "b", "text": { "en": "SELECT * is not allowed in views" } },
-        { "id": "c", "text": { "en": "It disables all indexes" } },
-        { "id": "d", "text": { "en": "It requires sysadmin" } }
+        { "id": "a", "text": { "en": "The columns are fixed when the view is created" } },
+        { "id": "b", "text": { "en": "The columns are read again for each query" } },
+        { "id": "c", "text": { "en": "The view cannot use the indexes of the table" } },
+        { "id": "d", "text": { "en": "The view needs a permission for each column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The view binds to the columns existing at CREATE time; adding/reordering table columns leads to wrong or stale output until sp_refreshview. SELECT * is legal ([[b]]) — just hazardous. Indexes ([[c]]) and permissions ([[d]]) are unaffected." },
+      "explanation": { "en": "A column that is added later is missing until sp_refreshview, and after other changes the names may not fit. They aren't read again automatically ([[b]]), indexes are used as usual ([[c]]), and permissions work as for other views ([[d]])." },
       "example": { "en": "Explicit column lists also document intent and survive table refactoring reviews." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"]
     },
@@ -375,13 +383,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A schemabound view uses AI_GENERATE_EMBEDDINGS with an external model. You try DROP VIEW and get an error about the external model dependency. What does the documentation say?" },
       "options": [
-        { "id": "a", "text": { "en": "Schemabound views referencing an external model can't be dropped until the view definition is altered to remove the dependency" } },
-        { "id": "b", "text": { "en": "External models can never be used in views" } },
-        { "id": "c", "text": { "en": "You must drop the external model first" } },
-        { "id": "d", "text": { "en": "Restart the instance to clear the binding" } }
+        { "id": "a", "text": { "en": "Change the view first, so that it no longer uses the model" } },
+        { "id": "b", "text": { "en": "Drop the external model first, and then drop the view" } },
+        { "id": "c", "text": { "en": "Restart the instance first, and then drop the view" } },
+        { "id": "d", "text": { "en": "Create the view as encrypted first, and then drop it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Documented behavior: SCHEMABINDING + external model reference ⇒ modify or remove the dependency before dropping. Views CAN use external models ([[b]]). Dropping the model first ([[c]]) is blocked by the same binding. Restarting ([[d]]) changes nothing about catalog dependencies." },
+      "explanation": { "en": "The documentation asks you to remove the dependency from the view before you drop it. The model can't be dropped first ([[b]]), because the view is bound to it, a restart doesn't change dependencies ([[c]]), and encryption only hides the text ([[d]])." },
       "example": { "en": "ALTER VIEW to remove AI_GENERATE_EMBEDDINGS, then DROP VIEW succeeds." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -389,7 +397,7 @@
       "id": "d1-viewfn-0023",
       "domain": "design-develop", "topic": "t-programmability", "subtopic": "d1-views-functions",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "Which function type can VECTOR_SEARCH NOT be used in, per its documented limitations?" },
+      "text": { "en": "Where can VECTOR_SEARCH NOT be used, per its documented limitations?" },
       "options": [
         { "id": "a", "text": { "en": "The body of a view" } },
         { "id": "b", "text": { "en": "An ad-hoc SELECT statement" } },
@@ -407,15 +415,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does OUTER APPLY do that CROSS APPLY does not?" },
       "options": [
-        { "id": "a", "text": { "en": "Keeps outer rows even when the applied function/subquery returns no rows (NULLs fill in)" } },
-        { "id": "b", "text": { "en": "Runs the function only once total" } },
-        { "id": "c", "text": { "en": "Allows joining more than two tables" } },
-        { "id": "d", "text": { "en": "Sorts the result" } }
+        { "id": "a", "text": { "en": "It keeps the outer rows without a result" } },
+        { "id": "b", "text": { "en": "It runs the function once for all rows" } },
+        { "id": "c", "text": { "en": "It can combine more than two tables" } },
+        { "id": "d", "text": { "en": "It returns the rows in sorted order" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "OUTER APPLY is to CROSS APPLY what LEFT JOIN is to INNER JOIN: empty results don't eliminate the outer row. Both invoke per outer row ([[b]]), joins aren't limited anyway ([[c]]), and no ordering is implied ([[d]])." },
+      "explanation": { "en": "The columns of the function are NULL then, as with a LEFT JOIN. Both forms evaluate the right side per outer row ([[b]]), both can be used several times in a query ([[c]]), and neither one sorts ([[d]])." },
       "example": { "en": "Customers with no orders still appear: OUTER APPLY Sales.GetCustomerOrders(c.Id) o" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"],
+      "diagram": "d1-views-functions/cross-outer-apply"
     },
     {
       "id": "d1-viewfn-0025",
@@ -431,7 +440,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Confirm feasibility first (multi-step state machines may not reduce to one SELECT), rewrite to inline form, invalidate old cached plans, then verify in the execution plan that no TVF black-box operator remains." },
       "example": { "en": "Most mTVFs built from one temp-table fill + final select are one CTE away from being inline." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/create-user-defined-functions-database-engine"],
+      "diagram": "d1-views-functions/inline-tvf"
     },
     {
       "id": "d1-viewfn-0026",
@@ -439,13 +449,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A junior dev wraps every column access in dbo.fn_Clean(col) in WHERE clauses. Searches got slow. Primary reason?" },
       "options": [
-        { "id": "a", "text": { "en": "Function-wrapped predicates are non-SARGable, so indexes can't seek" } },
-        { "id": "b", "text": { "en": "Functions lock the table" } },
-        { "id": "c", "text": { "en": "The function recompiles per call" } },
-        { "id": "d", "text": { "en": "WHERE clauses can't contain functions" } }
+        { "id": "a", "text": { "en": "A function around the column prevents a seek" } },
+        { "id": "b", "text": { "en": "A function locks the table while it is running" } },
+        { "id": "c", "text": { "en": "A function is compiled again for each row" } },
+        { "id": "d", "text": { "en": "A function in WHERE reads the table twice" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Wrapping the column defeats index seeks (the same rule as YEAR(col) = …), and the UDF adds per-row cost on top. No special locking ([[b]]) or per-call recompiles ([[c]]) occur, and functions are legal in WHERE ([[d]]) — just costly when applied to columns rather than parameters." },
+      "explanation": { "en": "The index is sorted by the column, not by the result of the function, so each row is read. It takes no extra locks ([[b]]), it's compiled once ([[c]]), and the table is read once, but completely ([[d]])." },
       "example": { "en": "Fix: clean data at write time, or apply the function to the parameter side: col = dbo.fn_Clean(@input)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -455,13 +465,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which system view shows a function's definition and whether it is schema-bound?" },
       "options": [
-        { "id": "a", "text": { "en": "sys.sql_modules (definition, is_schema_bound)" } },
-        { "id": "b", "text": { "en": "sys.dm_exec_query_stats" } },
-        { "id": "c", "text": { "en": "sys.function_definitions" } },
-        { "id": "d", "text": { "en": "INFORMATION_SCHEMA.TABLES" } }
+        { "id": "a", "text": { "en": "sys.sql_modules" } },
+        { "id": "b", "text": { "en": "sys.all_objects" } },
+        { "id": "c", "text": { "en": "sys.dm_exec_function_stats" } },
+        { "id": "d", "text": { "en": "sys.views" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.sql_modules holds the T-SQL text plus flags (is_schema_bound, is_inlineable…). Query stats ([[b]]) track performance, not definitions. sys.function_definitions doesn't exist, and INFORMATION_SCHEMA.TABLES lists tables/views without body text." },
+      "explanation": { "en": "It has the columns definition and is_schema_bound. sys.all_objects ([[b]]) lists objects without their text, the DMV ([[c]]) shows run times, and sys.views ([[d]]) lists views but not functions." },
       "example": { "en": "SELECT definition, is_inlineable FROM sys.sql_modules WHERE object_id = OBJECT_ID('dbo.GetAge');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-sql-modules-transact-sql"]
     },
@@ -487,13 +497,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "To list all views that depend on table Sales.Orders before refactoring it, which is the supported approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Query sys.dm_sql_referencing_entities('Sales.Orders', 'OBJECT')" } },
-        { "id": "b", "text": { "en": "Search the file system for .sql files" } },
-        { "id": "c", "text": { "en": "DROP the table and note the errors" } },
+        { "id": "a", "text": { "en": "sys.dm_sql_referencing_entities" } },
+        { "id": "b", "text": { "en": "sys.dm_sql_referenced_entities" } },
+        { "id": "c", "text": { "en": "sys.dm_db_index_usage_stats" } },
         { "id": "d", "text": { "en": "sys.dm_exec_requests" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sys.dm_sql_referencing_entities returns objects referencing a given entity (sys.sql_expression_dependencies is the catalog-level alternative). File searches ([[b]]) miss ad-hoc objects; destructive discovery ([[c]]) is reckless; dm_exec_requests shows running queries only ([[d]])." },
+      "explanation": { "en": "You pass 'Sales.Orders' and 'OBJECT' and get the objects that use it. The function with \"referenced\" ([[b]]) goes the other way and shows what an object uses, the next DMV ([[c]]) counts index use, and the last one ([[d]]) shows running queries." },
       "example": { "en": "SELECT referencing_schema_name, referencing_entity_name FROM sys.dm_sql_referencing_entities('Sales.Orders','OBJECT');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-sql-referencing-entities-transact-sql"]
     },
@@ -503,15 +513,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The security team wants analysts to query order data but never see the CreditCardHash column, without changing the table. Minimal-effort solution?" },
       "options": [
-        { "id": "a", "text": { "en": "A view omitting the column; grant analysts SELECT on the view only" } },
-        { "id": "b", "text": { "en": "Give analysts db_owner and ask them not to select it" } },
-        { "id": "c", "text": { "en": "Drop the column" } },
-        { "id": "d", "text": { "en": "Store the hash in a file instead" } }
+        { "id": "a", "text": { "en": "A view without this column, with SELECT for the analysts" } },
+        { "id": "b", "text": { "en": "A view with this column renamed, with SELECT for the analysts" } },
+        { "id": "c", "text": { "en": "A nightly copy of the table without this column" } },
+        { "id": "d", "text": { "en": "A db_datareader role for the analysts and a written rule" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Vertical security via views is the classic pattern: the view projects safe columns, ownership chaining makes base-table grants unnecessary. Trust-based 'please don't' ([[b]]) isn't security. Dropping ([[c]]) destroys needed data. Files ([[d]]) trade one problem for five. (Column-level GRANT/DENY is the alternative; views scale better.)" },
+      "explanation": { "en": "The view and the table have the same owner, so the analysts need no permission on the table. A new name ([[b]]) doesn't hide the values, a copy ([[c]]) is more work and out of date, and a rule on paper ([[d]]) doesn't prevent reading." },
       "example": { "en": "CREATE VIEW Sales.vOrdersSafe AS SELECT OrderId, CustomerId, Total FROM Sales.Orders; GRANT SELECT ON Sales.vOrdersSafe TO AnalystRole;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"],
+      "diagram": "d1-views-functions/view-security"
     },
     {
       "id": "d1-viewfn-0031",
@@ -519,13 +530,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An ORDER BY inside a view with TOP 100 PERCENT is used, hoping the view returns sorted rows. What actually happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The optimizer ignores the pointless sort; callers get no guaranteed order without their own ORDER BY" } },
-        { "id": "b", "text": { "en": "The view reliably returns sorted rows" } },
-        { "id": "c", "text": { "en": "The view fails to compile" } },
-        { "id": "d", "text": { "en": "Rows are sorted only on Enterprise edition" } }
+        { "id": "a", "text": { "en": "The sort is ignored, so the order is not guaranteed" } },
+        { "id": "b", "text": { "en": "The sort is kept, so the rows arrive in this order" } },
+        { "id": "c", "text": { "en": "The view is sorted in the Enterprise edition" } },
+        { "id": "d", "text": { "en": "The view fails, because ORDER BY is an error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TOP 100 PERCENT … ORDER BY compiles ([[c]] is wrong) but the optimizer recognizes it as a no-op and discards the sort — order is a property of the outer query only. There's never a guarantee ([[b]]) and no edition dependence ([[d]]). A long-lived myth the exam enjoys puncturing." },
+      "explanation": { "en": "TOP 100 PERCENT makes the text valid, but only an ORDER BY in the outer query guarantees an order. So you can't rely on it ([[b]]), the edition doesn't matter ([[c]]), and the view is created without an error ([[d]])." },
       "example": { "en": "Correct: SELECT * FROM Sales.vOrders ORDER BY OrderDate DESC; -- order at the call site" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql"]
     },
@@ -536,14 +547,15 @@
       "text": { "en": "Which object CAN contain multiple result-shaping statements (DECLARE, IF, INSERT into its own table variable) and still be used in a FROM clause?" },
       "options": [
         { "id": "a", "text": { "en": "A multi-statement table-valued function" } },
-        { "id": "b", "text": { "en": "A view" } },
-        { "id": "c", "text": { "en": "A stored procedure" } },
-        { "id": "d", "text": { "en": "A scalar function" } }
+        { "id": "b", "text": { "en": "An inline table-valued function" } },
+        { "id": "c", "text": { "en": "A stored procedure with a result set" } },
+        { "id": "d", "text": { "en": "A view with a common table expression" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "mTVFs allow procedural logic while remaining FROM-able. Views are single-SELECT ([[b]]). Procedures can't be referenced in FROM ([[c]]) — you'd INSERT…EXEC instead. Scalar functions return one value ([[d]])." },
+      "explanation": { "en": "It fills a table variable in several steps and returns it. An inline function ([[b]]) and a view ([[d]]) have a single SELECT, and a procedure ([[c]]) can't be used in FROM." },
       "example": { "en": "SELECT * FROM dbo.ComplexRowsetFn(@p) f JOIN ... -- works; SELECT * FROM EXEC proc -- doesn't" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql"],
+      "diagram": "d1-views-functions/view-or-function"
     },
     {
       "id": "d1-viewfn-0033",
@@ -551,15 +563,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the practical difference between granting SELECT on a view vs on the underlying table (same owner)?" },
       "options": [
-        { "id": "a", "text": { "en": "The view grant exposes only the view's columns/rows; ownership chaining means no table permission is required or implied" } },
-        { "id": "b", "text": { "en": "Both grants are equivalent" } },
-        { "id": "c", "text": { "en": "View grants expire after 30 days" } },
-        { "id": "d", "text": { "en": "View grants require sysadmin" } }
+        { "id": "a", "text": { "en": "They see the columns and rows of the view and no others" } },
+        { "id": "b", "text": { "en": "They see the columns of the view and each row of the table" } },
+        { "id": "c", "text": { "en": "They also get the permission to read the table directly" } },
+        { "id": "d", "text": { "en": "They lose the permission when the view is changed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ownership chaining checks permissions at the view only (when view and table share an owner) — the user cannot bypass the view to read hidden columns. The grants are decidedly not equivalent ([[b]]); no expiry ([[c]]) or sysadmin requirement ([[d]]) exists." },
+      "explanation": { "en": "With the same owner, only the permission on the view is checked. The filter of the view applies too ([[b]]), the table itself stays closed ([[c]]), and ALTER VIEW keeps permissions ([[d]])." },
       "example": { "en": "This chaining principle also powers stored-procedure-based security APIs." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"],
+      "diagram": "d1-views-functions/view-security"
     },
     {
       "id": "d1-viewfn-0034",
@@ -572,8 +585,8 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "DECIMAL(6,2)" } },
-            { "id": "c2", "text": { "en": "TABLE" } },
-            { "id": "c3", "text": { "en": "CURSOR" } }
+            { "id": "c2", "text": { "en": "TABLE (Discount DECIMAL(6,2))" } },
+            { "id": "c3", "text": { "en": "OUTPUT DECIMAL(6,2)" } }
           ]
         },
         {
@@ -581,12 +594,12 @@
           "choices": [
             { "id": "c1", "text": { "en": "RETURN" } },
             { "id": "c2", "text": { "en": "SELECT" } },
-            { "id": "c3", "text": { "en": "OUTPUT" } }
+            { "id": "c3", "text": { "en": "PRINT" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "A scalar function RETURNS a scalar type and exits with RETURN expression. TABLE would make it a TVF with different syntax; CURSOR returns aren't allowed. SELECT doesn't return from a function and OUTPUT belongs to procedure parameters." },
+      "explanation": { "en": "RETURNS names a data type, and RETURN gives back the value. TABLE would make it a table-valued function, OUTPUT belongs to the parameters of procedures, and SELECT and PRINT don't return a value from a function." },
       "example": { "en": "SELECT dbo.ToFahrenheit(100); -- 212.00" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql"]
     },
@@ -596,13 +609,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Nested views (views built on views, four levels deep) are causing baffling performance issues. What's the root engineering problem?" },
       "options": [
-        { "id": "a", "text": { "en": "Each layer hides complexity; the final expanded query joins far more than any author realizes, defeating optimization and review" } },
-        { "id": "b", "text": { "en": "SQL Server executes each view layer separately and caches intermediate results" } },
-        { "id": "c", "text": { "en": "Nesting views is forbidden beyond two levels" } },
-        { "id": "d", "text": { "en": "Views acquire exclusive locks per layer" } }
+        { "id": "a", "text": { "en": "Nobody sees how large the final query has become" } },
+        { "id": "b", "text": { "en": "No more than two layers of views are allowed" } },
+        { "id": "c", "text": { "en": "Each layer runs alone and stores its result" } },
+        { "id": "d", "text": { "en": "Each layer locks the tables for the next one" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Views expand into one giant query at optimization; deep nesting multiplies joins, repeated table accesses and predicate complexity that no one sees in any single definition. There's no per-layer execution or caching ([[b]]), no nesting limit of two ([[c]] — the limit is 32), and no special locking ([[d]])." },
+      "explanation": { "en": "The layers are combined into one query with many joins, and the same table can appear several times. The limit is 32 levels ([[b]]), the layers don't run separately ([[c]]), and views take no locks of their own ([[d]])." },
       "example": { "en": "Guidance: keep view hierarchies shallow; materialize genuinely reused intermediate results." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/views"]
     },
@@ -612,13 +625,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about functions and transactions is true?" },
       "options": [
-        { "id": "a", "text": { "en": "Functions cannot contain BEGIN TRANSACTION / COMMIT statements" } },
-        { "id": "b", "text": { "en": "Each function call runs in its own transaction" } },
-        { "id": "c", "text": { "en": "Functions automatically commit after RETURN" } },
-        { "id": "d", "text": { "en": "Only TVFs may start transactions" } }
+        { "id": "a", "text": { "en": "They cannot start or commit a transaction" } },
+        { "id": "b", "text": { "en": "They run in a transaction of their own" } },
+        { "id": "c", "text": { "en": "They commit when they reach RETURN" } },
+        { "id": "d", "text": { "en": "They can start one if they return a table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Transaction control is a side effect — forbidden inside functions (they participate in the caller's transaction implicitly). ([[b,c,d]]) all presume functions manage transactions, which they never do; that's procedure territory." },
+      "explanation": { "en": "A function takes part in the transaction of its caller. It has no transaction of its own ([[b]]), it doesn't commit ([[c]]), and the rule is the same for functions that return a table ([[d]])." },
       "example": { "en": "Needing BEGIN TRAN inside 'a function' is the signal it should be a stored procedure." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/user-defined-functions"]
     },
@@ -666,13 +679,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Your inline TVF must return no rows (not fail) when @status is invalid. Which technique fits the single-SELECT constraint?" },
       "options": [
-        { "id": "a", "text": { "en": "Add the validation into the WHERE clause (e.g. AND @status IN ('open','closed'))" } },
-        { "id": "b", "text": { "en": "Add IF @status NOT IN (...) RETURN;" } },
-        { "id": "c", "text": { "en": "RAISERROR inside the RETURN clause" } },
-        { "id": "d", "text": { "en": "Convert to a scalar function" } }
+        { "id": "a", "text": { "en": "A condition on @status in the WHERE clause" } },
+        { "id": "b", "text": { "en": "An IF with RETURN before the SELECT statement" } },
+        { "id": "c", "text": { "en": "A RAISERROR inside the SELECT list" } },
+        { "id": "d", "text": { "en": "A CHECK constraint on the parameter" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "iTVF logic must live inside the one SELECT — predicates on parameters handle validation set-wise. IF/RETURN ([[b]]) requires a multi-statement body. RAISERROR can't appear in an inline RETURN ([[c]]). Scalar functions return values, not rowsets ([[d]])." },
+      "explanation": { "en": "For an unknown value the condition is false, so the result is empty. IF ([[b]]) needs a function with several statements, RAISERROR isn't allowed in a function ([[c]]), and parameters can't have constraints ([[d]])." },
       "example": { "en": "RETURN (SELECT ... FROM Orders WHERE Status = @status AND @status IN ('open','closed'));" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql"]
     },
@@ -682,13 +695,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which maintenance consideration applies to indexed views on tables with heavy bulk loads?" },
       "options": [
-        { "id": "a", "text": { "en": "Every load pays the synchronous cost of maintaining the view's index; consider dropping/recreating around huge loads" } },
-        { "id": "b", "text": { "en": "Indexed views refresh asynchronously, so loads are unaffected" } },
-        { "id": "c", "text": { "en": "Loads bypass indexed views automatically" } },
-        { "id": "d", "text": { "en": "Indexed views block all bulk inserts permanently" } }
+        { "id": "a", "text": { "en": "Each load also has to update the view, which takes time" } },
+        { "id": "b", "text": { "en": "Each load skips the view, which is updated in the night" } },
+        { "id": "c", "text": { "en": "Each load fails until the index of the view is dropped" } },
+        { "id": "d", "text": { "en": "Each load needs the NOEXPAND hint to stay fast" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Indexed views are maintained synchronously within each transaction — bulk loads carry that overhead row by row. There is no async refresh in SQL Server ([[b]] — that's other products' materialized views), no bypassing ([[c]]), and loads work, just slower ([[d]] overstates)." },
+      "explanation": { "en": "The view is updated in the same transaction, so for a very large load it can help to drop its index and create it again. SQL Server doesn't delay the update ([[b]]), loads work normally ([[c]]), and NOEXPAND ([[d]]) is a hint for reading." },
       "example": { "en": "ETL window pattern: DROP INDEX on view → load → recreate index (which also defragments it)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
     },
@@ -714,13 +727,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An indexed view exists on Standard edition SQL Server. Queries against base tables don't use it, and even SELECTs from the view are slow. What's missing?" },
       "options": [
-        { "id": "a", "text": { "en": "The NOEXPAND hint — without it, non-Enterprise editions expand the view and ignore its index" } },
-        { "id": "b", "text": { "en": "A columnstore index" } },
-        { "id": "c", "text": { "en": "Statistics on the view" } },
-        { "id": "d", "text": { "en": "The view must be re-created nightly" } }
+        { "id": "a", "text": { "en": "The NOEXPAND hint in the query" } },
+        { "id": "b", "text": { "en": "The RECOMPILE hint in the query" } },
+        { "id": "c", "text": { "en": "A columnstore index on the view" } },
+        { "id": "d", "text": { "en": "A nightly refresh of the view" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "On editions without automatic indexed-view matching, you must query the view WITH (NOEXPAND) to use its clustered index; otherwise the definition is expanded against base tables. Columnstore ([[b]]) is orthogonal; stats exist via the index ([[c]]); no recreation schedule applies ([[d]])." },
+      "explanation": { "en": "Without the hint, this edition replaces the view with its definition and reads the base tables. RECOMPILE ([[b]]) makes a new plan but still expands the view, a columnstore ([[c]]) isn't what is missing, and the view is always up to date ([[d]])." },
       "example": { "en": "SELECT * FROM Sales.vDailyRevenue WITH (NOEXPAND) WHERE OrderDate >= @from;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table"]
     },
@@ -730,13 +743,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why does CREATE FUNCTION ... RETURNS TABLE WITH SCHEMABINDING matter for performance-critical iTVFs?" },
       "options": [
-        { "id": "a", "text": { "en": "Schemabinding lets the engine skip spool/validation work (Halloween protection considerations) and guarantee the referenced schema, enabling better plans" } },
-        { "id": "b", "text": { "en": "It makes the function run in parallel always" } },
-        { "id": "c", "text": { "en": "It is required for any TVF" } },
-        { "id": "d", "text": { "en": "It caches results between calls" } }
+        { "id": "a", "text": { "en": "The engine knows what the function uses and plans better" } },
+        { "id": "b", "text": { "en": "The engine keeps the result of the function between calls" } },
+        { "id": "c", "text": { "en": "The engine runs the function with several processors" } },
+        { "id": "d", "text": { "en": "The engine accepts no table function without it" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SCHEMABINDING tells the optimizer the function cannot access changing schema or hidden side effects, removing defensive plan elements; it's a documented best practice for UDFs. It doesn't force parallelism ([[b]]), isn't mandatory ([[c]]), and doesn't cache ([[d]])." },
+      "explanation": { "en": "With the option the engine can check that the function has no hidden side effects, so it can leave out protective steps in the plan. Results aren't kept ([[b]]), it doesn't force parallelism ([[c]]), and it's optional ([[d]])." },
       "example": { "en": "Make deterministic, schemabound functions your default authoring style." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql"]
     },
@@ -762,13 +775,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A view must combine current orders and archived orders (identical schemas, two tables) as one seamless dataset. Which construct?" },
       "options": [
-        { "id": "a", "text": { "en": "CREATE VIEW vAllOrders AS SELECT ... FROM Orders UNION ALL SELECT ... FROM OrdersArchive" } },
-        { "id": "b", "text": { "en": "A scalar function returning both tables" } },
-        { "id": "c", "text": { "en": "CROSS JOIN of the two tables" } },
-        { "id": "d", "text": { "en": "A cursor iterating both tables" } }
+        { "id": "a", "text": { "en": "A view with UNION ALL over both tables" } },
+        { "id": "b", "text": { "en": "A view with CROSS JOIN over both tables" } },
+        { "id": "c", "text": { "en": "A view with INTERSECT over both tables" } },
+        { "id": "d", "text": { "en": "A view with FULL JOIN over both tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "UNION ALL inside a view presents partitioned-by-era data as one set (with CHECK constraints on a partitioning column, this is the classic 'partitioned view'). Scalar functions can't return rowsets ([[b]]), CROSS JOIN multiplies rows ([[c]]), cursors are procedural and not view material ([[d]])." },
+      "explanation": { "en": "UNION ALL puts the rows one below the other. CROSS JOIN ([[b]]) combines each row with each other row, INTERSECT ([[c]]) returns only rows that are in both tables, and FULL JOIN ([[d]]) puts the columns side by side." },
       "example": { "en": "UNION ALL (not UNION) avoids a needless duplicate-elimination sort when rows can't overlap." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql"]
     },
@@ -799,7 +812,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "Keeping empty-result outer rows requires OUTER APPLY (CROSS APPLY would drop orderless customers; LEFT JOIN cannot pass c.CustomerId as a function argument). Descending sort is DESC — DOWN/REVERSE don't exist." },
       "example": { "en": "APPLY = JOIN for correlated rowset producers." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql"],
+      "diagram": "d1-views-functions/cross-outer-apply"
     },
     {
       "id": "d1-viewfn-0047",
@@ -823,13 +837,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A function dbo.CleanPhone is used in a CHECK constraint and in queries. The team wants scalar UDF inlining for query performance. What's the conflict?" },
       "options": [
-        { "id": "a", "text": { "en": "Functions referenced by check constraints (or computed columns) are not inlineable — refactor into two functions or inline the logic in queries" } },
-        { "id": "b", "text": { "en": "CHECK constraints make functions nondeterministic" } },
-        { "id": "c", "text": { "en": "Inlining would bypass the constraint" } },
-        { "id": "d", "text": { "en": "No conflict exists" } }
+        { "id": "a", "text": { "en": "A function used in a CHECK constraint is not inlined" } },
+        { "id": "b", "text": { "en": "A function used in a CHECK constraint is not deterministic" } },
+        { "id": "c", "text": { "en": "A function that is inlined no longer checks the rows" } },
+        { "id": "d", "text": { "en": "A function that is inlined cannot have a parameter" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Being referenced in a CHECK constraint or computed column is a documented inlining blocker for the function everywhere. Determinism isn't altered by usage ([[b]]), constraints always enforce regardless ([[c]]), and the conflict is real ([[d]])." },
+      "explanation": { "en": "This is a documented limitation, also for computed columns. Use a second function or the expression itself in the queries. The use in a constraint doesn't change determinism ([[b]]), constraints are always checked ([[c]]), and inlined functions can have parameters ([[d]])." },
       "example": { "en": "Pattern: dbo.CleanPhone_Check (bound to constraint) + dbo.CleanPhone (inlineable for queries)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"]
     },
@@ -863,7 +877,8 @@
       "answer": ["i2", "i1", "i3", "i4"],
       "explanation": { "en": "Required SET options must be in effect when the view AND index are created (and when base tables are modified) — check them first. Then view, then its unique clustered index, then validate both the read win and the write cost." },
       "example": { "en": "Wrong SET options surface as 'INSERT failed because the following SET options have incorrect settings' at runtime — much worse than failing at deploy." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/views/create-indexed-views"],
+      "diagram": "d1-views-functions/indexed-view"
     }
   ]
 }

@@ -1,0 +1,281 @@
+{
+  "subtopic": "d2-permissions-auditing",
+  "diagrams": [
+    {
+      "id": "deny-wins",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "DENY beats every GRANT", "roman": "DENY har GRANT par bhaari hai" },
+      "summary": {
+        "en": "Permissions from all roles are added up. **One DENY anywhere** and the answer is no.",
+        "roman": "Sab roles ki permissions jama hoti hain. **Kahin bhi ek DENY** ho to jawab nahi hai."
+      },
+      "height": 175,
+      "nodes": [
+        { "id": "u", "x": 45, "y": 88, "label": "Sara", "shape": "circle", "w": 52, "h": 52, "tone": "primary" },
+        { "id": "r1", "x": 155, "y": 40, "label": "Analysts", "w": 86, "h": 32 },
+        { "id": "r2", "x": 155, "y": 136, "label": "Interns", "w": 86, "h": 32 },
+        { "id": "t", "x": 275, "y": 88, "label": "dbo.Payroll", "shape": "db", "w": 80, "h": 44 }
+      ],
+      "edges": [
+        { "id": "m1", "from": "u", "to": "r1" },
+        { "id": "m2", "from": "u", "to": "r2" },
+        { "id": "g", "from": "r1", "to": "t", "label": "GRANT", "tone": "ok", "dy": -12, "dx": 8 },
+        { "id": "d", "from": "r2", "to": "t", "label": "DENY", "tone": "err", "dy": 12, "dx": 8 }
+      ],
+      "steps": [
+        {
+          "text": { "en": "As an analyst Sara is allowed to read the payroll table.", "roman": "Analyst ke taur par Sara payroll table parh sakti hai." },
+          "on": ["u", "m1", "r1", "g", "t"]
+        },
+        {
+          "text": { "en": "She is also in the Interns role, and that role is denied.", "roman": "Sara Interns role mein bhi hai, aur us role par DENY hai." },
+          "on": ["m2", "r2", "d"]
+        },
+        {
+          "text": {
+            "en": "Result: no access. The DENY wins, whichever role it comes from.",
+            "roman": "Nateeja: access nahi. DENY jeetta hai, chahe kisi role se aaye."
+          },
+          "on": ["d:err", "u:err"]
+        },
+        {
+          "text": {
+            "en": "`REVOKE` would only delete the DENY entry. Then the GRANT of the other role counts again.",
+            "roman": "`REVOKE` sirf DENY ki entry hata deta. Phir doosre role ka GRANT dobara lagta."
+          },
+          "on": ["r2", "d", "g:ok"]
+        }
+      ]
+    },
+    {
+      "id": "ownership-chain",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "Ownership chaining, and what breaks it", "roman": "Ownership chaining, aur yeh kab toot-ti hai" },
+      "summary": {
+        "en": "Same owner all the way: **EXECUTE is enough**. Dynamic SQL or another owner breaks the chain.",
+        "roman": "Owner aakhir tak ek ho: **EXECUTE kaafi hai**. Dynamic SQL ya doosra owner chain tor deta hai."
+      },
+      "nodes": [
+        { "id": "u", "label": { "en": "User", "roman": "User" }, "note": "EXECUTE", "tone": "primary" },
+        {
+          "id": "p",
+          "label": "dbo.GetOrders",
+          "note": { "en": "owner: dbo", "roman": "owner: dbo" },
+          "tone": "ok",
+          "via": { "en": "checked", "roman": "check hota hai" }
+        },
+        {
+          "id": "t",
+          "label": "dbo.Orders",
+          "note": { "en": "owner: dbo", "roman": "owner: dbo" },
+          "tone": "ok",
+          "via": { "en": "not checked", "roman": "check nahi" }
+        },
+        {
+          "id": "x",
+          "label": { "en": "Dynamic SQL inside?", "roman": "Andar dynamic SQL?" },
+          "note": { "en": "checked again: denied", "roman": "phir check: mana" },
+          "tone": "err"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "SQL Server checks one thing: may the user execute the procedure?",
+            "roman": "SQL Server ek cheez check karta hai: kya user procedure chala sakta hai?"
+          },
+          "on": ["u", "p"]
+        },
+        {
+          "text": {
+            "en": "Procedure and table have the same owner, so the table permission is skipped.",
+            "roman": "Procedure aur table ka owner ek hai, is liye table ki permission chhor di jati hai."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": {
+            "en": "A string run with `sp_executesql` is a new batch. The caller needs his own SELECT permission.",
+            "roman": "`sp_executesql` se chalne wali string naya batch hai. Caller ko apni SELECT permission chahiye."
+          },
+          "on": ["x"]
+        },
+        {
+          "text": {
+            "en": "Precise fix: sign the procedure with a certificate, or use `EXECUTE AS`.",
+            "roman": "Sahi hal: procedure ko certificate se sign karein, ya `EXECUTE AS` use karein."
+          },
+          "on": ["p:ok"]
+        }
+      ]
+    },
+    {
+      "id": "managed-identity",
+      "section": 2,
+      "kind": "lanes",
+      "title": { "en": "Connecting without a password", "roman": "Password ke baghair connection" },
+      "summary": {
+        "en": "Azure vouches for the app with a **short-lived token**. There is no secret to steal or rotate.",
+        "roman": "Azure **chhoti muddat ke token** se app ki zamanat deta hai. Na chori hone ko secret, na badalne ko."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "App", "roman": "App" } },
+        { "id": "e", "label": "Microsoft Entra ID", "tone": "accent" },
+        { "id": "d", "label": "Azure SQL", "tone": "ok" }
+      ],
+      "events": [
+        { "id": "e1", "from": "a", "to": "e", "label": { "en": "I am app-orders", "roman": "Main app-orders hun" } },
+        {
+          "id": "e2",
+          "from": "e",
+          "to": "a",
+          "label": { "en": "token (about an hour or more)", "roman": "token (ek ghanta ya zyada)" },
+          "tone": "ok",
+          "reply": true
+        },
+        { "id": "e3", "from": "a", "to": "d", "label": { "en": "connect with the token", "roman": "token ke saath connect" } },
+        { "id": "e4", "at": "d", "label": "CREATE USER [app-orders] FROM EXTERNAL PROVIDER", "tone": "warn" },
+        { "id": "e5", "from": "d", "to": "a", "label": { "en": "connected", "roman": "connected" }, "tone": "ok", "reply": true }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The managed identity of the app asks for a token. Azure manages the secret behind it.",
+            "roman": "App ki managed identity token maangti hai. Us ke peeche ka secret Azure sambhalta hai."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "The connection string has no password: `Authentication=Active Directory Managed Identity`.",
+            "roman": "Connection string mein password nahi: `Authentication=Active Directory Managed Identity`."
+          },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "Once, in the database: create a user with the name of the identity and give it a role.",
+            "roman": "Ek baar, database mein: identity ke naam ka user banayein aur usay role dein."
+          },
+          "on": ["e4"]
+        },
+        {
+          "text": {
+            "en": "If that user is missing, the login fails with \"token-identified principal\".",
+            "roman": "Yeh user na ho to login \"token-identified principal\" ke saath fail hota hai."
+          },
+          "on": ["e5"]
+        }
+      ]
+    },
+    {
+      "id": "audit-objects",
+      "section": 4,
+      "kind": "nest",
+      "title": { "en": "SQL Server Audit: target and specifications", "roman": "SQL Server Audit: target aur specifications" },
+      "summary": {
+        "en": "The audit says **where** to write. The specifications say **what** to write.",
+        "roman": "Audit batata hai **kahan** likhna hai. Specifications batati hain **kya** likhna hai."
+      },
+      "boxes": [
+        {
+          "id": "a",
+          "label": "SERVER AUDIT",
+          "note": { "en": "target: file or Windows log", "roman": "target: file ya Windows log" },
+          "tone": "primary",
+          "dir": "row",
+          "children": [
+            { "id": "s", "label": "SERVER AUDIT SPECIFICATION", "note": "FAILED_LOGIN_GROUP", "tone": "accent" },
+            { "id": "d", "label": "DATABASE AUDIT SPECIFICATION", "note": "SELECT ON dbo.Payroll", "tone": "ok" }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "First create the audit with its target, and switch it on.", "roman": "Pehle audit aur uska target banayein, aur on karein." },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "Server-wide events such as failed logins go into a server specification.",
+            "roman": "Server ke events, jaise failed logins, server specification mein."
+          },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "Access to a certain table goes into a database specification.",
+            "roman": "Kisi khaas table ka access database specification mein."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "Read the file with `sys.fn_get_audit_file`. Auditing detects, it does not prevent.",
+            "roman": "File `sys.fn_get_audit_file` se parhein. Auditing pakarti hai, rokti nahi."
+          },
+          "on": ["a", "d"]
+        }
+      ]
+    },
+    {
+      "id": "azure-audit-targets",
+      "section": 4,
+      "kind": "graph",
+      "title": { "en": "Azure SQL auditing: three destinations", "roman": "Azure SQL auditing: teen manzilein" },
+      "summary": {
+        "en": "Choose by what you want to do with the log: **keep, query or stream** it.",
+        "roman": "Is hisaab se chunein ke log ke saath kya karna hai: **rakhna, query karna ya stream** karna."
+      },
+      "height": 165,
+      "nodes": [
+        { "id": "q", "x": 60, "y": 82, "label": "Azure SQL", "shape": "db", "w": 88, "h": 50, "tone": "primary" },
+        { "id": "s", "x": 235, "y": 30, "label": "Azure Storage", "w": 134, "h": 38, "note": { "en": "cheap, years", "roman": "sasta, saalon tak" } },
+        {
+          "id": "l",
+          "x": 235,
+          "y": 82,
+          "label": "Log Analytics",
+          "w": 134,
+          "h": 38,
+          "tone": "ok",
+          "note": { "en": "KQL and alerts", "roman": "KQL aur alerts" }
+        },
+        {
+          "id": "e",
+          "x": 235,
+          "y": 134,
+          "label": "Event Hubs",
+          "w": 134,
+          "h": 38,
+          "tone": "accent",
+          "note": { "en": "stream to a SIEM", "roman": "SIEM ko stream" }
+        }
+      ],
+      "edges": [{ "id": "e1", "from": "q", "to": "s" }, { "id": "e2", "from": "q", "to": "l" }, { "id": "e3", "from": "q", "to": "e" }],
+      "steps": [
+        {
+          "text": { "en": "Auditing is switched on for the server or for one database.", "roman": "Auditing server par ya ek database par on hoti hai." },
+          "on": ["q"]
+        },
+        { "text": { "en": "Storage: long retention at a low price.", "roman": "Storage: lambi retention kam qeemat par." }, "on": ["e1", "s"] },
+        {
+          "text": {
+            "en": "Log Analytics: search with KQL and raise alerts. The usual answer when a scenario says \"query\" or \"alert\".",
+            "roman": "Log Analytics: KQL se search aur alerts. Scenario mein \"query\" ya \"alert\" ho to aam jawab."
+          },
+          "on": ["e2", "l"]
+        },
+        {
+          "text": {
+            "en": "Event Hubs: send events on to other systems in near real time.",
+            "roman": "Event Hubs: events ko taqreeban real time mein doosre systems ko bhejein."
+          },
+          "on": ["e3", "e"]
+        }
+      ]
+    }
+  ]
+}

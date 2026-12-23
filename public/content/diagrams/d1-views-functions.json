@@ -1,0 +1,255 @@
+{
+  "subtopic": "d1-views-functions",
+  "diagrams": [
+    {
+      "id": "view-security",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "A view as a security window", "roman": "View: ek security window" },
+      "summary": {
+        "en": "Grant SELECT on the **view only**. With the same owner, no permission on the table is needed.",
+        "roman": "SELECT sirf **view par** dein. Owner ek ho to table par permission ki zaroorat nahi."
+      },
+      "nodes": [
+        { "id": "u", "label": { "en": "Report user", "roman": "Report user" }, "note": "SELECT", "tone": "primary" },
+        {
+          "id": "v",
+          "label": "v_Orders",
+          "note": { "en": "3 of 5 columns", "roman": "5 mein se 3 columns" },
+          "tone": "ok",
+          "via": { "en": "allowed", "roman": "ijazat hai" }
+        },
+        {
+          "id": "t",
+          "label": "Orders",
+          "note": { "en": "has CreditCardHash", "roman": "is mein CreditCardHash hai" },
+          "tone": "warn",
+          "via": { "en": "ownership chain", "roman": "ownership chain" }
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The user may read the view. It simply leaves the secret column out.",
+            "roman": "User view parh sakta hai. View mein khufia column hai hi nahi."
+          },
+          "on": ["u", "v"]
+        },
+        {
+          "text": {
+            "en": "View and table have the same owner, so SQL Server does not check the table again.",
+            "roman": "View aur table ka owner ek hai, is liye SQL Server table ko dobara check nahi karta."
+          },
+          "on": ["t"]
+        },
+        {
+          "text": { "en": "A direct `SELECT` on the table is still refused.", "roman": "Table par seedha `SELECT` phir bhi mana hai." },
+          "on": ["u:err"]
+        }
+      ]
+    },
+    {
+      "id": "indexed-view",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Indexed view: the total is already stored", "roman": "Indexed view: total pehle se save hai" },
+      "summary": {
+        "en": "A normal view runs its query every time. An indexed view **stores the result** and keeps it up to date.",
+        "roman": "Aam view har baar apni query chalata hai. Indexed view **nateeja save** rakhta hai aur usay update karta rehta hai."
+      },
+      "tables": [
+        {
+          "id": "o",
+          "title": { "en": "Orders (400M rows)", "roman": "Orders (400M rows)" },
+          "columns": ["Region", "Total"],
+          "rows": [["EU", "40"], ["US", "25"], ["EU", "60"], ["US", "15"]]
+        },
+        {
+          "id": "v",
+          "title": { "en": "Indexed view", "roman": "Indexed view" },
+          "columns": ["Region", "SUM", "COUNT_BIG"],
+          "rows": [["EU", "100", "2"], ["US", "40", "2"]]
+        }
+      ],
+      "arrow": "GROUP BY",
+      "steps": [
+        {
+          "text": {
+            "en": "Without it, every dashboard refresh adds up all the rows again.",
+            "roman": "Is ke baghair har dashboard refresh sab rows dobara jorta hai."
+          },
+          "on": ["o"]
+        },
+        {
+          "text": {
+            "en": "A unique clustered index on a view `WITH SCHEMABINDING` stores the result like a table.",
+            "roman": "`WITH SCHEMABINDING` view par unique clustered index nateeja table ki tarah save karta hai."
+          },
+          "on": ["v:ok"],
+          "show": ["v"]
+        },
+        {
+          "text": {
+            "en": "When an order changes, the same transaction also updates the view. That is the price: slower writes.",
+            "roman": "Order badle to wahi transaction view ko bhi update karti hai. Yahi qeemat hai: writes slow."
+          },
+          "on": ["o.r1", "v.r1"]
+        },
+        {
+          "text": {
+            "en": "`COUNT_BIG(*)` is required, so the engine knows when a group has become empty.",
+            "roman": "`COUNT_BIG(*)` zaroori hai, taake engine ko pata ho ke group kab khaali hua."
+          },
+          "on": ["v.c3"]
+        }
+      ]
+    },
+    {
+      "id": "inline-tvf",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "Inline TVF: the optimizer sees through it", "roman": "Inline TVF: optimizer is ke andar dekh leta hai" },
+      "summary": {
+        "en": "An inline TVF is a **view with parameters**. It becomes part of your query.",
+        "roman": "Inline TVF **parameters wala view** hai. Yeh aap ki query ka hissa ban jata hai."
+      },
+      "nodes": [
+        { "id": "q", "label": { "en": "Your query", "roman": "Aap ki query" }, "note": "FROM dbo.OrdersOf(42)", "tone": "primary" },
+        {
+          "id": "x",
+          "label": { "en": "Expanded", "roman": "Expand" },
+          "note": { "en": "function text replaced by its SELECT", "roman": "function ki jagah us ka SELECT" },
+          "tone": "accent"
+        },
+        {
+          "id": "p",
+          "label": { "en": "One plan", "roman": "Ek plan" },
+          "note": { "en": "uses indexes and real statistics", "roman": "indexes aur asli statistics" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "You call the function in the FROM clause with a parameter.",
+            "roman": "Aap FROM clause mein parameter ke saath function bulate hain."
+          },
+          "on": ["q"]
+        },
+        {
+          "text": {
+            "en": "Before optimizing, SQL Server swaps the call for the single SELECT inside.",
+            "roman": "Optimize karne se pehle SQL Server call ki jagah andar wala SELECT rakh deta hai."
+          },
+          "on": ["x"]
+        },
+        {
+          "text": {
+            "en": "The result is one normal plan: index seeks and good row estimates.",
+            "roman": "Nateeja ek aam plan hai: index seeks aur achay row estimates."
+          },
+          "on": ["p:ok"]
+        },
+        {
+          "text": {
+            "en": "A multi-statement TVF is not expanded. It fills a table variable first, a black box for the optimizer.",
+            "roman": "Multi-statement TVF expand nahi hota. Woh pehle table variable bharta hai, jo optimizer ke liye black box hai."
+          },
+          "on": ["x:err"]
+        }
+      ]
+    },
+    {
+      "id": "cross-outer-apply",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "CROSS APPLY and OUTER APPLY", "roman": "CROSS APPLY aur OUTER APPLY" },
+      "summary": {
+        "en": "APPLY runs the right side **once per row** of the left. OUTER keeps rows that get nothing back.",
+        "roman": "APPLY right side ko left ki **har row ke liye** chalata hai. OUTER un rows ko bhi rakhta hai jinhein kuch nahi mila."
+      },
+      "tables": [
+        { "id": "c", "title": "Customers", "columns": ["Name"], "rows": [["Ali"], ["Sara"], ["Zoe"]] },
+        { "id": "x", "title": "CROSS APPLY LastOrder(c.Id)", "columns": ["Name", "Order"], "rows": [["Ali", "981"], ["Sara", "977"]] },
+        {
+          "id": "o",
+          "title": "OUTER APPLY LastOrder(c.Id)",
+          "columns": ["Name", "Order"],
+          "rows": [["Ali", "981"], ["Sara", "977"], ["Zoe", "NULL"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "For Ali the function is called with his id and returns his last order.",
+            "roman": "Ali ke liye function uski id ke saath chalta hai aur uska aakhri order deta hai."
+          },
+          "on": ["c.r1", "x.r1", "o.r1"]
+        },
+        {
+          "text": { "en": "Then for Sara. The left row and the result are joined.", "roman": "Phir Sara ke liye. Left row aur nateeja jur jate hain." },
+          "on": ["c.r2", "x.r2", "o.r2"]
+        },
+        {
+          "text": {
+            "en": "Zoe has no orders. CROSS APPLY drops this row, OUTER APPLY keeps it with NULL, like a LEFT JOIN.",
+            "roman": "Zoe ka koi order nahi. CROSS APPLY yeh row chhor deta hai, OUTER APPLY usay NULL ke saath rakhta hai, LEFT JOIN ki tarah."
+          },
+          "on": ["c.r3:warn", "o.r3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "view-or-function",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "View, function or procedure?", "roman": "View, function ya procedure?" },
+      "summary": {
+        "en": "Start with the simplest object that can express it. A multi-statement TVF is the **last resort**.",
+        "roman": "Sab se simple object se shuru karein. Multi-statement TVF **aakhri raasta** hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Expensive totals, read all the time?", "roman": "Mehnge totals, har waqt parhe jate hain?" },
+          "yes": { "en": "Indexed view", "roman": "Indexed view" },
+          "tone": "accent"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Reusable query without parameters?", "roman": "Baghair parameters dobara use hone wali query?" },
+          "yes": "View"
+        },
+        { "id": "r3", "ask": { "en": "Reusable query with parameters?", "roman": "Parameters ke saath?" }, "yes": "Inline TVF" },
+        {
+          "id": "r4",
+          "ask": { "en": "One value per row?", "roman": "Har row ki ek value?" },
+          "yes": { "en": "Scalar function or computed column", "roman": "Scalar function ya computed column" }
+        }
+      ],
+      "otherwise": { "en": "Several steps needed: multi-statement TVF", "roman": "Kai steps chahiye: multi-statement TVF" },
+      "steps": [
+        { "text": { "en": "Writes get slower, reads get very fast.", "roman": "Writes slow, reads bohat tez." }, "on": ["r1"] },
+        {
+          "text": { "en": "A stored SELECT that also hides columns.", "roman": "Save kiya hua SELECT jo columns bhi chhupa sakta hai." },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "The \"parameterized view\": views themselves take no parameters.",
+            "roman": "\"Parameterized view\": view khud parameter nahi leta."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Check that the scalar function can be inlined, or it runs row by row.",
+            "roman": "Dekhein ke scalar function inline ho sakta hai, warna row by row chalega."
+          },
+          "on": ["r4"]
+        },
+        { "text": { "en": "Only when a single SELECT cannot build the rows.", "roman": "Sirf tab jab ek SELECT rows na bana sake." }, "on": ["else"] }
+      ]
+    }
+  ]
+}

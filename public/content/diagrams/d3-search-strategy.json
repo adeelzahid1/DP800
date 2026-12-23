@@ -1,0 +1,258 @@
+{
+  "subtopic": "d3-search-strategy",
+  "diagrams": [
+    {
+      "id": "search-approach",
+      "section": 0,
+      "kind": "decide",
+      "title": { "en": "Full-text, vector or hybrid?", "roman": "Full-text, vector ya hybrid?" },
+      "summary": {
+        "en": "Ask what the user **types**: the exact words, a description, or both.",
+        "roman": "Dekhein user kya **likhta** hai: sahi alfaz, bayan, ya dono."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Codes, names, error messages?", "roman": "Codes, naam, error messages?" },
+          "yes": "Full-text",
+          "tone": "primary"
+        },
+        { "id": "r2", "ask": { "en": "A need in their own words?", "roman": "Apne alfaz mein zaroorat?" }, "yes": "Vector", "tone": "accent" },
+        {
+          "id": "r3",
+          "ask": { "en": "Another language than the content?", "roman": "Content se alag zubaan?" },
+          "yes": { "en": "Vector, multilingual model", "roman": "Vector, multilingual model" },
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "Both, or you cannot know: hybrid", "roman": "Dono, ya pata nahi: hybrid" },
+      "steps": [
+        {
+          "text": {
+            "en": "\"Error 40613\" must match exactly. Meaning does not help here.",
+            "roman": "\"Error 40613\" bilkul match hona chahiye. Yahan matlab madad nahi karta."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "\"Keeps drinks cold on a hike\" finds a cooler, although no word is the same.",
+            "roman": "\"Keeps drinks cold on a hike\" cooler dhoond leta hai, halanke koi lafz ek nahi."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "Words differ, the meaning stays. Keywords have no chance.", "roman": "Alfaz alag, matlab wahi. Keywords ka koi chance nahi." },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Two searches cost more, but \"XR-500 portable cooler\" needs both signals.",
+            "roman": "Do searches mehngi hain, lekin \"XR-500 portable cooler\" ko dono signals chahiye."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "inverted-index",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "The inverted index: from word to rows", "roman": "Inverted index: lafz se rows tak" },
+      "summary": {
+        "en": "Like the **index of a book**: look up the word, get the pages. LIKE reads the whole book.",
+        "roman": "**Kitaab ke index** ki tarah: lafz dekhein, pages mil gaye. LIKE poori kitaab parhta hai."
+      },
+      "tables": [
+        {
+          "id": "d",
+          "title": "Description",
+          "columns": ["Id", "Text"],
+          "rows": [["1", "The red bike"], ["2", "A red cooler"], ["3", "Bike for kids"]]
+        },
+        {
+          "id": "i",
+          "title": { "en": "Full-text index", "roman": "Full-text index" },
+          "columns": [{ "en": "Word", "roman": "Lafz" }, { "en": "Rows", "roman": "Rows" }],
+          "rows": [["bike", "1, 3"], ["cooler", "2"], ["kids", "3"], ["red", "1, 2"]]
+        }
+      ],
+      "arrow": { "en": "word breaker", "roman": "word breaker" },
+      "steps": [
+        {
+          "text": {
+            "en": "Three descriptions. `LIKE '%bike%'` has to read them all.",
+            "roman": "Teen descriptions. `LIKE '%bike%'` ko sab parhni parti hain."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "The word breaker splits the text. Stopwords such as \"the\" and \"for\" are dropped.",
+            "roman": "Word breaker text ko torta hai. \"the\" aur \"for\" jaise stopwords nikal jate hain."
+          },
+          "on": ["i"],
+          "show": ["i"]
+        },
+        {
+          "text": {
+            "en": "`CONTAINS(Description, 'bike')` finds the word once and gets rows 1 and 3.",
+            "roman": "`CONTAINS(Description, 'bike')` lafz ek baar dhoondta hai aur rows 1 aur 3 milti hain."
+          },
+          "on": ["i.r1:ok", "d.r1:ok", "d.r3:ok"]
+        },
+        {
+          "text": { "en": "\"red AND bike\": just intersect the two lists. Row 1.", "roman": "\"red AND bike\": bas dono lists ka mushtarak. Row 1." },
+          "on": ["i.r1:ok", "i.r4:ok", "d.r1:ok"]
+        }
+      ]
+    },
+    {
+      "id": "fulltext-setup",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "From table to ranked search", "roman": "Table se ranked search tak" },
+      "summary": {
+        "en": "A **unique key index** and a **catalog** come before the full-text index.",
+        "roman": "Full-text index se pehle **unique key index** aur **catalog** chahiye."
+      },
+      "nodes": [
+        {
+          "id": "k",
+          "label": { "en": "Unique index", "roman": "Unique index" },
+          "note": { "en": "one column, NOT NULL", "roman": "ek column, NOT NULL" }
+        },
+        { "id": "c", "label": "FULLTEXT CATALOG", "note": { "en": "a container", "roman": "ek container" } },
+        { "id": "i", "label": "FULLTEXT INDEX", "note": { "en": "one per table", "roman": "har table ka ek" }, "tone": "primary" },
+        { "id": "p", "label": { "en": "Population", "roman": "Population" }, "note": "CHANGE_TRACKING AUTO", "tone": "warn" },
+        { "id": "q", "label": "CONTAINSTABLE", "note": { "en": "ORDER BY RANK DESC", "roman": "ORDER BY RANK DESC" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Usually the primary key. The index refers to rows through it.",
+            "roman": "Aam taur par primary key. Index isi se rows ko pehchanta hai."
+          },
+          "on": ["k"]
+        },
+        { "text": { "en": "`CREATE FULLTEXT CATALOG … AS DEFAULT`.", "roman": "`CREATE FULLTEXT CATALOG … AS DEFAULT`." }, "on": ["c"] },
+        {
+          "text": {
+            "en": "All text columns go into this one index, each with its `LANGUAGE`.",
+            "roman": "Sab text columns isi ek index mein, har ek apni `LANGUAGE` ke saath."
+          },
+          "on": ["i"]
+        },
+        {
+          "text": {
+            "en": "Changes arrive a little later: population is asynchronous.",
+            "roman": "Changes thori der baad aate hain: population asynchronous hai."
+          },
+          "on": ["p"]
+        },
+        {
+          "text": { "en": "Join `[KEY]` to the table and sort by `RANK`.", "roman": "`[KEY]` ko table se join karein aur `RANK` se sort karein." },
+          "on": ["q"]
+        }
+      ]
+    },
+    {
+      "id": "contains-patterns",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "What each CONTAINS pattern finds", "roman": "Har CONTAINS pattern kya dhoondta hai" },
+      "summary": {
+        "en": "Mind the **double quotes**: phrases and prefixes need them.",
+        "roman": "**Double quotes** ka khayal: phrases aur prefixes ko chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Pattern", "roman": "Pattern" }, { "en": "Finds", "roman": "Milta hai" }, { "en": "Not", "roman": "Nahi" }],
+          "rows": [
+            ["'\"mountain bike\"'", "mountain bike", "bike in the mountain"],
+            ["'\"light*\"'", "light, lightweight", "ultralight"],
+            ["'light*'", "light", "lightweight"],
+            ["'FORMSOF(INFLECTIONAL, ride)'", "ride, rides, rode", "rider"],
+            ["'NEAR((light, aluminum))'", { "en": "both words, close", "roman": "dono lafz, qareeb" }, { "en": "far apart", "roman": "door door" }]
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "A phrase: the words in exactly this order.", "roman": "Phrase: alfaz isi tarteeb mein." }, "on": ["t.r1"] },
+        {
+          "text": {
+            "en": "The star works only inside double quotes. Without them it is not a wildcard.",
+            "roman": "Star sirf double quotes ke andar chalta hai. Un ke baghair yeh wildcard nahi."
+          },
+          "on": ["t.r2:ok", "t.r3:err"]
+        },
+        {
+          "text": { "en": "All forms of a verb, thanks to the language of the index.", "roman": "Verb ki sab shaklein, index ki language ki wajah se." },
+          "on": ["t.r4"]
+        },
+        {
+          "text": { "en": "Words that stand near each other often belong together.", "roman": "Qareeb likhe alfaz aksar ek hi baat ke hote hain." },
+          "on": ["t.r5"]
+        }
+      ]
+    },
+    {
+      "id": "precision-recall",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "Precision and recall", "roman": "Precision aur recall" },
+      "summary": {
+        "en": "Precision asks: **how clean** is the list? Recall asks: **how complete** is it?",
+        "roman": "Precision poochta hai: list **kitni saaf** hai? Recall: **kitni mukammal**?"
+      },
+      "height": 200,
+      "nodes": [
+        { "id": "lr", "x": 70, "y": 20, "label": { "en": "relevant: 8", "roman": "relevant: 8" }, "shape": "text", "w": 110 },
+        { "id": "lt", "x": 245, "y": 20, "label": { "en": "returned: 5", "roman": "returned: 5" }, "shape": "text", "w": 110 },
+        { "id": "r1", "x": 80, "y": 75, "shape": "dot", "tone": "ok" },
+        { "id": "r2", "x": 60, "y": 105, "shape": "dot", "tone": "ok" },
+        { "id": "r3", "x": 85, "y": 135, "shape": "dot", "tone": "ok" },
+        { "id": "r4", "x": 112, "y": 105, "shape": "dot", "tone": "ok" },
+        { "id": "h1", "x": 160, "y": 75, "shape": "dot", "tone": "ok" },
+        { "id": "h2", "x": 150, "y": 98, "shape": "dot", "tone": "ok" },
+        { "id": "h3", "x": 170, "y": 118, "shape": "dot", "tone": "ok" },
+        { "id": "h4", "x": 156, "y": 140, "shape": "dot", "tone": "ok" },
+        { "id": "x", "x": 232, "y": 105, "shape": "dot", "tone": "err" },
+        { "id": "p", "x": 245, "y": 186, "label": "precision 4/5 = 80%", "shape": "text", "w": 150 },
+        { "id": "c", "x": 75, "y": 186, "label": "recall 4/8 = 50%", "shape": "text", "w": 140 }
+      ],
+      "edges": [],
+      "shapes": [
+        { "id": "cr", "d": "M38 107 a75 68 0 1 0 150 0 a75 68 0 1 0 -150 0", "tone": "ok" },
+        { "id": "ct", "d": "M136 107 a65 60 0 1 0 130 0 a65 60 0 1 0 -130 0", "tone": "primary" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Eight documents really fit the question.", "roman": "Aath documents waqai sawal ke mutabiq hain." },
+          "on": ["cr", "lr", "r1", "r2", "r3", "r4", "h1", "h2", "h3", "h4"]
+        },
+        {
+          "text": { "en": "The search returned five. Four of them are right, one is wrong.", "roman": "Search ne paanch diye. Chaar sahi, ek ghalat." },
+          "on": ["ct", "lt", "h1", "h2", "h3", "h4", "x"]
+        },
+        {
+          "text": {
+            "en": "Precision: 4 of the 5 returned. Phrases and proximity raise it.",
+            "roman": "Precision: wapas aaye 5 mein se 4. Phrases aur proximity isay barhate hain."
+          },
+          "on": ["p", "ct", "h1", "h2", "h3", "h4", "x:err"],
+          "show": ["p"]
+        },
+        {
+          "text": {
+            "en": "Recall: 4 of the 8 relevant. Synonyms and vector search raise it.",
+            "roman": "Recall: 8 relevant mein se 4. Synonyms aur vector search isay barhate hain."
+          },
+          "on": ["c", "cr", "r1:warn", "r2:warn", "r3:warn", "r4:warn"],
+          "show": ["c"]
+        }
+      ]
+    }
+  ]
+}

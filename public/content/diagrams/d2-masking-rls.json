@@ -1,0 +1,208 @@
+{
+  "subtopic": "d2-masking-rls",
+  "diagrams": [
+    {
+      "id": "mask-functions",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "One row, two readers", "roman": "Ek row, do readers" },
+      "summary": {
+        "en": "The stored value never changes. The mask is put on **at the moment of output**.",
+        "roman": "Save hui value nahi badalti. Mask **output ke waqt** lagta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Column", "roman": "Column" }, { "en": "With UNMASK", "roman": "UNMASK ke saath" }, { "en": "Without", "roman": "Baghair" }],
+          "rows": [
+            ["Name\nno mask", "Sara", "Sara"],
+            ["Email\nemail()", "sara@contoso.com", "sXXX@XXXX.com"],
+            ["SSN\npartial(0,\"XXX-XX-\",4)", "123-45-6789", "XXX-XX-6789"],
+            ["Salary\ndefault()", "90000", "0"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "A user with the UNMASK permission sees the real values.", "roman": "UNMASK permission wala user asal values dekhta hai." },
+          "on": ["t.c2"]
+        },
+        { "text": { "en": "`email()` keeps the first letter.", "roman": "`email()` pehla letter rakhta hai." }, "on": ["t.r2"] },
+        {
+          "text": {
+            "en": "`partial(prefix, padding, suffix)`: keep 0 characters in front and 4 at the end.",
+            "roman": "`partial(prefix, padding, suffix)`: shuru mein 0 aur aakhir mein 4 characters rakhein."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": { "en": "`default()` turns numbers into 0, strings into xxxx.", "roman": "`default()` numbers ko 0 aur strings ko xxxx bana deta hai." },
+          "on": ["t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "mask-inference",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "Why masking is not security", "roman": "Masking security kyun nahi" },
+      "summary": {
+        "en": "The mask hides the **output**. The `WHERE` clause still works on the real value.",
+        "roman": "Mask **output** chhupata hai. `WHERE` clause asal value par hi chalta hai."
+      },
+      "actors": [{ "id": "u", "label": { "en": "User without UNMASK", "roman": "User bina UNMASK" } }, { "id": "d", "label": "Employees", "tone": "plain" }],
+      "events": [
+        { "id": "e1", "from": "u", "to": "d", "label": "SELECT Name, Salary" },
+        { "id": "e2", "from": "d", "to": "u", "label": "Sara, 0", "tone": "ok", "reply": true },
+        { "id": "e3", "from": "u", "to": "d", "label": "WHERE Salary > 80000" },
+        { "id": "e4", "from": "d", "to": "u", "label": "Sara, 0", "tone": "warn", "reply": true },
+        { "id": "e5", "from": "u", "to": "d", "label": "WHERE Salary > 95000" },
+        { "id": "e6", "from": "d", "to": "u", "label": { "en": "(no rows)", "roman": "(koi row nahi)" }, "tone": "warn", "reply": true },
+        { "id": "e7", "at": "u", "label": { "en": "So: between 80,000 and 95,000", "roman": "Yaani: 80,000 aur 95,000 ke beech" }, "tone": "err" }
+      ],
+      "steps": [
+        { "text": { "en": "A plain query shows 0. So far so good.", "roman": "Seedhi query 0 dikhati hai. Yahan tak theek." }, "on": ["e1", "e2"] },
+        {
+          "text": {
+            "en": "Now a filter. Sara is returned, so her salary is above 80,000.",
+            "roman": "Ab ek filter. Sara wapas aati hai, yaani uski salary 80,000 se upar hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        { "text": { "en": "A higher limit returns nothing.", "roman": "Zyada had par kuch nahi aata." }, "on": ["e5", "e6"] },
+        {
+          "text": {
+            "en": "A few more guesses give the exact number. Against people who can write queries, use encryption or RLS.",
+            "roman": "Chand aur koshishon mein asal number mil jata hai. Jo log query likh sakte hain un ke khilaf encryption ya RLS use karein."
+          },
+          "on": ["e7"]
+        }
+      ]
+    },
+    {
+      "id": "rls-predicates",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "RLS: filter hides, block forbids", "roman": "RLS: filter chhupata hai, block rokta hai" },
+      "summary": {
+        "en": "FILTER works silently on what you **read**. BLOCK raises an error on what you **write**.",
+        "roman": "FILTER chup chaap us par chalta hai jo aap **parhte** hain. BLOCK us par error deta hai jo aap **likhte** hain."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Orders, as tenant 1", "roman": "Orders, tenant 1 ke taur par" },
+          "columns": ["TenantId", "Order"],
+          "rows": [["1", "A-100"], ["2", "B-200"], ["1", "A-101"], ["2", "B-201"]]
+        },
+        {
+          "id": "s",
+          "title": { "en": "What tenant 1 can do", "roman": "Tenant 1 kya kar sakta hai" },
+          "columns": [{ "en": "Statement", "roman": "Statement" }, "FILTER", "FILTER + BLOCK"],
+          "rows": [
+            ["SELECT *", { "en": "2 rows", "roman": "2 rows" }, { "en": "2 rows", "roman": "2 rows" }],
+            [
+              { "en": "INSERT for tenant 2", "roman": "tenant 2 ka INSERT" },
+              { "en": "works!", "roman": "chal jata hai!" },
+              { "en": "error", "roman": "error" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The filter predicate adds a hidden condition. Tenant 1 sees only its own rows.",
+            "roman": "Filter predicate ek chhupi condition lagata hai. Tenant 1 sirf apni rows dekhta hai."
+          },
+          "on": ["t.r1", "t.r3"]
+        },
+        {
+          "text": { "en": "The other rows seem not to exist. No error, no hint.", "roman": "Baqi rows jaise hain hi nahi. Na error, na ishara." },
+          "on": ["t.r2:err", "t.r4:err"]
+        },
+        {
+          "text": {
+            "en": "But a filter does not check inserts. Tenant 1 could write a row for tenant 2.",
+            "roman": "Lekin filter inserts check nahi karta. Tenant 1 tenant 2 ke liye row likh sakta hai."
+          },
+          "on": ["s.r2.c2:err"]
+        },
+        {
+          "text": {
+            "en": "Add `BLOCK PREDICATE … AFTER INSERT` and that write fails.",
+            "roman": "`BLOCK PREDICATE … AFTER INSERT` lagayein to yeh write fail ho jata hai."
+          },
+          "on": ["s.r2.c3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "session-context",
+      "section": 3,
+      "kind": "lanes",
+      "title": { "en": "One shared login, many tenants", "roman": "Ek shared login, bohat tenants" },
+      "summary": {
+        "en": "The app tells the session **who is calling**, and the policy reads it.",
+        "roman": "App session ko batati hai ke **kaun bula raha hai**, aur policy wahi parhti hai."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "Web app", "roman": "Web app" } },
+        { "id": "s", "label": { "en": "Session", "roman": "Session" }, "tone": "accent" },
+        { "id": "p", "label": { "en": "RLS policy", "roman": "RLS policy" }, "tone": "ok" }
+      ],
+      "events": [
+        { "id": "e1", "from": "a", "to": "s", "label": { "en": "open connection (shared login)", "roman": "connection kholo (shared login)" } },
+        { "id": "e2", "from": "a", "to": "s", "label": "sp_set_session_context TenantId = 7", "tone": "primary" },
+        { "id": "e3", "at": "s", "label": "@read_only = 1", "tone": "warn" },
+        { "id": "e4", "from": "a", "to": "s", "label": "SELECT * FROM Orders" },
+        { "id": "e5", "from": "p", "to": "s", "label": "SESSION_CONTEXT(N'TenantId')", "tone": "ok" },
+        {
+          "id": "e6",
+          "from": "s",
+          "to": "a",
+          "label": { "en": "rows of tenant 7 only", "roman": "sirf tenant 7 ki rows" },
+          "tone": "ok",
+          "reply": true
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "All users share one login, so `USER_NAME()` says nothing about the tenant.",
+            "roman": "Sab users ka ek login hai, is liye `USER_NAME()` tenant ke bare mein kuch nahi batata."
+          },
+          "on": ["e1"]
+        },
+        {
+          "text": {
+            "en": "Right after opening the connection the app stores the tenant in the session.",
+            "roman": "Connection kholte hi app tenant ko session mein rakhti hai."
+          },
+          "on": ["e2"]
+        },
+        {
+          "text": {
+            "en": "`@read_only = 1` locks the value. An injected query cannot switch to another tenant.",
+            "roman": "`@read_only = 1` value ko lock kar deta hai. Injected query doosra tenant nahi chun sakti."
+          },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "The predicate compares TenantId with the stored value for every query.",
+            "roman": "Predicate har query mein TenantId ko us value se milata hai."
+          },
+          "on": ["e4", "e5", "e6"]
+        },
+        {
+          "text": {
+            "en": "If the app forgets to set it, the value is NULL and no rows come back. Safe by default.",
+            "roman": "App set karna bhool jaye to value NULL hai aur koi row nahi aati. Default mein mehfooz."
+          },
+          "on": ["e2:err"]
+        }
+      ]
+    }
+  ]
+}

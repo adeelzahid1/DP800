@@ -16,15 +16,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is exact nearest neighbor (ENN / kNN) vector search?" },
       "options": [
-        { "id": "a", "text": { "en": "Computing the distance from the query vector to every candidate vector and returning the true closest k" } },
-        { "id": "b", "text": { "en": "Navigating a graph index to return close, but not guaranteed closest, vectors" } },
-        { "id": "c", "text": { "en": "Matching identical text strings" } },
-        { "id": "d", "text": { "en": "Searching only the first k rows of the table" } }
+        { "id": "a", "text": { "en": "Comparing the query vector with every candidate and returning the true closest k" } },
+        { "id": "b", "text": { "en": "Navigating a graph of vectors and returning k that are very likely the closest" } },
+        { "id": "c", "text": { "en": "Grouping vectors into clusters and searching just the cluster nearest the query" } },
+        { "id": "d", "text": { "en": "Comparing the query vector with a random sample and returning the closest k" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ENN is exhaustive and precise but resource-intensive. Option [[b]] describes ANN; [[c]] is exact string matching; [[d]] would return arbitrary results." },
+      "explanation": { "en": "ENN is exhaustive: precise, but resource-intensive. Following a graph ([[b]]) and searching one cluster ([[c]]) are approximate techniques, and a sample ([[d]]) can miss the closest vectors entirely." },
       "example": { "en": "SELECT TOP (10) … ORDER BY VECTOR_DISTANCE('cosine', @qv, Embedding);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "f-vectors-basics/all-or-some"
     },
     {
       "id": "d3-ae-0002",
@@ -32,15 +33,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does approximate nearest neighbor (ANN) search trade, and for what?" },
       "options": [
-        { "id": "a", "text": { "en": "A small amount of recall for large gains in speed and lower resource usage" } },
-        { "id": "b", "text": { "en": "Speed for perfect accuracy" } },
-        { "id": "c", "text": { "en": "Storage for compression only" } },
-        { "id": "d", "text": { "en": "Nothing; it's always exact" } }
+        { "id": "a", "text": { "en": "It gives up a little recall for faster searches that use fewer resources" } },
+        { "id": "b", "text": { "en": "It gives up some speed for results that are guaranteed to be the true nearest" } },
+        { "id": "c", "text": { "en": "It gives up precision, storing float16 values, for an index that fits in memory" } },
+        { "id": "d", "text": { "en": "It gives up filters and joins for searches that scan all vectors in parallel" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ANN uses an index to avoid scanning every vector, accepting that a few true neighbors may be missed. With recall close to 1, results are nearly identical to kNN." },
+      "explanation": { "en": "ANN uses an index to avoid scanning every vector, accepting that a few true neighbors may be missed; with recall close to 1, results are nearly identical to kNN. Guaranteed results ([[b]]) describe exact search. The element type is a separate storage choice ([[c]]), and ANN queries can filter and join and don't scan all vectors ([[d]])." },
       "example": { "en": "DiskANN indexes power ANN in the SQL Database Engine." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/diskann-walk"
     },
     {
       "id": "d3-ae-0003",
@@ -48,15 +50,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "According to Microsoft's general guideline, when is exact search recommended?" },
       "options": [
-        { "id": "a", "text": { "en": "When the vectors to search, after predicates, number fewer than about 50,000" } },
-        { "id": "b", "text": { "en": "Only for tables with more than 10 million rows" } },
-        { "id": "c", "text": { "en": "Whenever a vector index exists" } },
-        { "id": "d", "text": { "en": "Never; ANN is always better" } }
+        { "id": "a", "text": { "en": "When fewer than about 50,000 vectors remain to be searched after the filters" } },
+        { "id": "b", "text": { "en": "When more than about 50,000 vectors remain to be searched after the filters" } },
+        { "id": "c", "text": { "en": "When the vectors have more than about 1,000 dimensions, whatever their number" } },
+        { "id": "d", "text": { "en": "When the table has a vector index that was built with the same distance metric" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Exact search is recommended for small search spaces (≈ 50,000 or fewer vectors). The table can be larger if filters reduce the candidates. Large tables favor ANN." },
+      "explanation": { "en": "Exact search is recommended for small search spaces (about 50,000 vectors or fewer). The table can be larger if filters reduce the candidates. Larger search spaces favor ANN ([[b]]). The guideline counts vectors, not dimensions ([[c]]), and a matching index is what approximate search needs ([[d]])." },
       "example": { "en": "A 30,000-row FAQ table can use VECTOR_DISTANCE without an index." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/enn-or-ann"
     },
     {
       "id": "d3-ae-0004",
@@ -64,15 +67,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A multi-tenant table holds 10 million chunks, but each query filters to one tenant with about 2,000 chunks. Which approach is reasonable?" },
       "options": [
-        { "id": "a", "text": { "en": "Exact search with VECTOR_DISTANCE over the tenant's rows (supported by an index on TenantId)" } },
-        { "id": "b", "text": { "en": "Always ANN, because the table is large" } },
-        { "id": "c", "text": { "en": "Full-text search only" } },
-        { "id": "d", "text": { "en": "Exact search without any filter" } }
+        { "id": "a", "text": { "en": "Exact search with VECTOR_DISTANCE on the tenant's rows, with an index on TenantId" } },
+        { "id": "b", "text": { "en": "Approximate search over all 10 million chunks, then a TenantId filter in the app" } },
+        { "id": "c", "text": { "en": "Exact search with VECTOR_DISTANCE over all 10 million chunks, sorted by TenantId" } },
+        { "id": "d", "text": { "en": "A separate vector index for each tenant, created with a WHERE clause on TenantId" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "What matters is the number of candidates after predicates. 2,000 vectors is cheap to scan exactly and gives perfect recall. Scanning all 10 million isn't necessary." },
+      "explanation": { "en": "What matters is the number of candidates after predicates: 2,000 vectors are cheap to scan exactly, with perfect recall. Filtering in the app ([[b]]) can leave too few rows, comparing every tenant's chunks ([[c]]) is wasted work, and CREATE VECTOR INDEX has no WHERE clause ([[d]])." },
       "example": { "en": "WHERE TenantId = @t ORDER BY VECTOR_DISTANCE('cosine', @qv, Embedding)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/enn-or-ann"
     },
     {
       "id": "d3-ae-0005",
@@ -80,15 +84,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In vector search, what does recall measure?" },
       "options": [
-        { "id": "a", "text": { "en": "The proportion of the true (exact) nearest neighbors that the approximate search returns" } },
-        { "id": "b", "text": { "en": "How quickly the index was built" } },
-        { "id": "c", "text": { "en": "The number of dimensions recalled from storage" } },
-        { "id": "d", "text": { "en": "How often users repeat a search" } }
+        { "id": "a", "text": { "en": "The share of the true nearest neighbors that the approximate search returns" } },
+        { "id": "b", "text": { "en": "The share of the returned rows that users go on to open or mark as helpful" } },
+        { "id": "c", "text": { "en": "The average distance between the query vector and the rows that are returned" } },
+        { "id": "d", "text": { "en": "The share of the indexed vectors that a search compares with the query vector" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Recall compares ANN results with an exhaustive search; 1 means no approximation loss. It isn't about build time, dimensions or user behavior." },
+      "explanation": { "en": "Recall compares ANN results with an exhaustive search; 1 means no approximation loss. User feedback ([[b]]) measures usefulness, average distance ([[c]]) doesn't show what was missed, and the share of vectors compared ([[d]]) describes effort, not quality." },
       "example": { "en": "Recall of 0.98 means 98% of true neighbors were found." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/recall-at-k"
     },
     {
       "id": "d3-ae-0006",
@@ -104,7 +109,8 @@
       "answer": ["a"],
       "explanation": { "en": "Recall@k = overlap ÷ k = 9 ÷ 10 = 0.9. Average over many queries for a stable estimate." },
       "example": { "en": "Report mean recall@10 across 200 sample queries." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/recall-at-k"
     },
     {
       "id": "d3-ae-0007",
@@ -112,15 +118,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How do you measure the recall of your vector index?" },
       "options": [
-        { "id": "a", "text": { "en": "For sample queries, compare ANN results (VECTOR_SEARCH … WITH APPROXIMATE) with exact results (VECTOR_DISTANCE or VECTOR_SEARCH without APPROXIMATE) and compute the overlap" } },
-        { "id": "b", "text": { "en": "Read the recall column in sys.vector_indexes" } },
-        { "id": "c", "text": { "en": "Check CPU usage" } },
-        { "id": "d", "text": { "en": "Count rows in the table" } }
+        { "id": "a", "text": { "en": "Run sample queries with and without APPROXIMATE, and compute the overlap" } },
+        { "id": "b", "text": { "en": "Read the recall that sys.vector_indexes records when the index is built" } },
+        { "id": "c", "text": { "en": "Run sample queries twice with APPROXIMATE, and check that the rows match" } },
+        { "id": "d", "text": { "en": "Compare the average distance of the results before and after a rebuild" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Recall is relative to ground truth, which exact search provides. Catalog views don't report recall, and CPU or row counts aren't quality measures." },
+      "explanation": { "en": "Recall is relative to ground truth, which exact search provides (VECTOR_SEARCH without APPROXIMATE, or VECTOR_DISTANCE). Catalog views don't report recall ([[b]]). Getting the same rows twice shows stability, not accuracy ([[c]]), and average distance doesn't tell you which true neighbors were missed ([[d]])." },
       "example": { "en": "Store both result sets in temp tables and INTERSECT their keys." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/recall-at-k"
     },
     {
       "id": "d3-ae-0008",
@@ -128,15 +135,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What algorithm do SQL Database Engine vector indexes use?" },
       "options": [
-        { "id": "a", "text": { "en": "DiskANN, a graph-based index that navigates to close vectors using SSD and limited memory" } },
-        { "id": "b", "text": { "en": "B-tree ordering of vector elements" } },
-        { "id": "c", "text": { "en": "Hash buckets on the first dimension" } },
-        { "id": "d", "text": { "en": "Full-text inverted indexes" } }
+        { "id": "a", "text": { "en": "DiskANN, a graph that is searched using SSD storage and limited memory" } },
+        { "id": "b", "text": { "en": "HNSW, a layered graph that has to be kept completely in memory" } },
+        { "id": "c", "text": { "en": "IVF, a set of clusters of which the few closest to the query are scanned" } },
+        { "id": "d", "text": { "en": "LSH, a set of hash buckets that place similar vectors next to each other" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DiskANN builds a graph to traverse quickly toward nearest neighbors, balancing memory, CPU and I/O while keeping high QPS and low latency. The others aren't vector index algorithms here." },
+      "explanation": { "en": "DiskANN is the only index type that CREATE VECTOR INDEX supports. Its graph leads quickly to the nearest neighbors while balancing memory, CPU and I/O. HNSW ([[b]]), IVF ([[c]]) and LSH ([[d]]) are real ANN techniques, but SQL doesn't use them." },
       "example": { "en": "TYPE = 'DiskANN' (the default and only option)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/diskann-walk"
     },
     {
       "id": "d3-ae-0009",
@@ -152,7 +160,8 @@
       "answer": ["a"],
       "explanation": { "en": "Most text embedding models are optimized for cosine similarity, which compares direction rather than magnitude. Manhattan and Jaccard aren't supported metrics." },
       "example": { "en": "CREATE VECTOR INDEX … WITH (METRIC = 'cosine')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/04-prepare-sql-vector-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/04-prepare-sql-vector-search"],
+      "diagram": "f-vectors-basics/smaller-is-closer"
     },
     {
       "id": "d3-ae-0010",
@@ -160,13 +169,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Your model returns unit-length vectors. A teammate asks whether to index with cosine or dot. What's true?" },
       "options": [
-        { "id": "a", "text": { "en": "For unit vectors both produce the same ranking; pick one and use the same metric in the index and queries" } },
-        { "id": "b", "text": { "en": "Dot gives the opposite ranking" } },
-        { "id": "c", "text": { "en": "Cosine can't be used with unit vectors" } },
-        { "id": "d", "text": { "en": "You must create both indexes" } }
+        { "id": "a", "text": { "en": "Both give the same ranking; use one metric for the index and the queries" } },
+        { "id": "b", "text": { "en": "Both give the same ranking; build with one metric and query with the other" } },
+        { "id": "c", "text": { "en": "Dot gives the opposite ranking, so its results have to be sorted descending" } },
+        { "id": "d", "text": { "en": "Cosine needs vectors of different lengths, so dot is the one valid metric" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When vectors are normalized, dot product equals cosine similarity, so rankings match. The important rule is that the index metric equals the query metric." },
+      "explanation": { "en": "For normalized vectors, the dot product equals cosine similarity, so the rankings match. A query uses the index only if both have the same metric ([[b]]). SQL returns the negative dot product, so a smaller value still means closer ([[c]]), and cosine works for vectors of any length ([[d]])." },
       "example": { "en": "METRIC = 'dot' in both CREATE VECTOR INDEX and VECTOR_SEARCH." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
     },
@@ -176,15 +185,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "When is euclidean distance more appropriate than cosine?" },
       "options": [
-        { "id": "a", "text": { "en": "When vector magnitude carries meaning, for example embeddings trained for straight-line distance (often some image embeddings)" } },
-        { "id": "b", "text": { "en": "Whenever vectors are normalized" } },
-        { "id": "c", "text": { "en": "Only for full-text search" } },
-        { "id": "d", "text": { "en": "Never; it isn't supported" } }
+        { "id": "a", "text": { "en": "When vector magnitude carries meaning for the model that made the vectors" } },
+        { "id": "b", "text": { "en": "When the vectors are normalized, so that cosine would rank them differently" } },
+        { "id": "c", "text": { "en": "When the vectors have more dimensions than the cosine metric can work with" } },
+        { "id": "d", "text": { "en": "When the query has to use a vector index, which does not support cosine" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Euclidean considers both direction and magnitude; choose the metric that matches how the model was trained. It's supported for VECTOR_DISTANCE and vector indexes." },
+      "explanation": { "en": "Euclidean considers direction and magnitude, so choose it when the model was trained for straight-line distance (some image embeddings, for example). For normalized vectors, cosine and euclidean rank rows the same way ([[b]]). The metrics share the same dimension limits ([[c]]), and vector indexes support all three metrics ([[d]])." },
       "example": { "en": "Check the model card for the recommended similarity function." },
-      "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"]
+      "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"],
+      "diagram": "d3-vector-data/three-metrics"
     },
     {
       "id": "d3-ae-0012",
@@ -195,8 +205,8 @@
       "blanks": [
         { "id": "b1", "label": { "en": "BLANK1" }, "choices": [
           { "id": "c1", "text": { "en": "WITH APPROXIMATE" } },
-          { "id": "c2", "text": { "en": "WITH TIES" } },
-          { "id": "c3", "text": { "en": "PERCENT" } }
+          { "id": "c2", "text": { "en": "WITH FORCE_ANN_ONLY" } },
+          { "id": "c3", "text": { "en": "WITH TIES" } }
         ] },
         { "id": "b2", "label": { "en": "BLANK2" }, "choices": [
           { "id": "c1", "text": { "en": "VECTOR_DISTANCE" } },
@@ -210,9 +220,10 @@
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c1" },
-      "explanation": { "en": "Approximate search requires TOP (N) WITH APPROXIMATE, the VECTOR_SEARCH table-valued function, and ORDER BY on the distance column ascending only." },
+      "explanation": { "en": "Approximate search requires TOP (N) WITH APPROXIMATE, the VECTOR_SEARCH table-valued function, and ORDER BY on the distance column, ascending only. FORCE_ANN_ONLY is a hint on VECTOR_SEARCH, not part of TOP, and WITH TIES only adds rows that tie for last place." },
       "example": { "en": "Earlier-version indexes used TOP_N = 10 inside VECTOR_SEARCH instead (deprecated)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/approximate-query-parts"
     },
     {
       "id": "d3-ae-0013",
@@ -220,13 +231,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A query with TOP_N = 10 inside VECTOR_SEARCH fails with Msg 42274 on Azure SQL Database. Why, and how do you fix it?" },
       "options": [
-        { "id": "a", "text": { "en": "The latest-version index doesn't support TOP_N; remove it and use SELECT TOP (10) WITH APPROXIMATE … ORDER BY distance" } },
-        { "id": "b", "text": { "en": "TOP_N must be at least 100" } },
-        { "id": "c", "text": { "en": "Add OPTION (MAXDOP 1)" } },
-        { "id": "d", "text": { "en": "Recreate the index as an earlier version" } }
+        { "id": "a", "text": { "en": "The latest index version rejects TOP_N; use TOP (10) WITH APPROXIMATE instead" } },
+        { "id": "b", "text": { "en": "The latest index version needs a TOP_N of at least 100; raise it and keep TOP (10)" } },
+        { "id": "c", "text": { "en": "TOP_N needs a sort on the distance column; add ORDER BY r.distance to the query" } },
+        { "id": "d", "text": { "en": "TOP_N needs a parallel plan; add OPTION (MAXDOP 4) to the end of the query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TOP_N is deprecated and only works with earlier-version indexes. The fix is the new syntax; you can't create earlier-version indexes intentionally, and MAXDOP doesn't help." },
+      "explanation": { "en": "TOP_N is deprecated and works only with earlier-version indexes; with the latest version any TOP_N raises this error, whatever its value ([[b]]). ORDER BY r.distance is needed in the new syntax too, but adding it doesn't make TOP_N valid ([[c]]), and parallelism has nothing to do with it ([[d]])." },
       "example": { "en": "Msg 42274: Vector search with version 3 index does not support explicit TOP_N parameter." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -236,15 +247,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "SELECT TOP (10) WITH APPROXIMATE r.distance FROM VECTOR_SEARCH(…) AS r; returns an error. What's missing?" },
       "options": [
-        { "id": "a", "text": { "en": "ORDER BY r.distance — APPROXIMATE can't be used without ORDER BY" } },
-        { "id": "b", "text": { "en": "A GROUP BY clause" } },
-        { "id": "c", "text": { "en": "A WHERE clause" } },
-        { "id": "d", "text": { "en": "OPTION (RECOMPILE)" } }
+        { "id": "a", "text": { "en": "ORDER BY r.distance" } },
+        { "id": "b", "text": { "en": "A WHERE predicate" } },
+        { "id": "c", "text": { "en": "WITH (FORCE_ANN_ONLY)" } },
+        { "id": "d", "text": { "en": "A TOP_N argument" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Approximate queries must order by the distance column (error 42248 otherwise). GROUP BY isn't allowed directly, and WHERE or RECOMPILE are optional." },
+      "explanation": { "en": "APPROXIMATE can't be used in a query without ORDER BY (error 42248), and the order must be the distance column. A filter ([[b]]) and the FORCE_ANN_ONLY hint ([[c]]) are optional, and TOP_N ([[d]]) isn't supported with the latest index version." },
       "example": { "en": "… ) AS r ORDER BY r.distance;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/approximate-query-parts"
     },
     {
       "id": "d3-ae-0015",
@@ -252,15 +264,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You want approximate results sorted by distance and then by Title for ties. ORDER BY r.distance, t.Title raises error 42271. What's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Run the approximate search in a subquery ordered by distance only, then ORDER BY distance, Title in the outer query" } },
-        { "id": "b", "text": { "en": "Use ORDER BY t.Title, r.distance" } },
-        { "id": "c", "text": { "en": "Use ORDER BY r.distance DESC, t.Title" } },
-        { "id": "d", "text": { "en": "Multi-column sorting isn't possible with vector search" } }
+        { "id": "a", "text": { "en": "Order the approximate subquery by distance, then sort by distance and Title outside" } },
+        { "id": "b", "text": { "en": "Order the approximate query by t.Title first, and then by r.distance ascending" } },
+        { "id": "c", "text": { "en": "Order the approximate query by r.distance DESC, and then by t.Title ascending" } },
+        { "id": "d", "text": { "en": "Order the approximate query by r.distance, and add WITH TIES to its TOP clause" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TOP … WITH APPROXIMATE requires ORDER BY on distance ascending only. Additional sort columns go in an outer query (the documented subquery pattern)." },
+      "explanation": { "en": "TOP … WITH APPROXIMATE requires ORDER BY on distance, ascending, and nothing else, so other sort columns go in an outer query (the documented subquery pattern). A second column in any order ([[b]]) or DESC ([[c]]) raises error 42271, and WITH TIES ([[d]]) doesn't sort tied rows by Title." },
       "example": { "en": "SELECT * FROM (SELECT TOP (100) WITH APPROXIMATE … ORDER BY r.distance) AS v ORDER BY distance, Title;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/approximate-query-parts"
     },
     {
       "id": "d3-ae-0016",
@@ -268,15 +281,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Can approximate results be ordered by distance descending to find the least similar items?" },
       "options": [
-        { "id": "a", "text": { "en": "No; the distance column must be ordered ascending with TOP … WITH APPROXIMATE" } },
-        { "id": "b", "text": { "en": "Yes, DESC is supported" } },
-        { "id": "c", "text": { "en": "Yes, but only with euclidean" } },
-        { "id": "d", "text": { "en": "Yes, with FORCE_ANN_ONLY" } }
+        { "id": "a", "text": { "en": "No; WITH APPROXIMATE requires distance to be sorted in ascending order" } },
+        { "id": "b", "text": { "en": "Yes; DESC works as long as distance is the only column in ORDER BY" } },
+        { "id": "c", "text": { "en": "Yes; DESC works when the index and the query use the euclidean metric" } },
+        { "id": "d", "text": { "en": "No; VECTOR_SEARCH returns its rows unsorted and ignores ORDER BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Approximate vector search finds nearest neighbors; descending order isn't supported (error 42271). For 'least similar' analysis, use exact queries." },
+      "explanation": { "en": "Approximate vector search finds nearest neighbors; descending order raises error 42271, also with a single column ([[b]]) and with any metric ([[c]]). ORDER BY isn't ignored ([[d]]): it's required with APPROXIMATE. For 'least similar' analysis, use an exact query." },
       "example": { "en": "SELECT TOP (10) … ORDER BY VECTOR_DISTANCE(…) DESC -- exact" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/approximate-query-parts"
     },
     {
       "id": "d3-ae-0017",
@@ -284,13 +298,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A developer writes SELECT TOP (10) WITH APPROXIMATE … ORDER BY VECTOR_DISTANCE('cosine', Embedding, @qv) FROM dbo.Docs (no VECTOR_SEARCH). What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "It fails: WITH APPROXIMATE requires a VECTOR_SEARCH function in the query" } },
-        { "id": "b", "text": { "en": "It uses the vector index" } },
-        { "id": "c", "text": { "en": "It runs exactly and ignores APPROXIMATE" } },
-        { "id": "d", "text": { "en": "It returns random rows" } }
+        { "id": "a", "text": { "en": "It fails, because WITH APPROXIMATE requires VECTOR_SEARCH in the query" } },
+        { "id": "b", "text": { "en": "It uses the vector index, because the ORDER BY has a matching metric" } },
+        { "id": "c", "text": { "en": "It runs as an exact search, because APPROXIMATE is only a suggestion" } },
+        { "id": "d", "text": { "en": "It fails, because VECTOR_DISTANCE is not allowed in an ORDER BY clause" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The APPROXIMATE clause is only valid together with VECTOR_SEARCH. VECTOR_DISTANCE is always exact." },
+      "explanation": { "en": "The APPROXIMATE clause is only valid together with VECTOR_SEARCH, and it isn't silently ignored ([[c]]). VECTOR_DISTANCE is always exact and never uses a vector index ([[b]]). Ordering by it is normal in exact queries ([[d]])." },
       "example": { "en": "Rewrite with FROM VECTOR_SEARCH(TABLE = dbo.Docs AS t, …)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -300,15 +314,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With a latest-version vector index, a query asks for TOP (5) WITH APPROXIMATE results WHERE Category = 'Technology'. Only 2% of rows are Technology. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "Iterative filtering applies the predicate during the search, so it returns 5 qualifying rows if they exist" } },
-        { "id": "b", "text": { "en": "It finds the 5 nearest overall, then filters, often returning fewer than 5" } },
-        { "id": "c", "text": { "en": "It ignores the WHERE clause" } },
-        { "id": "d", "text": { "en": "It fails because filters aren't allowed" } }
+        { "id": "a", "text": { "en": "It returns 5 Technology rows, because the filter is applied during the search" } },
+        { "id": "b", "text": { "en": "It finds the 5 nearest rows and then filters them, so often fewer than 5 remain" } },
+        { "id": "c", "text": { "en": "It returns 5 Technology rows if TOP is raised to allow for the other 98% of rows" } },
+        { "id": "d", "text": { "en": "It raises an error, because a WHERE clause can't be used with APPROXIMATE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Latest indexes apply WHERE predicates during the search and keep searching until enough qualifying rows are found or the space is exhausted. Option [[b]] describes earlier-version post-filtering." },
+      "explanation": { "en": "Latest indexes filter iteratively: they keep searching until enough qualifying rows are found or the search space is exhausted. Filtering afterwards ([[b]]) and raising the row count to compensate ([[c]]) belong to earlier index versions. WHERE predicates are supported ([[d]])." },
       "example": { "en": "No need to oversample with the latest version." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/filter-after-or-during"
     },
     {
       "id": "d3-ae-0019",
@@ -316,15 +331,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "On an earlier-version vector index, VECTOR_SEARCH(…, TOP_N = 10) with WHERE accepted = 1 often returns fewer than 10 rows. Why, and what was the workaround?" },
       "options": [
-        { "id": "a", "text": { "en": "Earlier versions post-filter: the 10 neighbors are found first and then filtered; request more candidates (e.g., TOP_N = 50) and take TOP (10) — or upgrade the index" } },
-        { "id": "b", "text": { "en": "The WHERE clause disables the index" } },
-        { "id": "c", "text": { "en": "TOP_N is a maximum distance, not a count" } },
-        { "id": "d", "text": { "en": "The metric must be dot for filters" } }
+        { "id": "a", "text": { "en": "The filter runs after the 10 neighbors are found; raise TOP_N and keep TOP (10)" } },
+        { "id": "b", "text": { "en": "The filter disables the vector index; move the predicate into the HAVING clause" } },
+        { "id": "c", "text": { "en": "TOP_N limits the distance, not the number of rows; remove it and keep TOP (10)" } },
+        { "id": "d", "text": { "en": "The cosine metric skips filtered rows; recreate the index with the dot metric" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Post-filtering applies predicates after retrieval, so qualifying rows outside the first TOP_N are lost. Oversampling (or migrating to the latest index for iterative filtering) solves it." },
+      "explanation": { "en": "Earlier versions post-filter, so qualifying rows outside the first TOP_N are lost. Asking for more candidates (for example TOP_N = 50) compensates; recreating the index in the latest version solves it with iterative filtering. The filter doesn't disable the index ([[b]]), TOP_N is a row count ([[c]]), and the metric doesn't affect filtering ([[d]])." },
       "example": { "en": "SELECT TOP (10) … FROM VECTOR_SEARCH(…, TOP_N = 50) AS r WHERE t.accepted = 1 ORDER BY r.distance;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql", "https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql", "https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"],
+      "diagram": "d3-ann-enn/filter-after-or-during"
     },
     {
       "id": "d3-ae-0020",
@@ -332,15 +348,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "SELECT TOP (10) t.Id, r.distance FROM VECTOR_SEARCH(TABLE = dbo.Docs AS t, …) AS r ORDER BY r.distance — with no WITH APPROXIMATE. How does it run?" },
       "options": [
-        { "id": "a", "text": { "en": "As an exact kNN search (exact nearest neighbors)" } },
-        { "id": "b", "text": { "en": "As an approximate search using the index" } },
-        { "id": "c", "text": { "en": "It fails without APPROXIMATE" } },
-        { "id": "d", "text": { "en": "It returns 10 random rows" } }
+        { "id": "a", "text": { "en": "As an exact kNN search that finds the true nearest rows" } },
+        { "id": "b", "text": { "en": "As an approximate search that uses the vector index" } },
+        { "id": "c", "text": { "en": "Not at all: it raises an error without APPROXIMATE" } },
+        { "id": "d", "text": { "en": "As a scan that returns the first 10 rows it reads" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TOP with ORDER BY distance but without APPROXIMATE executes as kNN. This is handy for computing ground truth with the same query shape." },
+      "explanation": { "en": "TOP with ORDER BY distance but without APPROXIMATE runs as kNN, which is handy for computing ground truth with the same query shape. The index is used for approximate search only when you ask for it ([[b]]). APPROXIMATE is optional ([[c]]), and the rows are sorted by distance before TOP applies ([[d]])." },
       "example": { "en": "Use it to measure recall against the WITH APPROXIMATE version." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/index-used-or-not"
     },
     {
       "id": "d3-ae-0021",
@@ -348,15 +365,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens when VECTOR_SEARCH runs on a table with no vector index?" },
       "options": [
-        { "id": "a", "text": { "en": "It still runs, performing a full kNN scan that computes distances for all rows" } },
-        { "id": "b", "text": { "en": "It fails with 'index required'" } },
-        { "id": "c", "text": { "en": "It builds an index automatically" } },
-        { "id": "d", "text": { "en": "It returns no rows" } }
+        { "id": "a", "text": { "en": "It scans the table and calculates the distance for each row" } },
+        { "id": "b", "text": { "en": "It fails with an error saying that a vector index is required" } },
+        { "id": "c", "text": { "en": "It creates a temporary vector index and drops it afterwards" } },
+        { "id": "d", "text": { "en": "It returns no rows, because there is no graph to navigate" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without an index, VECTOR_SEARCH falls back to brute-force kNN (fine for development or small tables). Indexes are never created automatically. FORCE_ANN_ONLY would fail in this case." },
+      "explanation": { "en": "Without an index, VECTOR_SEARCH falls back to a kNN scan, which is fine for development or small tables. It doesn't fail ([[b]]) or come back empty ([[d]]), and indexes are never created automatically ([[c]]). FORCE_ANN_ONLY would fail in this case." },
       "example": { "en": "Create the index once the table has ≥ 100 vectors and grows large." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/index-used-or-not"
     },
     {
       "id": "d3-ae-0022",
@@ -364,15 +382,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "When should you add WITH (FORCE_ANN_ONLY) to VECTOR_SEARCH, and what does it require?" },
       "options": [
-        { "id": "a", "text": { "en": "To force the approximate index strategy over the optimizer's choice; it requires a vector index and SELECT TOP (N) WITH APPROXIMATE" } },
-        { "id": "b", "text": { "en": "To force exact search" } },
-        { "id": "c", "text": { "en": "To allow DESC ordering" } },
-        { "id": "d", "text": { "en": "To enable float16" } }
+        { "id": "a", "text": { "en": "To make the query use the vector index; it needs TOP … WITH APPROXIMATE" } },
+        { "id": "b", "text": { "en": "To make the query exact; it needs TOP without WITH APPROXIMATE" } },
+        { "id": "c", "text": { "en": "To allow distance in descending order; it needs an index with the dot metric" } },
+        { "id": "d", "text": { "en": "To run approximate search without an index; it needs TOP … WITH APPROXIMATE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The latest version lets the optimizer choose between DiskANN and kNN; the hint overrides that choice. Without an index or the APPROXIMATE syntax, the query fails." },
+      "explanation": { "en": "The latest version lets the optimizer choose between DiskANN and kNN; the hint overrides that choice. It can't make a search exact ([[b]]) or change the required ascending order ([[c]]), and without a vector index the query fails ([[d]])." },
       "example": { "en": "… ) AS r WITH (FORCE_ANN_ONLY) ORDER BY r.distance;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/index-used-or-not"
     },
     {
       "id": "d3-ae-0023",
@@ -389,7 +408,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Aggregation, window functions, set operations, DISTINCT and extra ORDER BY columns need the search in an inner query. INNER JOIN and WHERE predicates work directly." },
       "example": { "en": "SELECT category, COUNT(*) FROM (SELECT TOP (100) WITH APPROXIMATE …) v GROUP BY category;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/subquery-pattern"
     },
     {
       "id": "d3-ae-0024",
@@ -397,13 +417,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "For each recent order, you want the 10 products most similar to the customer's preference vector. A CROSS APPLY VECTOR_SEARCH with an outer TOP (100) WITH APPROXIMATE fails. What works?" },
       "options": [
-        { "id": "a", "text": { "en": "CROSS APPLY a subquery that contains SELECT TOP (10) WITH APPROXIMATE … ORDER BY r.distance, without APPROXIMATE in the outer query" } },
-        { "id": "b", "text": { "en": "Use OUTER APPLY with the same outer TOP WITH APPROXIMATE" } },
-        { "id": "c", "text": { "en": "Use TOP_N = 10" } },
-        { "id": "d", "text": { "en": "Per-row vector search isn't possible" } }
+        { "id": "a", "text": { "en": "CROSS APPLY a subquery that has its own TOP (10) WITH APPROXIMATE and ORDER BY" } },
+        { "id": "b", "text": { "en": "OUTER APPLY VECTOR_SEARCH, keeping TOP (100) WITH APPROXIMATE in the outer query" } },
+        { "id": "c", "text": { "en": "CROSS APPLY VECTOR_SEARCH with TOP_N = 10, keeping the outer TOP (100) unchanged" } },
+        { "id": "d", "text": { "en": "INNER JOIN the orders to VECTOR_SEARCH, passing the order vector to SIMILAR_TO" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An approximate plan can't merge many independent searches into one ordered stream; scoping TOP … WITH APPROXIMATE inside the applied subquery runs one bounded search per outer row. OUTER APPLY has the same restriction, and TOP_N is deprecated." },
+      "explanation": { "en": "An approximate plan can't merge many independent searches into one ordered stream; with TOP … WITH APPROXIMATE inside the applied subquery, one bounded search runs per order. OUTER APPLY has the same restriction ([[b]]), TOP_N is deprecated and leaves the outer clause as it was ([[c]]), and a join can't pass each order's vector to the function ([[d]])." },
       "example": { "en": "FROM Orders o CROSS APPLY (SELECT TOP (10) WITH APPROXIMATE p.title, r.distance FROM VECTOR_SEARCH(TABLE = Products AS p, …, SIMILAR_TO = o.pref_vector, …) AS r ORDER BY r.distance) AS vs" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -413,13 +433,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Embeddings are in dbo.ArticleEmbeddings; titles are in dbo.Articles. How do you return titles with approximate results?" },
       "options": [
-        { "id": "a", "text": { "en": "INNER JOIN dbo.Articles to VECTOR_SEARCH(TABLE = dbo.ArticleEmbeddings AS e, …) on the article key, with TOP … WITH APPROXIMATE and ORDER BY distance" } },
-        { "id": "b", "text": { "en": "Put both tables in the TABLE argument" } },
-        { "id": "c", "text": { "en": "Create a view joining them and search the view" } },
-        { "id": "d", "text": { "en": "Joins aren't supported with vector search" } }
+        { "id": "a", "text": { "en": "INNER JOIN dbo.Articles to VECTOR_SEARCH on dbo.ArticleEmbeddings by article key" } },
+        { "id": "b", "text": { "en": "List both tables in the TABLE argument of VECTOR_SEARCH, separated by a comma" } },
+        { "id": "c", "text": { "en": "Create a view that joins the two tables, and name the view in the TABLE argument" } },
+        { "id": "d", "text": { "en": "Copy the joined rows to a temporary table, and name it in the TABLE argument" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "INNER JOIN works directly with approximate search, and the TABLE alias (e) can be used in WHERE for iterative filtering. TABLE accepts one base table, and views aren't supported." },
+      "explanation": { "en": "INNER JOIN works directly with approximate search, and the TABLE alias can be used in WHERE for iterative filtering. TABLE accepts one base table ([[b]]); views ([[c]]) and temporary tables ([[d]]) aren't supported." },
       "example": { "en": "FROM dbo.Articles a INNER JOIN VECTOR_SEARCH(TABLE = dbo.ArticleEmbeddings AS e, …) AS vs ON a.id = e.article_id" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -429,15 +449,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In FROM VECTOR_SEARCH(TABLE = dbo.Docs AS t, …) AS r, how do you reference the Title column?" },
       "options": [
-        { "id": "a", "text": { "en": "t.Title — use the alias given in the TABLE argument; r provides distance" } },
-        { "id": "b", "text": { "en": "r.Title" } },
-        { "id": "c", "text": { "en": "dbo.Docs.Title only" } },
-        { "id": "d", "text": { "en": "VECTOR_SEARCH.Title" } }
+        { "id": "a", "text": { "en": "t.Title, with the alias given inside the TABLE argument" } },
+        { "id": "b", "text": { "en": "r.Title, with the alias given to VECTOR_SEARCH itself" } },
+        { "id": "c", "text": { "en": "dbo.Docs.Title, with the two-part name of the table" } },
+        { "id": "d", "text": { "en": "r.t.Title, with both aliases in the order of nesting" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Table columns must be referenced with the TABLE alias; the VECTOR_SEARCH alias can't be used for them, but it exposes the generated distance column." },
+      "explanation": { "en": "Table columns must be referenced with the alias given in the TABLE argument. The VECTOR_SEARCH alias exposes the generated distance column, not the table's columns ([[b]]). Once a table has an alias, its full name can't be used instead ([[c]]), and aliases don't nest ([[d]])." },
       "example": { "en": "SELECT t.Title, r.distance …" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/approximate-query-parts"
     },
     {
       "id": "d3-ae-0027",
@@ -445,13 +466,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "The searched table already has a column named distance. What happens when you reference distance in the query?" },
       "options": [
-        { "id": "a", "text": { "en": "It's ambiguous, like a join between tables sharing a column name; qualify it with the correct alias" } },
-        { "id": "b", "text": { "en": "VECTOR_SEARCH renames its column to distance2" } },
-        { "id": "c", "text": { "en": "The table's column is dropped" } },
-        { "id": "d", "text": { "en": "VECTOR_SEARCH can't run on that table" } }
+        { "id": "a", "text": { "en": "It is ambiguous, so qualify it with the alias of the table or of the search" } },
+        { "id": "b", "text": { "en": "It returns the search's distance, because a function's column takes priority" } },
+        { "id": "c", "text": { "en": "It returns the table's column, and the generated one is renamed to distance1" } },
+        { "id": "d", "text": { "en": "It fails for this table, so the table's own column has to be renamed first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The docs compare it to a join with a shared column name: use aliases to disambiguate, or an error is raised." },
+      "explanation": { "en": "The docs compare it to a join between tables that share a column name: without an alias, an error is raised. Neither column has priority ([[b]]), nothing is renamed ([[c]]), and the search works as soon as you use aliases, so the table can stay as it is ([[d]])." },
       "example": { "en": "ORDER BY r.distance (not t.distance)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -461,13 +482,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You want every product within cosine distance 0.3 of the query, not a fixed count. Which pattern fits?" },
       "options": [
-        { "id": "a", "text": { "en": "An exact query: WHERE VECTOR_DISTANCE('cosine', @qv, Embedding) < 0.3 ORDER BY that distance" } },
-        { "id": "b", "text": { "en": "VECTOR_SEARCH with TOP_N = 0.3" } },
-        { "id": "c", "text": { "en": "SELECT TOP (0.3) WITH APPROXIMATE" } },
-        { "id": "d", "text": { "en": "A full-text RANK filter" } }
+        { "id": "a", "text": { "en": "WHERE VECTOR_DISTANCE('cosine', @qv, Embedding) < 0.3" } },
+        { "id": "b", "text": { "en": "VECTOR_SEARCH(… METRIC = 'cosine', TOP_N = 0.3)" } },
+        { "id": "c", "text": { "en": "SELECT TOP (0.3) PERCENT WITH APPROXIMATE … ORDER BY r.distance" } },
+        { "id": "d", "text": { "en": "SELECT TOP (10) WITH APPROXIMATE … WHERE r.distance < 0.3" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Threshold queries return everything meeting a quality bar; VECTOR_DISTANCE in WHERE expresses that exactly. TOP values are counts, and RANK is a full-text score." },
+      "explanation": { "en": "An exact query with VECTOR_DISTANCE in WHERE returns every row that meets the threshold. The others limit the number of rows: TOP_N must be a positive integer ([[b]]), PERCENT counts rows, not distance ([[c]]), and TOP (10) stops at ten rows even if more qualify ([[d]])." },
       "example": { "en": "Tune the threshold by inspecting distances on real queries." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql"]
     },
@@ -477,15 +498,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How should you choose a distance threshold such as 0.3 for 'similar enough'?" },
       "options": [
-        { "id": "a", "text": { "en": "Test with real queries, inspect returned distances, and find where relevant results stop — it depends on the data and model" } },
-        { "id": "b", "text": { "en": "Always use 0.5 for cosine" } },
-        { "id": "c", "text": { "en": "Use the number of dimensions divided by 1,000" } },
-        { "id": "d", "text": { "en": "Thresholds aren't possible" } }
+        { "id": "a", "text": { "en": "Test real queries and find the distance at which results stop being relevant" } },
+        { "id": "b", "text": { "en": "Use 0.5 for cosine, halfway between identical and unrelated vectors" } },
+        { "id": "c", "text": { "en": "Divide the number of dimensions by 1,000 and adjust it for the chosen metric" } },
+        { "id": "d", "text": { "en": "Use the average distance between all pairs of vectors stored in the table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Distance distributions vary by model and corpus; there's no universal cutoff. Fixed constants or formulas based on dimensions have no basis." },
+      "explanation": { "en": "Distance distributions vary by model and data, so there's no universal cutoff: inspect the distances your own queries return. A fixed midpoint ([[b]]), a formula based on dimensions ([[c]]) and the average over all pairs ([[d]]) say nothing about where relevance ends." },
       "example": { "en": "Plot distances of labeled relevant vs irrelevant pairs to pick a cutoff." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/05-implement-vector-search-query-patterns"],
+      "diagram": "f-vectors-basics/smaller-is-closer"
     },
     {
       "id": "d3-ae-0030",
@@ -509,15 +531,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why is exact search still useful in a system that uses ANN in production?" },
       "options": [
-        { "id": "a", "text": { "en": "It provides ground truth for measuring recall and re-ranks small candidate sets precisely" } },
-        { "id": "b", "text": { "en": "It's faster than ANN on large tables" } },
-        { "id": "c", "text": { "en": "It's required to build the index" } },
-        { "id": "d", "text": { "en": "It isn't useful" } }
+        { "id": "a", "text": { "en": "It provides the true results for measuring recall, and re-ranks short lists" } },
+        { "id": "b", "text": { "en": "It builds the graph that CREATE VECTOR INDEX stores for later searches" } },
+        { "id": "c", "text": { "en": "It returns results faster than ANN does once a table has millions of rows" } },
+        { "id": "d", "text": { "en": "It keeps the vector index up to date after rows are inserted or deleted" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ENN is the reference for evaluating ANN quality and is cheap on short lists. It isn't faster on large tables, and indexes are built by CREATE VECTOR INDEX." },
+      "explanation": { "en": "ENN is the reference for evaluating ANN quality and is cheap on short lists. Indexes are built by CREATE VECTOR INDEX ([[b]]) and maintained by background tasks ([[d]]), and exact search gets slower, not faster, as tables grow ([[c]])." },
       "example": { "en": "Approximate top 100 → exact re-rank with another metric or business signal → top 10." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "f-vectors-basics/all-or-some"
     },
     {
       "id": "d3-ae-0032",
@@ -525,15 +548,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "With a latest-version index, a query has a very selective filter (WHERE CustomerId = 42, ~300 rows). The plan shows a kNN scan, not the vector index. Is that a problem?" },
       "options": [
-        { "id": "a", "text": { "en": "Not necessarily: the optimizer can choose kNN when it's cheaper; use FORCE_ANN_ONLY only if you have evidence the index is better" } },
-        { "id": "b", "text": { "en": "Yes, the index is corrupt" } },
-        { "id": "c", "text": { "en": "Yes, filters always disable indexes" } },
-        { "id": "d", "text": { "en": "Yes, you must drop the filter" } }
+        { "id": "a", "text": { "en": "No; the optimizer picks kNN when scanning the few matching rows is cheaper" } },
+        { "id": "b", "text": { "en": "Yes; the index is out of date and has to be rebuilt before it can be used" } },
+        { "id": "c", "text": { "en": "Yes; filters disable the vector index, so the filter should move to the app" } },
+        { "id": "d", "text": { "en": "No; kNN runs first to load the vector index into memory for later queries" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Latest indexes are optimizer-driven, choosing between DiskANN and kNN based on query characteristics; scanning 300 rows exactly is fast and perfectly accurate." },
+      "explanation": { "en": "Latest indexes are optimizer-driven, choosing between DiskANN and kNN; scanning 300 rows exactly is fast and perfectly accurate. Nothing suggests a stale index ([[b]]), filters are applied during the search rather than disabling the index ([[c]]), and kNN isn't a warm-up step ([[d]]). Use FORCE_ANN_ONLY only if you have evidence the index is better." },
       "example": { "en": "Compare duration with and without WITH (FORCE_ANN_ONLY)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-ann-enn/index-used-or-not"
     },
     {
       "id": "d3-ae-0033",
@@ -541,29 +565,30 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "A FAQ table has 30,000 vectors and exact queries return in 40 ms. Do you need a vector index?" },
       "options": [
-        { "id": "a", "text": { "en": "Not necessarily; exact search is recommended at this size and meets the latency target" } },
-        { "id": "b", "text": { "en": "Yes, vector search requires an index" } },
-        { "id": "c", "text": { "en": "Yes, otherwise results are approximate" } },
-        { "id": "d", "text": { "en": "No, because vector indexes need over 1 million rows" } }
+        { "id": "a", "text": { "en": "No; exact search suits this size, and its response time is already short" } },
+        { "id": "b", "text": { "en": "Yes; VECTOR_DISTANCE needs a vector index to return the right order" } },
+        { "id": "c", "text": { "en": "Yes; without a vector index, the results are only an approximation" } },
+        { "id": "d", "text": { "en": "No; a vector index needs at least 1 million rows before it can be built" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Below ~50,000 vectors, exact search is usually adequate and gives perfect recall. An index isn't required (exact search is exact), and the index minimum is 100 rows, not 1 million." },
+      "explanation": { "en": "Below about 50,000 vectors, exact search is usually adequate and gives perfect recall. VECTOR_DISTANCE doesn't need or use an index ([[b]]), and it's the index that makes results approximate ([[c]]). The minimum for building one is 100 rows, not 1 million ([[d]])." },
       "example": { "en": "Revisit when the table grows or latency rises." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/enn-or-ann"
     },
     {
       "id": "d3-ae-0034",
       "domain": "ai-capabilities", "topic": "t-intelligent-search", "subtopic": "d3-ann-enn",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "In EF Core 10 with SQL Server, which LINQ chain produces an approximate (ANN) vector search?" },
+      "text": { "en": "In EF Core 11 with SQL Server, which LINQ chain produces an approximate (ANN) vector search?" },
       "options": [
-        { "id": "a", "text": { "en": "context.Docs.VectorSearch(d => d.Embedding, q, \"cosine\").OrderBy(r => r.Distance).Take(5).WithApproximate()" } },
-        { "id": "b", "text": { "en": "context.Docs.OrderBy(d => EF.Functions.VectorDistance(\"cosine\", d.Embedding, q)).Take(5)" } },
-        { "id": "c", "text": { "en": "context.Docs.Where(d => d.Embedding == q)" } },
-        { "id": "d", "text": { "en": "context.Docs.FromSql(\"SELECT * FROM Docs\")" } }
+        { "id": "a", "text": { "en": "Docs.VectorSearch(d => d.Embedding, q, \"cosine\").OrderBy(r => r.Distance).Take(5).WithApproximate()" } },
+        { "id": "b", "text": { "en": "Docs.OrderBy(d => EF.Functions.VectorDistance(\"cosine\", d.Embedding, q)).Take(5)" } },
+        { "id": "c", "text": { "en": "Docs.VectorSearch(d => d.Embedding, q, \"cosine\").OrderBy(r => r.Distance).Take(5)" } },
+        { "id": "d", "text": { "en": "Docs.VectorSearch(d => d.Embedding, q, \"cosine\").OrderByDescending(r => r.Distance).Take(5).WithApproximate()" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "WithApproximate() (after Take) adds WITH APPROXIMATE to the TOP clause of a VECTOR_SEARCH query. Option [[b]] translates to exact VECTOR_DISTANCE; vector equality isn't supported; raw SQL without vector search doesn't rank." },
+      "explanation": { "en": "WithApproximate() after Take adds WITH APPROXIMATE to the TOP clause of a VECTOR_SEARCH query. VectorDistance ([[b]]) translates to an exact VECTOR_DISTANCE, VectorSearch without WithApproximate() ([[c]]) also runs as an exact search, and descending distance ([[d]]) isn't allowed with WITH APPROXIMATE." },
       "example": { "en": "Map the property as SqlVector<float> with column type vector(1536)." },
       "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"]
     },
@@ -581,7 +606,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes", "s4": "yes" },
       "explanation": { "en": "Exact search compares every candidate, so it's precise but scales linearly. ANN may miss some neighbors; recall 1 means no loss." },
       "example": { "en": "Typical production recall targets are close to 1 (for example ≥ 0.95)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "f-vectors-basics/all-or-some"
     },
     {
       "id": "d3-ae-0036",
@@ -611,13 +637,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "On Azure SQL Managed Instance with the SQL Server 2025 update policy, what's required to use vector indexes and VECTOR_SEARCH?" },
       "options": [
-        { "id": "a", "text": { "en": "They're preview there; enable the PREVIEW_FEATURES database scoped configuration" } },
-        { "id": "b", "text": { "en": "Nothing; they're GA under every policy" } },
-        { "id": "c", "text": { "en": "Switch to the SQL Server 2022 update policy" } },
-        { "id": "d", "text": { "en": "They can't be used on Managed Instance" } }
+        { "id": "a", "text": { "en": "Turn on PREVIEW_FEATURES, a database scoped configuration, because they are in preview" } },
+        { "id": "b", "text": { "en": "Nothing, because they are generally available on Managed Instance under every policy" } },
+        { "id": "c", "text": { "en": "Turn on the external rest endpoint option with sp_configure, and run RECONFIGURE" } },
+        { "id": "d", "text": { "en": "Change to the SQL Server 2022 update policy, because the features were released there" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Vector indexes are GA in MI with the Always-up-to-date policy but preview with the SQL Server 2025 policy (and in SQL Server 2025), requiring PREVIEW_FEATURES. The SQL Server 2022 policy lacks vector features." },
+      "explanation": { "en": "Vector indexes are GA on Managed Instance with the Always-up-to-date policy but in preview with the SQL Server 2025 policy ([[b]]), as they are in SQL Server 2025. The REST option ([[c]]) is for calling external endpoints, and the SQL Server 2022 policy has no vector features ([[d]])." },
       "example": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -627,15 +653,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why does ENN become impractical for very large tables?" },
       "options": [
-        { "id": "a", "text": { "en": "It computes a distance for every candidate row and sorts them, so CPU and I/O grow with table size" } },
-        { "id": "b", "text": { "en": "It can't run on tables over 1 million rows" } },
-        { "id": "c", "text": { "en": "It requires float16" } },
-        { "id": "d", "text": { "en": "It returns approximate results on large tables" } }
+        { "id": "a", "text": { "en": "It calculates a distance for each candidate row, so the work grows with the table" } },
+        { "id": "b", "text": { "en": "It stops working above 1 million rows unless the vectors are stored as float16" } },
+        { "id": "c", "text": { "en": "It has to load the graph of the whole table into memory before it can search" } },
+        { "id": "d", "text": { "en": "It becomes less accurate as the table grows, so the results need re-ranking" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Exhaustive comparison scales linearly with data. There's no hard row limit or float16 requirement, and exact search stays exact." },
+      "explanation": { "en": "Exhaustive comparison scales linearly with the data, and so do its CPU and I/O. There's no row limit or float16 requirement ([[b]]), the graph belongs to approximate search ([[c]]), and exact search stays exact at any size ([[d]])." },
       "example": { "en": "10 million × 1,536-dimension comparisons per query is expensive." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/diskann-walk"
     },
     {
       "id": "d3-ae-0039",
@@ -643,13 +670,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which approach evaluates vector index type and metric choices for your workload?" },
       "options": [
-        { "id": "a", "text": { "en": "Run representative queries and compare recall against exact search, latency, and resource usage for each candidate configuration" } },
-        { "id": "b", "text": { "en": "Pick the metric with the shortest name" } },
-        { "id": "c", "text": { "en": "Always choose euclidean" } },
-        { "id": "d", "text": { "en": "Use whatever metric another team used" } }
+        { "id": "a", "text": { "en": "Run typical queries and compare recall, latency and resource use for each option" } },
+        { "id": "b", "text": { "en": "Build one index per metric and keep the one with the smallest average distance" } },
+        { "id": "c", "text": { "en": "Start with euclidean, which suits embeddings whatever the model was trained for" } },
+        { "id": "d", "text": { "en": "Compare the index sizes, because a larger graph returns more accurate results" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Evaluation is empirical: quality (recall/relevance) and performance on your data and queries, with the metric matching the model's training." },
+      "explanation": { "en": "Evaluation is empirical: quality and performance on your own data and queries, with a metric that matches the model's training ([[c]]). Distances from different metrics are on different scales, so they can't be compared ([[b]]), and size alone doesn't show accuracy ([[d]])." },
       "example": { "en": "Benchmark cosine vs dot on a 500-query sample with ENN ground truth." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/04-prepare-sql-vector-search"]
     },
@@ -660,13 +687,13 @@
       "caseId": "case-ae-kb",
       "text": { "en": "Which search approach should Contoso use for live requests?" },
       "options": [
-        { "id": "a", "text": { "en": "ANN: a cosine vector index on KbChunks.Embedding and SELECT TOP (5) WITH APPROXIMATE queries" } },
-        { "id": "b", "text": { "en": "ENN over all 5 million chunks for every request" } },
-        { "id": "c", "text": { "en": "Full-text search only" } },
-        { "id": "d", "text": { "en": "Random sampling of 1,000 chunks" } }
+        { "id": "a", "text": { "en": "ANN: a cosine vector index and SELECT TOP (5) WITH APPROXIMATE queries" } },
+        { "id": "b", "text": { "en": "ENN: SELECT TOP (5) sorted by VECTOR_DISTANCE over all 5 million chunks" } },
+        { "id": "c", "text": { "en": "Full-text: CONTAINSTABLE on the chunk text, sorted by its RANK column" } },
+        { "id": "d", "text": { "en": "Sampling: VECTOR_DISTANCE over a random 1% of the chunks per request" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Millions of vectors with a 200 ms SLA call for ANN. Exact search over 5 million vectors per request is too slow, full-text doesn't provide semantic matching, and sampling breaks relevance." },
+      "explanation": { "en": "Millions of vectors with a 200 ms SLA call for ANN. Exact search over 5 million vectors per request is too slow ([[b]]), full-text search matches words rather than meaning ([[c]]), and a sample misses most of the relevant chunks ([[d]])." },
       "example": { "en": "CREATE VECTOR INDEX vix_kb ON dbo.KbChunks(Embedding) WITH (METRIC = 'cosine');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
     },
@@ -677,15 +704,16 @@
       "caseId": "case-ae-kb",
       "text": { "en": "How should Contoso prove recall@5 ≥ 0.95?" },
       "options": [
-        { "id": "a", "text": { "en": "For a sample of real questions, compare the approximate top 5 with the exact top 5 (same filter, no APPROXIMATE), average overlap/5 across queries" } },
-        { "id": "b", "text": { "en": "Check that all queries finish under 200 ms" } },
-        { "id": "c", "text": { "en": "Count the rows in KbChunks" } },
-        { "id": "d", "text": { "en": "Read recall from Query Store" } }
+        { "id": "a", "text": { "en": "Compare the approximate and exact top 5 for real questions, and average the overlap" } },
+        { "id": "b", "text": { "en": "Check that each of the real questions gets five chunks back in less than 200 ms" } },
+        { "id": "c", "text": { "en": "Compare the approximate top 5 before and after a rebuild, and average the overlap" } },
+        { "id": "d", "text": { "en": "Read the recall of the captured vector queries from Query Store runtime statistics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Recall needs ground truth from exact search with identical predicates. Latency, row counts and Query Store don't measure recall." },
+      "explanation": { "en": "Recall needs ground truth from exact search (no APPROXIMATE) with the same filter. Latency is a different requirement ([[b]]), two approximate runs can both miss the same neighbors ([[c]]), and Query Store records time and resources, not recall ([[d]])." },
       "example": { "en": "Exact branch: SELECT TOP (5) … FROM VECTOR_SEARCH(…) AS r WHERE c.ProductLine = @pl ORDER BY r.distance; -- no APPROXIMATE" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/recall-at-k"
     },
     {
       "id": "d3-ae-0042",
@@ -694,15 +722,16 @@
       "caseId": "case-ae-kb",
       "text": { "en": "How should Contoso apply the ProductLine filter?" },
       "options": [
-        { "id": "a", "text": { "en": "WHERE c.ProductLine = @pl in the approximate query (iterative filtering), plus a B-tree index on ProductLine" } },
-        { "id": "b", "text": { "en": "Retrieve the top 5 overall, then filter in the app" } },
-        { "id": "c", "text": { "en": "Embed the product line name into the question text" } },
-        { "id": "d", "text": { "en": "Create one table per product line" } }
+        { "id": "a", "text": { "en": "Add WHERE c.ProductLine = @pl to the approximate query, and index that column" } },
+        { "id": "b", "text": { "en": "Take the top 5 chunks overall, then drop other product lines in the application" } },
+        { "id": "c", "text": { "en": "Add the product line name to the question before its embedding is generated" } },
+        { "id": "d", "text": { "en": "Give each product line its own partition in one partitioned vector index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Latest indexes apply predicates during the search, and a traditional index helps evaluate them, so each request gets 5 qualifying chunks. App-side post-filtering returns too few, embedding metadata is unreliable, and per-line tables complicate everything." },
+      "explanation": { "en": "Latest indexes apply predicates during the search, and a B-tree index on ProductLine helps, so each request gets 5 qualifying chunks. Filtering afterwards returns too few ([[b]]), a name in the text only nudges similarity instead of filtering ([[c]]), and vector indexes can't be partitioned ([[d]])." },
       "example": { "en": "CREATE INDEX ix_kb_pl ON dbo.KbChunks(ProductLine);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-ann-enn/filter-after-or-during"
     },
     {
       "id": "d3-ae-0043",
@@ -711,15 +740,16 @@
       "caseId": "case-ae-kb",
       "text": { "en": "How do you write the weekly report (count of top-100 matches per product line)?" },
       "options": [
-        { "id": "a", "text": { "en": "Wrap SELECT TOP (100) WITH APPROXIMATE c.ProductLine, r.distance … ORDER BY r.distance in a subquery, then GROUP BY ProductLine outside" } },
-        { "id": "b", "text": { "en": "Add GROUP BY c.ProductLine directly to the approximate query" } },
-        { "id": "c", "text": { "en": "Use COUNT(*) OVER () in the approximate query" } },
-        { "id": "d", "text": { "en": "It isn't possible with vector search" } }
+        { "id": "a", "text": { "en": "Put the approximate TOP (100) query in a subquery, and GROUP BY ProductLine outside" } },
+        { "id": "b", "text": { "en": "Add GROUP BY c.ProductLine and COUNT(*) directly to the approximate TOP (100) query" } },
+        { "id": "c", "text": { "en": "Add COUNT(*) OVER (PARTITION BY c.ProductLine) to the approximate TOP (100) query" } },
+        { "id": "d", "text": { "en": "Run one approximate TOP (100) query per product line, and count the rows of each" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Aggregates and window functions require the subquery pattern: run the approximate search inside, aggregate outside." },
+      "explanation": { "en": "Aggregates ([[b]]) and window functions ([[c]]) require the subquery pattern: run the approximate search inside, aggregate outside. One query per product line ([[d]]) would return up to 100 rows for each of them, which isn't their share of the overall top 100." },
       "example": { "en": "SELECT ProductLine, COUNT(*) FROM (…) AS v GROUP BY ProductLine;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/subquery-pattern"
     },
     {
       "id": "d3-ae-0044",
@@ -727,15 +757,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two approximate searches (for \"AI\" and \"machine learning\") should be combined into one list. How?" },
       "options": [
-        { "id": "a", "text": { "en": "Put each SELECT TOP (N) WITH APPROXIMATE … ORDER BY distance in its own subquery and UNION the outer selects" } },
-        { "id": "b", "text": { "en": "UNION the two approximate queries directly" } },
-        { "id": "c", "text": { "en": "Pass two vectors to SIMILAR_TO" } },
-        { "id": "d", "text": { "en": "Average the two query vectors with + and /" } }
+        { "id": "a", "text": { "en": "Put each approximate query in its own subquery, and UNION the outer SELECTs" } },
+        { "id": "b", "text": { "en": "Write UNION directly between the approximate queries, with one ORDER BY" } },
+        { "id": "c", "text": { "en": "Pass both query vectors to SIMILAR_TO in one search, separated by a comma" } },
+        { "id": "d", "text": { "en": "Add the two query vectors with the + operator, and search with the result" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Set operations need the subquery pattern. SIMILAR_TO takes one vector, and arithmetic operators aren't supported on vectors." },
+      "explanation": { "en": "Set operations need the subquery pattern, so a direct UNION of approximate queries ([[b]]) isn't allowed. SIMILAR_TO takes one vector ([[c]]), and arithmetic operators aren't supported on vectors ([[d]])." },
       "example": { "en": "SELECT id FROM (SELECT TOP (50) WITH APPROXIMATE …) a UNION SELECT id FROM (SELECT TOP (50) WITH APPROXIMATE …) b;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/subquery-pattern"
     },
     {
       "id": "d3-ae-0045",
@@ -743,15 +774,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need ROW_NUMBER() over approximate results to label positions 1..100. Where does ROW_NUMBER go?" },
       "options": [
-        { "id": "a", "text": { "en": "In an outer query over a subquery containing SELECT TOP (100) WITH APPROXIMATE … ORDER BY r.distance" } },
-        { "id": "b", "text": { "en": "Directly in the approximate SELECT list" } },
-        { "id": "c", "text": { "en": "Inside the VECTOR_SEARCH arguments" } },
-        { "id": "d", "text": { "en": "Window functions can't be used" } }
+        { "id": "a", "text": { "en": "In an outer query, around the subquery with TOP (100) WITH APPROXIMATE" } },
+        { "id": "b", "text": { "en": "In the SELECT list of the query that has TOP (100) WITH APPROXIMATE" } },
+        { "id": "c", "text": { "en": "In the ORDER BY of the approximate query, in place of r.distance" } },
+        { "id": "d", "text": { "en": "In a computed column of the table that VECTOR_SEARCH reads from" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Window functions are listed among operations requiring the subquery pattern. This is exactly how a hybrid search ranks its vector branch before RRF." },
+      "explanation": { "en": "Window functions require the subquery pattern, so ROW_NUMBER() can't be in the approximate SELECT list ([[b]]), and ORDER BY there accepts only the distance column ([[c]]). A computed column can't rank rows by a query's distance ([[d]]). A hybrid search ranks its vector branch this way before RRF." },
       "example": { "en": "SELECT id, ROW_NUMBER() OVER (ORDER BY distance) AS vec_rank FROM (…) AS v;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-ann-enn/subquery-pattern"
     },
     {
       "id": "d3-ae-0046",
@@ -759,13 +791,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A query uses VECTOR_SEARCH without any TOP and ORDER BY t.Id. What does it do?" },
       "options": [
-        { "id": "a", "text": { "en": "A full scan that computes and returns the distance for every row" } },
-        { "id": "b", "text": { "en": "An approximate top-100 search" } },
-        { "id": "c", "text": { "en": "It fails" } },
-        { "id": "d", "text": { "en": "It returns only rows with distance 0" } }
+        { "id": "a", "text": { "en": "It scans the table and returns each row with its distance" } },
+        { "id": "b", "text": { "en": "It returns the 100 nearest rows, which is the default limit" } },
+        { "id": "c", "text": { "en": "It fails, because ORDER BY has to use the distance column" } },
+        { "id": "d", "text": { "en": "It uses the vector index and returns the rows sorted by Id" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without TOP and without ordering by distance, VECTOR_SEARCH behaves as a brute-force computation of distances for all rows." },
+      "explanation": { "en": "Without TOP and without ordering by distance, VECTOR_SEARCH calculates and returns the distance for every row, so the index isn't used ([[d]]). There's no default limit ([[b]]), and the ORDER BY rule applies only with WITH APPROXIMATE ([[c]])." },
       "example": { "en": "Useful for analytics on small tables; avoid on large ones." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -775,13 +807,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about combining a vector index with traditional indexes is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "They work together: the vector index finds similar embeddings while B-tree indexes on filter columns speed up iterative filtering" } },
-        { "id": "b", "text": { "en": "A table can't have both" } },
-        { "id": "c", "text": { "en": "B-tree indexes slow vector queries" } },
-        { "id": "d", "text": { "en": "The vector index replaces the clustered index" } }
+        { "id": "a", "text": { "en": "B-tree indexes on filter columns speed up the filtering during a vector search" } },
+        { "id": "b", "text": { "en": "A table with a vector index can't have other nonclustered indexes at the same time" } },
+        { "id": "c", "text": { "en": "A B-tree index on the vector column makes the vector index quicker to navigate" } },
+        { "id": "d", "text": { "en": "The vector index replaces the clustered index and decides how rows are stored" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The docs recommend traditional indexes on filter columns; the optimizer uses both index types. Tables can have both, and the vector index doesn't replace the clustered index." },
+      "explanation": { "en": "The docs recommend traditional indexes on the filter columns, and the optimizer uses both index types. Tables can have both ([[b]]), a vector column can't be a B-tree key ([[c]]), and the clustered index stays as it is ([[d]])." },
       "example": { "en": "CREATE NONCLUSTERED INDEX ix_filters ON product_embeddings(category);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
     },
@@ -791,13 +823,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What should you do after re-embedding most of a table with a new model, given an existing vector index?" },
       "options": [
-        { "id": "a", "text": { "en": "Drop and recreate the vector index so its graph reflects the new embedding distribution" } },
-        { "id": "b", "text": { "en": "Nothing; recall is unaffected" } },
-        { "id": "c", "text": { "en": "Change the metric to euclidean" } },
-        { "id": "d", "text": { "en": "Switch to ENN permanently" } }
+        { "id": "a", "text": { "en": "Drop and recreate the vector index, so its graph fits the new embeddings" } },
+        { "id": "b", "text": { "en": "Leave the index alone, because background maintenance restores its recall" } },
+        { "id": "c", "text": { "en": "Keep the index, but use the euclidean metric in the queries from now on" } },
+        { "id": "d", "text": { "en": "Update the statistics on the vector column, so the graph is recalculated" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Results remain valid, but recall and ranking may degrade because the graph was built for the old distribution. Recreating restores predictable behavior." },
+      "explanation": { "en": "Results remain valid, but recall and ranking may degrade because the graph was built for the old distribution. Background maintenance adds changes to that graph; it doesn't redesign it ([[b]]). A query with another metric can't use the index ([[c]]), and statistics don't rebuild it ([[d]])." },
       "example": { "en": "Then re-measure recall against ENN." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
     },
@@ -807,15 +839,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Why is the small accuracy loss of ANN usually acceptable for AI applications?" },
       "options": [
-        { "id": "a", "text": { "en": "Embeddings already approximate meaning, so with recall close to 1 the results are nearly identical to exact search" } },
-        { "id": "b", "text": { "en": "Users never notice any search quality" } },
-        { "id": "c", "text": { "en": "ANN is exact in practice" } },
-        { "id": "d", "text": { "en": "LLMs ignore retrieved context" } }
+        { "id": "a", "text": { "en": "Embeddings are approximations anyway, and high recall gives nearly the same rows" } },
+        { "id": "b", "text": { "en": "The optimizer adds the missed neighbors back when it checks the exact distances" } },
+        { "id": "c", "text": { "en": "The language model fills in missing context from the knowledge in its training" } },
+        { "id": "d", "text": { "en": "The missed neighbors are the furthest ones, which users seldom look at anyway" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Microsoft notes the trade-off is reasonable because embeddings are themselves approximations; high recall preserves result quality while saving resources." },
+      "explanation": { "en": "Microsoft notes the trade-off is reasonable because embeddings are themselves approximations; high recall preserves quality while saving resources. Missed neighbors aren't added back ([[b]]), a model that fills gaps from training is a risk, not a safeguard ([[c]]), and any neighbor can be missed, close ones included ([[d]])." },
       "example": { "en": "Still validate recall for your data." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/diskann-walk"
     },
     {
       "id": "d3-ae-0050",
@@ -832,7 +865,8 @@
       "answer": ["a", "b"],
       "explanation": { "en": "Small candidate sets and evaluation baselines suit exact search. Tens of millions of vectors with tight latency targets call for ANN." },
       "example": { "en": "Use both: ANN in production, ENN in evaluation jobs." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"],
+      "diagram": "d3-ann-enn/enn-or-ann"
     }
   ]
 }

@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "Building produces a .dacpac — a schema model used for deployment. A .bacpac contains schema plus data (export/import), .bak is a backup, .mdf a data file." },
       "example": { "en": "dotnet build → bin/Debug/MyDb.dacpac" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/project-to-database"
     },
     {
       "id": "d2-proj-0002",
@@ -39,14 +40,14 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 3,
       "text": { "en": "Which three are advantages of SDK-style SQL projects over original SQL projects? (Select 3)" },
       "options": [
-        { "id": "a", "text": { "en": "Cross-platform builds with .NET 8+" } },
-        { "id": "b", "text": { "en": "NuGet package references for database references" } },
-        { "id": "c", "text": { "en": "Default globbing of .sql files (no per-file entries in the project file)" } },
-        { "id": "d", "text": { "en": "They require a live database to build" } },
-        { "id": "e", "text": { "en": "They only work in Visual Studio" } }
+        { "id": "a", "text": { "en": "They build on Linux and macOS too" } },
+        { "id": "b", "text": { "en": "They use NuGet packages as references" } },
+        { "id": "c", "text": { "en": "They include .sql files without a list" } },
+        { "id": "d", "text": { "en": "They build against a live database" } },
+        { "id": "e", "text": { "en": "They open in Visual Studio only" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "SDK-style projects build anywhere with dotnet, support package references and include .sql files automatically. They don't need a live database, and they're the format used by VS Code and Fabric source control." },
+      "explanation": { "en": "They build with the .NET SDK, and a new file needs no entry in the project. The build needs only the files, not a database ([[d]]), and VS Code or the command line work too ([[e]])." },
       "example": { "en": "Globbing reduces merge conflicts in the .sqlproj file." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -56,13 +57,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A project uses JSON_OBJECT and builds fail with errors about unsupported syntax. The project's target platform is SQL Server 2017 (Sql140). What should you change?" },
       "options": [
-        { "id": "a", "text": { "en": "Set the target platform (DSP) to the actual target, e.g. Azure SQL Database or SQL Server 2025" } },
-        { "id": "b", "text": { "en": "Disable the build" } },
-        { "id": "c", "text": { "en": "Rename the files to .txt" } },
-        { "id": "d", "text": { "en": "Add NOLOCK" } }
+        { "id": "a", "text": { "en": "Set the right target platform in the project" } },
+        { "id": "b", "text": { "en": "Set a newer version of the .NET SDK" } },
+        { "id": "c", "text": { "en": "Exclude the files with errors from the build" } },
+        { "id": "d", "text": { "en": "Treat these errors as warnings in the project" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Build validates syntax against the target platform; newer functions fail on older targets. Align the DSP with where you deploy." },
+      "explanation": { "en": "The build checks the syntax for the platform, so choose the version that you deploy to. The .NET SDK ([[b]]) doesn't decide which T-SQL is allowed, excluded files ([[c]]) aren't deployed, and warnings ([[d]]) hide the wrong target." },
       "example": { "en": "<DSP>Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider</DSP>" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/target-platform"]
     },
@@ -102,7 +103,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "These four actions cover the deploy lifecycle; DriftReport (not listed) reports schema changes made outside deployments." },
       "example": { "en": "Generate Script for review in a PR, then Publish after approval." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage"],
+      "diagram": "d2-sql-projects/sqlpackage-action"
     },
     {
       "id": "d2-proj-0007",
@@ -110,13 +112,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A deployment would drop a column containing data. With default publish settings, what happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The publish is blocked because BlockOnPossibleDataLoss is true by default" } },
-        { "id": "b", "text": { "en": "The column is dropped silently" } },
-        { "id": "c", "text": { "en": "The data is moved to a backup table automatically" } },
-        { "id": "d", "text": { "en": "The deployment ignores the change" } }
+        { "id": "a", "text": { "en": "It stops, because data could be lost" } },
+        { "id": "b", "text": { "en": "It drops the column without a warning" } },
+        { "id": "c", "text": { "en": "It copies the column to a backup table" } },
+        { "id": "d", "text": { "en": "It skips the column and goes on" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "BlockOnPossibleDataLoss defaults to true, stopping deployments that might lose data. You can override it deliberately in a publish profile after handling data migration." },
+      "explanation": { "en": "BlockOnPossibleDataLoss is true by default. After you have moved the data, you can turn it off for this deployment. The column isn't dropped silently ([[b]]), no copy is made ([[c]]), and the change isn't skipped ([[d]])." },
       "example": { "en": "Migrate data in a pre-deployment script first, then allow the change." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -126,15 +128,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How should static lookup data (e.g. OrderStatus rows) be managed in a SQL project?" },
       "options": [
-        { "id": "a", "text": { "en": "Idempotent MERGE statements in the post-deployment script, stored in source control" } },
-        { "id": "b", "text": { "en": "Manually inserted after each deployment" } },
-        { "id": "c", "text": { "en": "INSERT statements in the table's CREATE file" } },
-        { "id": "d", "text": { "en": "Stored only in production" } }
+        { "id": "a", "text": { "en": "With MERGE in the post-deployment script" } },
+        { "id": "b", "text": { "en": "With INSERT in the pre-deployment script" } },
+        { "id": "c", "text": { "en": "With INSERT in the file of the table" } },
+        { "id": "d", "text": { "en": "With a manual script after each release" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Post-deployment MERGE converges lookup tables to the versioned set on every deployment without duplicates. Manual steps drift; table files must contain only the declarative definition." },
+      "explanation": { "en": "The script runs after the tables exist, and MERGE can run again without duplicates. Before the deployment ([[b]]) a new table doesn't exist yet, the file of a table has only its definition ([[c]]), and manual work ([[d]]) is forgotten or done differently." },
       "example": { "en": "MERGE dbo.OrderStatus USING (VALUES …) AS src … WHEN NOT MATCHED BY TARGET THEN INSERT …" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"],
+      "diagram": "d2-sql-projects/deployment-order"
     },
     {
       "id": "d2-proj-0009",
@@ -149,7 +152,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "There's one of each, organized via :r includes. They run on every deployment, which is why they must be idempotent." },
       "example": { "en": ":r .\\ReferenceData\\OrderStatus.sql" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"],
+      "diagram": "d2-sql-projects/deployment-order"
     },
     {
       "id": "d2-proj-0010",
@@ -157,15 +161,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why are SQL projects described as 'declarative'?" },
       "options": [
-        { "id": "a", "text": { "en": "Each object is defined once in its desired final state; the deployment engine computes the ALTER steps" } },
-        { "id": "b", "text": { "en": "They declare variables only" } },
-        { "id": "c", "text": { "en": "They store a numbered list of migration scripts" } },
-        { "id": "d", "text": { "en": "They can't change existing databases" } }
+        { "id": "a", "text": { "en": "You describe the final state, not the steps" } },
+        { "id": "b", "text": { "en": "You describe the steps, not the final state" } },
+        { "id": "c", "text": { "en": "You write each change in a numbered file" } },
+        { "id": "d", "text": { "en": "You declare a variable for each environment" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "You edit CREATE definitions; DacFx compares model vs target and generates the changes. Migration-based tools (option [[c]]) are the alternative approach." },
+      "explanation": { "en": "The tool compares the project with the database and writes the ALTER statements. Steps ([[b]]) and numbered files ([[c]]) belong to migrations, which are the other approach, and variables ([[d]]) are possible but aren't the reason for the name." },
       "example": { "en": "Add a column to the CREATE TABLE file → deployment generates ALTER TABLE … ADD." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/project-to-database"
     },
     {
       "id": "d2-proj-0011",
@@ -202,13 +207,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Your procedure references sys.objects-style objects from master and the build reports unresolved references. What's the SDK-style fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a NuGet package reference to the master system dacpac (e.g. Microsoft.SqlServer.Dacpacs.Master)" } },
-        { "id": "b", "text": { "en": "Copy master's tables into the project" } },
-        { "id": "c", "text": { "en": "Disable validation globally" } },
-        { "id": "d", "text": { "en": "Change the file encoding" } }
+        { "id": "a", "text": { "en": "A package reference to the dacpac of master" } },
+        { "id": "b", "text": { "en": "A copy of the system objects in the project" } },
+        { "id": "c", "text": { "en": "A connection to master during the build" } },
+        { "id": "d", "text": { "en": "A setting that turns off all warnings" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "System database references resolve external objects. SDK-style projects reference them as packages. Copying system objects or disabling validation are wrong." },
+      "explanation": { "en": "The package is Microsoft.SqlServer.Dacpacs.Master, or the one for Azure SQL. Copies ([[b]]) would be deployed as your own objects, the build doesn't connect to a server ([[c]]), and without warnings ([[d]]) real mistakes stay hidden." },
       "example": { "en": "<PackageReference Include=\"Microsoft.SqlServer.Dacpacs.Master\" Version=\"…\" />" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/package-references"]
     },
@@ -218,13 +223,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure queries another database whose name differs per environment (SalesDev, SalesProd). How should the project reference it?" },
       "options": [
-        { "id": "a", "text": { "en": "A database reference with a SQLCMD variable, used as [$(SalesDb)].dbo.Orders" } },
-        { "id": "b", "text": { "en": "Hard-code SalesProd everywhere" } },
-        { "id": "c", "text": { "en": "Use dynamic SQL for every query" } },
-        { "id": "d", "text": { "en": "It isn't possible" } }
+        { "id": "a", "text": { "en": "With a SQLCMD variable for the database name" } },
+        { "id": "b", "text": { "en": "With the name of the production database" } },
+        { "id": "c", "text": { "en": "With a separate procedure for each environment" } },
+        { "id": "d", "text": { "en": "With the current name in a comment" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQLCMD variables let the publish profile supply the right database name per environment while keeping references validated." },
+      "explanation": { "en": "For example [$(SalesDb)].dbo.Orders, and each environment has its own value. A fixed name ([[b]]) is wrong everywhere else, several procedures ([[c]]) drift apart, and a comment ([[d]]) has no effect." },
       "example": { "en": "Publish profile: <SqlCmdVariable Include=\"SalesDb\"><Value>SalesProd</Value></SqlCmdVariable>" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"]
     },
@@ -242,7 +247,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Edit declaratively, validate by building, review the computed changes, then publish." },
       "example": { "en": "CI runs steps 2–3 on every pull request." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/project-to-database"
     },
     {
       "id": "d2-proj-0015",
@@ -250,15 +256,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How do you start a SQL project from an existing production database?" },
       "options": [
-        { "id": "a", "text": { "en": "Extract the schema (SqlPackage /Action:Extract or 'Create project from database' in tools) into a project" } },
-        { "id": "b", "text": { "en": "Copy the .mdf file into the repository" } },
-        { "id": "c", "text": { "en": "Back up the database to Git" } },
-        { "id": "d", "text": { "en": "Write every CREATE statement by hand" } }
+        { "id": "a", "text": { "en": "Extract its schema into a project" } },
+        { "id": "b", "text": { "en": "Export its data into a bacpac file" } },
+        { "id": "c", "text": { "en": "Copy its data files into the repository" } },
+        { "id": "d", "text": { "en": "Restore its backup inside the project" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Extract generates a dacpac (and tools can create .sql files per object) from a live database. Data files and backups aren't source code." },
+      "explanation": { "en": "SqlPackage and the project tools can write one .sql file per object. A bacpac ([[b]]) is for moving data, and data files ([[c]]) and backups ([[d]]) aren't source code." },
       "example": { "en": "sqlpackage /Action:Extract /SourceConnectionString:\"…\" /TargetFile:prod.dacpac /p:ExtractTarget=SchemaObjectType" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-extract"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-extract"],
+      "diagram": "d2-sql-projects/sqlpackage-action"
     },
     {
       "id": "d2-proj-0016",
@@ -266,13 +273,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which tool provides the GA authoring experience for SDK-style SQL projects?" },
       "options": [
-        { "id": "a", "text": { "en": "The SQL Database Projects extension for Visual Studio Code" } },
-        { "id": "b", "text": { "en": "Notepad" } },
-        { "id": "c", "text": { "en": "Excel" } },
-        { "id": "d", "text": { "en": "SQL Server Configuration Manager" } }
+        { "id": "a", "text": { "en": "The SQL projects extension for VS Code" } },
+        { "id": "b", "text": { "en": "The original SSDT in Visual Studio 2019" } },
+        { "id": "c", "text": { "en": "The Data API builder command line" } },
+        { "id": "d", "text": { "en": "The SQL Server Configuration Manager" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SDK-style projects are GA in VS Code (and in preview in Visual Studio 2022); the CLI also works. The other tools aren't project authoring environments." },
+      "explanation": { "en": "You can also create and build projects with the .NET command line. The original SSDT ([[b]]) works with the older project format, Data API builder ([[c]]) makes APIs, and the Configuration Manager ([[d]]) manages services and network settings." },
       "example": { "en": "VS Code: 'Create Project from Database', build, publish, schema compare." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -297,13 +304,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does setting DropObjectsNotInSource = true in a publish profile do?" },
       "options": [
-        { "id": "a", "text": { "en": "Drops objects in the target that don't exist in the dacpac" } },
-        { "id": "b", "text": { "en": "Drops all data" } },
-        { "id": "c", "text": { "en": "Drops the database before deploying" } },
-        { "id": "d", "text": { "en": "Prevents any drop" } }
+        { "id": "a", "text": { "en": "It drops objects that are not in the project" } },
+        { "id": "b", "text": { "en": "It drops objects that have no data in them" } },
+        { "id": "c", "text": { "en": "It drops the database before the deployment" } },
+        { "id": "d", "text": { "en": "It drops rows that are not in the scripts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "It makes the target exactly match the project by removing extra objects — powerful for drift cleanup, dangerous if other teams create objects in the same database. Use exclusion options when needed." },
+      "explanation": { "en": "The database then has exactly the objects of the project, so be careful when others create objects there too. Empty tables aren't a criterion ([[b]]), the database stays ([[c]]), and rows aren't compared ([[d]])." },
       "example": { "en": "Combine with DoNotDropObjectTypes to protect users/permissions." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -313,13 +320,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where are environment-specific deployment settings (target connection, SQLCMD variable values, options) best stored?" },
       "options": [
-        { "id": "a", "text": { "en": "Publish profiles (*.publish.xml), with secrets supplied by the pipeline" } },
-        { "id": "b", "text": { "en": "Inside each table's CREATE script" } },
-        { "id": "c", "text": { "en": "In the .dacpac name" } },
-        { "id": "d", "text": { "en": "In the post-deployment script" } }
+        { "id": "a", "text": { "en": "In publish profiles, without the secrets" } },
+        { "id": "b", "text": { "en": "In publish profiles, with the passwords" } },
+        { "id": "c", "text": { "en": "In the file of each table that needs them" } },
+        { "id": "d", "text": { "en": "In the name of the dacpac after the build" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Publish profiles hold per-environment options; credentials should come from secrets/identity, not the profile file. Object definitions and scripts shouldn't contain environment config." },
+      "explanation": { "en": "There's one profile per environment, and the pipeline adds the secrets. A password in a file ([[b]]) ends up in Git, the file of a table ([[c]]) is the same for all environments, and a name ([[d]]) can't hold settings." },
       "example": { "en": "dev.publish.xml, test.publish.xml, prod.publish.xml" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/publish-profiles"]
     },
@@ -361,13 +368,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A column rename in the project file deploys as DROP column + ADD column, losing data. How do you make the deployment perform a rename?" },
       "options": [
-        { "id": "a", "text": { "en": "Use the tool's rename refactoring so a refactor log records the rename, which the deployment turns into sp_rename" } },
-        { "id": "b", "text": { "en": "Turn off BlockOnPossibleDataLoss" } },
-        { "id": "c", "text": { "en": "Rename the file only" } },
-        { "id": "d", "text": { "en": "Use NOLOCK" } }
+        { "id": "a", "text": { "en": "Rename it with the refactoring of the tool" } },
+        { "id": "b", "text": { "en": "Rename it in the file, and allow data loss" } },
+        { "id": "c", "text": { "en": "Rename it in the post-deployment script" } },
+        { "id": "d", "text": { "en": "Rename the file as well as the column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without intent, the engine sees an old column missing and a new column present. Refactoring records the rename in a refactorlog so publish issues sp_rename and preserves data. Disabling the data-loss block would lose the data." },
+      "explanation": { "en": "The refactor log records the rename, and the deployment uses sp_rename. Allowing data loss ([[b]]) really loses it, after the deployment ([[c]]) the old column is already gone, and the name of the file ([[d]]) has no meaning." },
       "example": { "en": "The .refactorlog file must be committed with the change." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/refactor-overview"]
     },
@@ -377,13 +384,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which source control integration in Microsoft Fabric uses the SDK-style SQL project format?" },
       "options": [
-        { "id": "a", "text": { "en": "SQL database in Fabric Git integration" } },
-        { "id": "b", "text": { "en": "Power BI paginated reports" } },
-        { "id": "c", "text": { "en": "OneLake shortcuts" } },
-        { "id": "d", "text": { "en": "Fabric capacity metrics" } }
+        { "id": "a", "text": { "en": "Git integration of a SQL database" } },
+        { "id": "b", "text": { "en": "Git integration of a semantic model" } },
+        { "id": "c", "text": { "en": "Git integration of a notebook" } },
+        { "id": "d", "text": { "en": "Git integration of a report" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL database in Fabric's Git integration stores the database as an SDK-style SQL project, enabling the same build/deploy tooling." },
+      "explanation": { "en": "The schema is saved as a SQL project that you can build and deploy with the usual tools. A semantic model ([[b]]), a notebook ([[c]]) and a report ([[d]]) have formats of their own." },
       "example": { "en": "Commit from the Fabric workspace; the repo contains .sqlproj and .sql files." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -414,7 +421,8 @@
       "answerMap": { "b1": "c1", "b2": "c1" },
       "explanation": { "en": "MERGE makes the script safe to re-run. 'NOT MATCHED BY TARGET' inserts source rows missing in the table; 'BY SOURCE' would handle rows to delete. INSERT alone would duplicate rows; TRUNCATE breaks foreign keys and history." },
       "example": { "en": "Add WHEN NOT MATCHED BY SOURCE THEN DELETE to remove retired codes." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql"],
+      "diagram": "d2-sql-projects/merge-converges"
     },
     {
       "id": "d2-proj-0025",
@@ -423,12 +431,12 @@
       "text": { "en": "Which command creates a new SDK-style SQL project from the CLI (after installing the templates)?" },
       "options": [
         { "id": "a", "text": { "en": "dotnet new sqlproj -n MyDatabase" } },
-        { "id": "b", "text": { "en": "sqlcmd -create MyDatabase" } },
-        { "id": "c", "text": { "en": "npm init sqlproj" } },
-        { "id": "d", "text": { "en": "git sql init" } }
+        { "id": "b", "text": { "en": "dotnet build sqlproj -n MyDatabase" } },
+        { "id": "c", "text": { "en": "dotnet add sqlproj -n MyDatabase" } },
+        { "id": "d", "text": { "en": "sqlpackage new -n MyDatabase" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Install Microsoft.Build.Sql.Templates, then use dotnet new sqlproj. The other commands don't exist for this purpose." },
+      "explanation": { "en": "Install the package Microsoft.Build.Sql.Templates first. The command build ([[b]]) makes the dacpac of an existing project, add ([[c]]) adds packages or references, and SqlPackage ([[d]]) deploys but doesn't create projects." },
       "example": { "en": "dotnet new install Microsoft.Build.Sql.Templates" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/get-started"]
     },
@@ -438,13 +446,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A team uses EF Core migrations for the app but wants a single source of truth for the full schema, including objects EF doesn't manage. What does Microsoft suggest SQL projects can do?" },
       "options": [
-        { "id": "a", "text": { "en": "Track the database state by extracting the schema into a SQL project regardless of the ORM used" } },
-        { "id": "b", "text": { "en": "Replace EF Core entirely" } },
-        { "id": "c", "text": { "en": "Only work without ORMs" } },
-        { "id": "d", "text": { "en": "Store migrations as dacpacs" } }
+        { "id": "a", "text": { "en": "Describe the schema, whatever tool created it" } },
+        { "id": "b", "text": { "en": "Replace EF Core inside the application" } },
+        { "id": "c", "text": { "en": "Run the migrations of EF Core in a pipeline" } },
+        { "id": "d", "text": { "en": "Work with databases that use no ORM" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL projects can represent the database's source of truth even when an ORM creates it; schema can be extracted into the project for validation, review and drift detection." },
+      "explanation": { "en": "You extract the schema into a project, and then you can review it and find differences. The application still uses EF Core ([[b]]), migrations are run by EF Core itself ([[c]]), and an ORM isn't a problem for a project ([[d]])." },
       "example": { "en": "Extract after each release to keep the declarative model current." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -476,13 +484,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Should the built .dacpac be committed to the Git repository?" },
       "options": [
-        { "id": "a", "text": { "en": "No — it's a build artifact; CI builds it from source and publishes it as a pipeline artifact" } },
-        { "id": "b", "text": { "en": "Yes, always alongside every commit" } },
-        { "id": "c", "text": { "en": "Only the production dacpac" } },
-        { "id": "d", "text": { "en": "Dacpacs can't be stored anywhere" } }
+        { "id": "a", "text": { "en": "No, the pipeline builds it from the source" } },
+        { "id": "b", "text": { "en": "No, it contains the data of the tables" } },
+        { "id": "c", "text": { "en": "Yes, the next build needs the previous one" } },
+        { "id": "d", "text": { "en": "Yes, each commit has to be ready to deploy" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Like compiled binaries, dacpacs are reproducible from source; commit sources, keep build outputs as CI artifacts (or package feeds for referenced dacpacs)." },
+      "explanation": { "en": "It's a result of the build, like a compiled program, so the pipeline keeps it as an artifact. A dacpac has the schema and not the data ([[b]]), each build starts from the source ([[c]]), and the pipeline can build each commit ([[d]])." },
       "example": { "en": "Add bin/ and obj/ to .gitignore." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -523,13 +531,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Your schema includes a vector column and the project build fails on the VECTOR type. What is the most likely issue?" },
       "options": [
-        { "id": "a", "text": { "en": "Outdated tooling or a target platform that doesn't support vector — update Microsoft.Build.Sql/DacFx and set a supporting target" } },
-        { "id": "b", "text": { "en": "Vector columns can never be in projects" } },
-        { "id": "c", "text": { "en": "The column needs NOLOCK" } },
-        { "id": "d", "text": { "en": "Vectors must be stored in JSON files" } }
+        { "id": "a", "text": { "en": "The tools or the target platform are too old" } },
+        { "id": "b", "text": { "en": "The vector type is not allowed in projects" } },
+        { "id": "c", "text": { "en": "The vector column needs a vector index first" } },
+        { "id": "d", "text": { "en": "The vector size is set in the publish profile" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Vector support arrived in recent DacFx/SqlPackage and Microsoft.Build.Sql versions; older tooling or targets fail. Projects support vectors with current tools." },
+      "explanation": { "en": "Update Microsoft.Build.Sql, and choose a target that supports the type. Projects can contain vector columns ([[b]]), the index is optional ([[c]]), and the size belongs to the column ([[d]])." },
       "example": { "en": "Docs list Microsoft.Build.Sql 1.0.0+ and SqlPackage 162.5+ as supporting the vector type." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     },
@@ -539,13 +547,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the difference between a .dacpac and a .bacpac?" },
       "options": [
-        { "id": "a", "text": { "en": "A dacpac holds schema (for deployments); a bacpac holds schema and data (for export/import/migration)" } },
-        { "id": "b", "text": { "en": "They're identical" } },
-        { "id": "c", "text": { "en": "A bacpac is for backups to tape only" } },
-        { "id": "d", "text": { "en": "A dacpac contains only data" } }
+        { "id": "a", "text": { "en": "A bacpac also contains the data" } },
+        { "id": "b", "text": { "en": "A dacpac also contains the data" } },
+        { "id": "c", "text": { "en": "A bacpac also contains the logins" } },
+        { "id": "d", "text": { "en": "A dacpac is for Azure, a bacpac is not" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Dacpacs drive schema deployments; bacpacs move whole databases (e.g. Azure SQL export). Neither replaces native backups." },
+      "explanation": { "en": "Use a dacpac to deploy a schema and a bacpac to move a whole database. The second option ([[b]]) swaps them, logins belong to the server ([[c]]), and both work for SQL Server and Azure SQL ([[d]])." },
       "example": { "en": "sqlpackage /Action:Export creates a bacpac." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-export"]
     },
@@ -571,13 +579,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why might a team split one large database into several SQL projects referencing each other as 'same database' references?" },
       "options": [
-        { "id": "a", "text": { "en": "To let different teams own parts of the schema while composing one database model" } },
-        { "id": "b", "text": { "en": "To deploy to different servers automatically" } },
-        { "id": "c", "text": { "en": "Because one project can't contain more than 10 tables" } },
-        { "id": "d", "text": { "en": "To avoid validation" } }
+        { "id": "a", "text": { "en": "Each team can own a part of the model" } },
+        { "id": "b", "text": { "en": "Each team can deploy to its own server" } },
+        { "id": "c", "text": { "en": "Each team can skip the check of references" } },
+        { "id": "d", "text": { "en": "Each team can get around a limit of tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Same-database references compose multiple projects into one database model with full validation. There's no 10-table limit, and validation remains." },
+      "explanation": { "en": "The parts are put together to one database, and references between them are still checked. It's about one database, not several servers ([[b]]), the check stays on ([[c]]), and a project has no small limit for tables ([[d]])." },
       "example": { "en": "Core.sqlproj (shared tables) referenced by Billing.sqlproj and Shipping.sqlproj." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/database-references"]
     },
@@ -603,15 +611,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A pre-deployment script inserts rows into a table that is being created in the same deployment. It fails on the first deployment. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "Pre-deployment runs BEFORE schema changes, so the table doesn't exist yet — move the insert to post-deployment" } },
-        { "id": "b", "text": { "en": "Pre-deployment scripts can't contain INSERTs" } },
-        { "id": "c", "text": { "en": "The table must be temporal" } },
-        { "id": "d", "text": { "en": "It needs NOLOCK" } }
+        { "id": "a", "text": { "en": "The script runs before the table is created" } },
+        { "id": "b", "text": { "en": "The script runs after the table is created" } },
+        { "id": "c", "text": { "en": "The script may not contain an INSERT" } },
+        { "id": "d", "text": { "en": "The script runs in the database master" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Execution order: pre-deployment → schema changes → post-deployment. Data for new tables belongs in post-deployment." },
+      "explanation": { "en": "The order is: pre-deployment, schema changes, post-deployment. So move the insert to the last one. If it ran later ([[b]]), it would work, INSERT is allowed ([[c]]), and the script runs in the target database ([[d]])." },
       "example": { "en": "Pre-deployment is for preparing data that a schema change depends on." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"],
+      "diagram": "d2-sql-projects/deployment-order"
     },
     {
       "id": "d2-proj-0037",
@@ -619,13 +628,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which library provides the core functionality behind SQL projects, SqlPackage and schema compare?" },
       "options": [
-        { "id": "a", "text": { "en": "DacFx (Microsoft.SqlServer.DacFx)" } },
-        { "id": "b", "text": { "en": "Entity Framework" } },
-        { "id": "c", "text": { "en": "SignalR" } },
-        { "id": "d", "text": { "en": "Polly" } }
+        { "id": "a", "text": { "en": "DacFx" } },
+        { "id": "b", "text": { "en": "SMO" } },
+        { "id": "c", "text": { "en": "MSBuild" } },
+        { "id": "d", "text": { "en": "EF Core" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DacFx builds models, compares schemas and generates deployments; tools surface it. The others are ORM, real-time messaging and resilience libraries." },
+      "explanation": { "en": "It builds the model, compares schemas and creates the deployment. SMO ([[b]]) is a library for managing servers, MSBuild ([[c]]) starts the build but doesn't know schemas, and EF Core ([[d]]) maps classes to tables." },
       "example": { "en": "DacFx extensibility allows custom deployment contributors and code analysis rules." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -650,15 +659,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about SQL projects and new vs existing databases is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "For new databases objects are created in dependency order; for existing ones only the differences are applied" } },
-        { "id": "b", "text": { "en": "Existing databases are always dropped and recreated" } },
-        { "id": "c", "text": { "en": "Projects can only create new databases" } },
-        { "id": "d", "text": { "en": "Differences must be scripted by hand" } }
+        { "id": "a", "text": { "en": "An existing database gets only the differences" } },
+        { "id": "b", "text": { "en": "An existing database is created again each time" } },
+        { "id": "c", "text": { "en": "An existing database needs a script by hand" } },
+        { "id": "d", "text": { "en": "An existing database cannot be the target" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Publish handles both: create in correct order, or compute incremental ALTERs. No drop/recreate and no manual diff scripts." },
+      "explanation": { "en": "A new one gets all objects in the right order. For an existing one the tool compares and writes the ALTER statements, so nothing is created again ([[b]]), no script by hand is needed ([[c]]), and it's a normal target ([[d]])." },
       "example": { "en": "Missing two columns + changed proc → ALTER TABLE + ALTER PROCEDURE." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"],
+      "diagram": "d2-sql-projects/project-to-database"
     },
     {
       "id": "d2-proj-0040",
@@ -666,13 +676,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Two developers each add a different .sql file to an SDK-style project. Why do they avoid a merge conflict in the .sqlproj file?" },
       "options": [
-        { "id": "a", "text": { "en": "Default globbing includes .sql files automatically, so the project file doesn't change" } },
-        { "id": "b", "text": { "en": "Git ignores .sqlproj files" } },
-        { "id": "c", "text": { "en": "SDK-style projects lock the file" } },
-        { "id": "d", "text": { "en": "They can't add files" } }
+        { "id": "a", "text": { "en": "The project file does not list the .sql files" } },
+        { "id": "b", "text": { "en": "The project file is not stored in Git" } },
+        { "id": "c", "text": { "en": "The project file is locked by the first one" } },
+        { "id": "d", "text": { "en": "The project file is merged by the build" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Original projects listed every file in the project, so concurrent additions conflicted. Globbing removes that hotspot." },
+      "explanation": { "en": "All .sql files in the folder belong to the project, so the file stays the same. It's stored in Git as usual ([[b]]), Git doesn't lock files ([[c]]), and the build doesn't merge ([[d]])." },
       "example": { "en": "Exclude files with <Build Remove=\"Scratch\\**\" /> if needed." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -683,14 +693,15 @@
       "text": { "en": "Which SqlPackage action reports schema changes made to a registered database since its last deployment?" },
       "options": [
         { "id": "a", "text": { "en": "DriftReport" } },
-        { "id": "b", "text": { "en": "Import" } },
+        { "id": "b", "text": { "en": "DeployReport" } },
         { "id": "c", "text": { "en": "Extract" } },
-        { "id": "d", "text": { "en": "Export" } }
+        { "id": "d", "text": { "en": "Script" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DriftReport compares a registered data-tier application with its current state. Import/Export move bacpacs; Extract creates a dacpac." },
+      "explanation": { "en": "It shows what others have changed in the database. DeployReport ([[b]]) shows what a deployment would change, Extract ([[c]]) makes a dacpac from a database, and Script ([[d]]) writes the deployment as T-SQL." },
       "example": { "en": "Run before deployment to detect out-of-band changes." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-deploy-drift-report"],
+      "diagram": "d2-sql-projects/sqlpackage-action"
     },
     {
       "id": "d2-proj-0042",
@@ -720,13 +731,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where do you set SQLCMD variable values used by a project for a specific environment deployment?" },
       "options": [
-        { "id": "a", "text": { "en": "In the publish profile or as /v: arguments to SqlPackage" } },
-        { "id": "b", "text": { "en": "In each table definition" } },
-        { "id": "c", "text": { "en": "In the master database" } },
-        { "id": "d", "text": { "en": "They can't be set" } }
+        { "id": "a", "text": { "en": "In the publish profile or with /v:" } },
+        { "id": "b", "text": { "en": "In the CREATE file of each table" } },
+        { "id": "c", "text": { "en": "In the master database of the server" } },
+        { "id": "d", "text": { "en": "In the dacpac, after the build" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Publish profiles contain SqlCmdVariable values; SqlPackage also accepts /v:Name=Value overrides — handy in pipelines." },
+      "explanation": { "en": "In a pipeline, /v:Name=Value is practical. The file of a table ([[b]]) uses the variable but doesn't set it, the server doesn't store the values ([[c]]), and the dacpac should be the same for all environments ([[d]])." },
       "example": { "en": "sqlpackage /Action:Publish … /v:SalesDb=SalesProd" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -736,13 +747,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about building SQL projects in CI agents (e.g. GitHub-hosted Linux runners) is true?" },
       "options": [
-        { "id": "a", "text": { "en": "SDK-style projects build with the .NET SDK on Linux, Windows or macOS without SQL Server installed" } },
-        { "id": "b", "text": { "en": "They require Visual Studio on a Windows agent" } },
-        { "id": "c", "text": { "en": "They need a running SQL Server to build" } },
-        { "id": "d", "text": { "en": "They can't run in CI" } }
+        { "id": "a", "text": { "en": "They need the .NET SDK, but no SQL Server" } },
+        { "id": "b", "text": { "en": "They need a SQL Server, but no .NET SDK" } },
+        { "id": "c", "text": { "en": "They need Visual Studio on Windows" } },
+        { "id": "d", "text": { "en": "They need access to the target database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cross-platform builds are a headline benefit of Microsoft.Build.Sql. Original projects needed Windows/.NET Framework tooling." },
+      "explanation": { "en": "So they build on Linux, Windows and macOS. The build works with files ([[b]]), only the original projects needed tools on Windows ([[c]]), and the database is needed for the deployment and not for the build ([[d]])." },
       "example": { "en": "GitHub Actions: actions/setup-dotnet then dotnet build." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },
@@ -767,15 +778,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A post-deployment script adds a row with INSERT … VALUES every time and duplicates appear after each deployment. What's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Make it idempotent with IF NOT EXISTS or MERGE" } },
-        { "id": "b", "text": { "en": "Deploy less often" } },
-        { "id": "c", "text": { "en": "Move it to pre-deployment" } },
-        { "id": "d", "text": { "en": "Disable the post-deployment script" } }
+        { "id": "a", "text": { "en": "Insert the row only if it is missing" } },
+        { "id": "b", "text": { "en": "Insert the row inside a transaction" } },
+        { "id": "c", "text": { "en": "Insert the row in the pre-deployment script" } },
+        { "id": "d", "text": { "en": "Insert the row with IDENTITY_INSERT on" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Deployment scripts run on every publish, so they must be safe to re-run." },
+      "explanation": { "en": "Use IF NOT EXISTS or MERGE, because the script runs at each deployment. A transaction ([[b]]) doesn't prevent a second row, the pre-deployment script ([[c]]) also runs each time, and IDENTITY_INSERT ([[d]]) only allows you to choose the number." },
       "example": { "en": "IF NOT EXISTS (SELECT 1 FROM dbo.Settings WHERE [Key] = 'Theme') INSERT …" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/pre-post-deployment-scripts"],
+      "diagram": "d2-sql-projects/merge-converges"
     },
     {
       "id": "d2-proj-0047",
@@ -783,13 +795,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Production has security objects (users, role memberships) managed by the DBA team, not in the project. Publish with DropObjectsNotInSource = true would remove them. What's the safe configuration?" },
       "options": [
-        { "id": "a", "text": { "en": "Keep DropObjectsNotInSource but exclude object types such as users, logins, role memberships and permissions (DoNotDropObjectTypes / ExcludeObjectTypes)" } },
-        { "id": "b", "text": { "en": "Accept the drops" } },
-        { "id": "c", "text": { "en": "Grant sysadmin to the pipeline" } },
-        { "id": "d", "text": { "en": "Disable the database's permissions" } }
+        { "id": "a", "text": { "en": "Exclude users, roles and permissions from the drops" } },
+        { "id": "b", "text": { "en": "Exclude the login of the pipeline from the drops" } },
+        { "id": "c", "text": { "en": "Add the pipeline to the server role sysadmin" } },
+        { "id": "d", "text": { "en": "Turn on BlockOnPossibleDataLoss for the users" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Publish options can exclude object types from drops/comparison so shared ownership works. The other options cause outages or excessive privilege." },
+      "explanation": { "en": "The options DoNotDropObjectTypes and ExcludeObjectTypes do this. One login ([[b]]) isn't enough, because all others would be dropped, more rights ([[c]]) don't protect anything, and the data loss option ([[d]]) looks at tables, not at users." },
       "example": { "en": "/p:DoNotDropObjectTypes=Users;Logins;RoleMembership;Permissions" },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sqlpackage/sqlpackage-publish"]
     },
@@ -828,13 +840,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about SQLCLR objects in SDK-style projects is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "They're supported but the project must build with .NET Framework" } },
-        { "id": "b", "text": { "en": "They're fully supported on .NET 8 builds" } },
-        { "id": "c", "text": { "en": "They're automatically converted to T-SQL" } },
-        { "id": "d", "text": { "en": "They're deleted during conversion" } }
+        { "id": "a", "text": { "en": "They need .NET Framework for the build" } },
+        { "id": "b", "text": { "en": "They build with .NET 8, as tables do" } },
+        { "id": "c", "text": { "en": "They are changed to T-SQL by the build" } },
+        { "id": "d", "text": { "en": "They are left out of the finished dacpac" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQLCLR is the documented exception: projects containing it require .NET Framework to build, though the resulting dacpac deploys with SqlPackage on .NET." },
+      "explanation": { "en": "It's an exception: other objects build with the .NET SDK on each system. So .NET 8 isn't enough ([[b]]), the code stays .NET code ([[c]]), and the objects are in the dacpac ([[d]])." },
       "example": { "en": "Consider replacing SQLCLR with native features (e.g. REGEXP functions) to modernize." },
       "sources": ["https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects"]
     },

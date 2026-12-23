@@ -23,6 +23,7 @@ import { explanationOf, presentQuestion } from '../../../core/utils/present';
 import { newId } from '../../../core/utils/rng';
 import { dayNumber } from '../../../core/utils/srs';
 import { CodeBlock } from '../../../shared/code-block';
+import { QuestionDiagram } from '../../../shared/diagram/question-diagram';
 import { RichText } from '../../../shared/rich-text';
 import { QuestionInput } from './question-input';
 
@@ -30,7 +31,7 @@ import { QuestionInput } from './question-input';
 @Component({
   selector: 'app-question-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CodeBlock, RichText, QuestionInput, ReactiveFormsModule],
+  imports: [CodeBlock, RichText, QuestionDiagram, QuestionInput, ReactiveFormsModule],
   host: {
     '[class.current]': 'current()',
     '[attr.id]': '"q-" + q().id',
@@ -180,6 +181,9 @@ import { QuestionInput } from './question-input';
       <section class="explain">
         <h4>{{ locale.t('q.explanation') }}</h4>
         <app-rich-text [text]="explanation()" />
+        @if (q().diagram; as ref) {
+          <app-question-diagram [ref]="ref" />
+        }
         @if (q().sources.length > 0) {
           <p class="sources">
             {{ locale.t('q.sources') }}:

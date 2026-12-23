@@ -1,0 +1,243 @@
+{
+  "subtopic": "f-vectors-basics",
+  "diagrams": [
+    {
+      "id": "meaning-map",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "Texts on a map of meaning", "roman": "Matlab ke naqshe par texts" },
+      "summary": {
+        "en": "Texts with **similar meaning lie close together**, even without a common word.",
+        "roman": "**Milte julte matlab** wale texts qareeb hote hain, chahe koi lafz ek na ho."
+      },
+      "height": 200,
+      "nodes": [
+        {
+          "id": "a",
+          "x": 40,
+          "y": 45,
+          "label": { "en": "forgot my login", "roman": "forgot my login" },
+          "shape": "dot",
+          "tone": "primary",
+          "side": "r"
+        },
+        {
+          "id": "c",
+          "x": 55,
+          "y": 75,
+          "label": { "en": "reset my password", "roman": "reset my password" },
+          "shape": "dot",
+          "tone": "primary",
+          "side": "r"
+        },
+        {
+          "id": "d",
+          "x": 195,
+          "y": 108,
+          "label": { "en": "trail running shoes", "roman": "trail running shoes" },
+          "shape": "dot",
+          "tone": "warn",
+          "side": "r"
+        },
+        {
+          "id": "e",
+          "x": 205,
+          "y": 137,
+          "label": { "en": "light hiking boots", "roman": "light hiking boots" },
+          "shape": "dot",
+          "tone": "warn",
+          "side": "r"
+        },
+        {
+          "id": "q",
+          "x": 60,
+          "y": 152,
+          "label": { "en": "query: can't sign in", "roman": "query: can't sign in" },
+          "shape": "dot",
+          "tone": "accent",
+          "side": "b"
+        }
+      ],
+      "edges": [{ "id": "e1", "from": "q", "to": "c", "tone": "ok" }, { "id": "e2", "from": "q", "to": "d", "tone": "err", "dashed": true }],
+      "steps": [
+        {
+          "text": {
+            "en": "An embedding model turns each text into a list of numbers, here drawn as a point.",
+            "roman": "Embedding model har text ko numbers ki list bana deta hai, yahan ek point."
+          },
+          "on": ["a", "c"]
+        },
+        {
+          "text": { "en": "Login problems end up in one corner, shoes in another.", "roman": "Login ke masle ek kone mein, shoes doosre mein." },
+          "on": ["a", "c", "d", "e"]
+        },
+        {
+          "text": { "en": "The query becomes a point on the same map.", "roman": "Query bhi usi naqshe par ek point banti hai." },
+          "on": ["q"],
+          "show": ["q"]
+        },
+        {
+          "text": {
+            "en": "Its neighbors are the answer, although \"sign in\" stands in neither text.",
+            "roman": "Uske parosi hi jawab hain, halanke \"sign in\" kisi text mein nahi."
+          },
+          "on": ["q", "e1", "c:ok", "a:ok"],
+          "show": ["e1"]
+        },
+        {
+          "text": {
+            "en": "Shoes are far away. A real map has 1,536 or more dimensions instead of two.",
+            "roman": "Shoes door hain. Asal naqshe mein do ki jagah 1,536 ya zyada dimensions hoti hain."
+          },
+          "on": ["q", "e2", "d", "e"],
+          "show": ["e2"]
+        }
+      ]
+    },
+    {
+      "id": "smaller-is-closer",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Distance: smaller means more similar", "roman": "Distance: chhota matlab zyada milta julta" },
+      "summary": {
+        "en": "Sort by distance **ascending**. Cosine runs from **0 to 2**.",
+        "roman": "Distance ko **ascending** sort karein. Cosine **0 se 2** tak hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Query: \"can't sign in\"", "roman": "Query: \"can't sign in\"" },
+          "columns": ["Text", "cosine"],
+          "rows": [["reset my password", "0.18"], ["forgot my login", "0.21"], ["change my address", "0.55"], ["trail running shoes", "0.91"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Close to 0: nearly the same direction, nearly the same meaning.",
+            "roman": "0 ke qareeb: taqreeban wahi simt, taqreeban wahi matlab."
+          },
+          "on": ["t.r1:ok", "t.r2:ok"]
+        },
+        { "text": { "en": "Also about an account, but another matter.", "roman": "Yeh bhi account ke bare mein, lekin alag baat." }, "on": ["t.r3"] },
+        {
+          "text": { "en": "Close to 1: the two have nothing to do with each other.", "roman": "1 ke qareeb: dono ka ek doosre se koi taluq nahi." },
+          "on": ["t.r4:err"]
+        },
+        {
+          "text": {
+            "en": "Cosine compares directions only, which is why it is the usual choice for text.",
+            "roman": "Cosine sirf simt dekhta hai, isi liye text ke liye aam intekhab hai."
+          },
+          "on": ["t.c2"]
+        }
+      ]
+    },
+    {
+      "id": "all-or-some",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "Exact asks everyone, approximate asks the neighbors", "roman": "Exact sab se poochta hai, approximate parosiyon se" },
+      "summary": {
+        "en": "Exact is **perfect but slow** on large tables. Approximate is **fast and nearly perfect**.",
+        "roman": "Exact **mukammal lekin slow** hai bari tables par. Approximate **tez aur taqreeban mukammal**."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "L", "x": 82, "y": 95, "label": "ENN", "shape": "zone", "w": 146, "h": 170, "tone": "primary" },
+        { "id": "R", "x": 240, "y": 95, "label": "ANN", "shape": "zone", "w": 146, "h": 170, "tone": "accent" },
+        { "id": "q", "x": 82, "y": 105, "shape": "dot", "tone": "err" },
+        { "id": "a1", "x": 30, "y": 60, "shape": "dot" },
+        { "id": "a2", "x": 80, "y": 48, "shape": "dot" },
+        { "id": "a3", "x": 135, "y": 62, "shape": "dot" },
+        { "id": "a4", "x": 32, "y": 145, "shape": "dot" },
+        { "id": "a5", "x": 90, "y": 160, "shape": "dot" },
+        { "id": "a6", "x": 136, "y": 142, "shape": "dot" },
+        { "id": "p", "x": 240, "y": 105, "shape": "dot", "tone": "err" },
+        { "id": "b1", "x": 188, "y": 60, "shape": "dot" },
+        { "id": "b2", "x": 238, "y": 48, "shape": "dot" },
+        { "id": "b3", "x": 293, "y": 62, "shape": "dot" },
+        { "id": "b4", "x": 190, "y": 145, "shape": "dot" },
+        { "id": "b5", "x": 248, "y": 160, "shape": "dot" },
+        { "id": "b6", "x": 294, "y": 142, "shape": "dot" }
+      ],
+      "edges": [
+        { "id": "x1", "from": "q", "to": "a1" },
+        { "id": "x2", "from": "q", "to": "a2" },
+        { "id": "x3", "from": "q", "to": "a3" },
+        { "id": "x4", "from": "q", "to": "a4" },
+        { "id": "x5", "from": "q", "to": "a5" },
+        { "id": "x6", "from": "q", "to": "a6" },
+        { "id": "y1", "from": "p", "to": "b2", "tone": "ok" },
+        { "id": "y2", "from": "b2", "to": "b3", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Exact: the distance to every vector is calculated. A million rows, a million calculations.",
+            "roman": "Exact: har vector ka distance nikala jata hai. Million rows, million hisaab."
+          },
+          "on": ["L", "q", "x1", "x2", "x3", "x4", "x5", "x6"]
+        },
+        {
+          "text": {
+            "en": "Approximate: a vector index leads to the right neighborhood. Most points are never touched.",
+            "roman": "Approximate: vector index sahi mohalle tak le jata hai. Zyada tar points ko chhua bhi nahi jata."
+          },
+          "on": ["R", "p", "y1", "y2", "b2", "b3"]
+        },
+        {
+          "text": {
+            "en": "A few thousand vectors: exact is fine. Millions: take the index and measure the recall.",
+            "roman": "Chand hazaar vectors: exact theek hai. Millions: index lein aur recall naapein."
+          },
+          "on": ["L", "R"]
+        }
+      ]
+    },
+    {
+      "id": "rag-three-steps",
+      "section": 4,
+      "kind": "flow",
+      "title": { "en": "RAG in three steps", "roman": "RAG teen qadam mein" },
+      "summary": { "en": "First **look it up**, then let the model **write the answer**.", "roman": "Pehle **dhoondein**, phir model se **jawab likhwayein**." },
+      "nodes": [
+        {
+          "id": "q",
+          "label": { "en": "Question", "roman": "Sawal" },
+          "note": { "en": "\"Which pedals fit?\"", "roman": "\"Kaun se pedals fit hain?\"" }
+        },
+        { "id": "r", "label": "Retrieve", "note": "VECTOR_SEARCH", "tone": "primary" },
+        { "id": "a", "label": "Augment", "note": { "en": "rows into the prompt", "roman": "rows prompt mein" }, "tone": "accent" },
+        { "id": "g", "label": "Generate", "note": { "en": "the model writes", "roman": "model likhta hai" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "The model has never seen your orders or your catalog.", "roman": "Model ne aap ke orders ya catalog kabhi nahi dekhe." },
+          "on": ["q"]
+        },
+        {
+          "text": {
+            "en": "Retrieve: the database finds the bike of this customer and the matching pedals.",
+            "roman": "Retrieve: database is customer ki bike aur us ke pedals dhoondta hai."
+          },
+          "on": ["r"]
+        },
+        {
+          "text": {
+            "en": "Augment: these few rows go into the prompt, together with the question.",
+            "roman": "Augment: yeh chand rows sawal ke saath prompt mein jati hain."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "Generate: the model answers from the rows, not from its memory.",
+            "roman": "Generate: model rows se jawab deta hai, apni yaaddasht se nahi."
+          },
+          "on": ["g"]
+        }
+      ]
+    }
+  ]
+}

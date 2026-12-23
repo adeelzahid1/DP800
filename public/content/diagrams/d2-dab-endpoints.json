@@ -1,0 +1,201 @@
+{
+  "subtopic": "d2-dab-endpoints",
+  "diagrams": [
+    {
+      "id": "rest-verbs",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Which verb does what?", "roman": "Kaun sa verb kya karta hai?" },
+      "summary": {
+        "en": "PUT **replaces** the row, PATCH **changes** the fields you send.",
+        "roman": "PUT row ko **replace** karta hai, PATCH sirf bheje hue fields **badalta** hai."
+      },
+      "tables": [
+        {
+          "id": "b",
+          "title": { "en": "Before: book 5", "roman": "Pehle: book 5" },
+          "columns": ["title", "price", "year"],
+          "rows": [["SQL", "30", "2024"]]
+        },
+        {
+          "id": "a",
+          "title": { "en": "After { \"price\": 25 }", "roman": "{ \"price\": 25 } ke baad" },
+          "columns": [{ "en": "Verb", "roman": "Verb" }, "title", "price", "year"],
+          "rows": [["PATCH", "SQL", "25", "2024"], ["PUT", "NULL", "25", "NULL"]]
+        }
+      ],
+      "arrow": { "en": "send", "roman": "bhejein" },
+      "steps": [
+        {
+          "text": { "en": "One book with three fields. The client sends only a price.", "roman": "Teen fields wali ek book. Client sirf price bhejta hai." },
+          "on": ["b"]
+        },
+        {
+          "text": { "en": "PATCH updates the price and leaves the rest alone.", "roman": "PATCH price badalta hai aur baqi ko nahi chherta." },
+          "on": ["a.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "PUT is a full replacement: fields you leave out become NULL or their default.",
+            "roman": "PUT poora replacement hai: jo field na bheji jaye woh NULL ya default ho jati hai."
+          },
+          "on": ["a.r2:warn"]
+        },
+        {
+          "text": {
+            "en": "If the row does not exist, both insert it, but not when the key is an IDENTITY column: then you get 404.",
+            "roman": "Row na ho to dono insert karte hain, lekin IDENTITY key par nahi: tab 404 milta hai."
+          },
+          "on": ["a"]
+        }
+      ]
+    },
+    {
+      "id": "one-entity-many-doors",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "One entity, three doors", "roman": "Ek entity, teen darwaze" },
+      "summary": {
+        "en": "REST, GraphQL and MCP share **the same entity and the same permissions**.",
+        "roman": "REST, GraphQL aur MCP **wahi entity aur wahi permissions** share karte hain."
+      },
+      "height": 185,
+      "nodes": [
+        { "id": "r", "x": 62, "y": 35, "label": "GET /api/Book", "w": 112, "h": 34, "tone": "primary" },
+        { "id": "g", "x": 62, "y": 92, "label": "POST /graphql", "w": 112, "h": 34, "tone": "accent" },
+        { "id": "m", "x": 62, "y": 150, "label": "/mcp", "w": 112, "h": 34, "tone": "warn" },
+        {
+          "id": "e",
+          "x": 195,
+          "y": 92,
+          "label": "Book",
+          "w": 76,
+          "h": 50,
+          "tone": "ok",
+          "note": { "en": "entity + roles", "roman": "entity + roles" }
+        },
+        { "id": "d", "x": 281, "y": 92, "label": "dbo.Books", "shape": "db", "w": 76, "h": 48 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "r", "to": "e" },
+        { "id": "e2", "from": "g", "to": "e" },
+        { "id": "e3", "from": "m", "to": "e" },
+        { "id": "e4", "from": "e", "to": "d" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "REST: one URL per entity. The verb decides the action.", "roman": "REST: har entity ka ek URL. Action verb se tay hota hai." },
+          "on": ["r", "e1", "e"]
+        },
+        {
+          "text": {
+            "en": "GraphQL: one URL for everything. The query in the body says what you want.",
+            "roman": "GraphQL: sab ke liye ek URL. Body ki query batati hai ke kya chahiye."
+          },
+          "on": ["g", "e2", "e"]
+        },
+        {
+          "text": { "en": "MCP: tools for AI agents, for example `read_records`.", "roman": "MCP: AI agents ke liye tools, jaise `read_records`." },
+          "on": ["m", "e3", "e"]
+        },
+        {
+          "text": {
+            "en": "Whichever door a request takes, the role permissions of the entity apply.",
+            "roman": "Request kisi bhi darwaze se aaye, entity ki role permissions lagti hain."
+          },
+          "on": ["e", "e4", "d"]
+        }
+      ]
+    },
+    {
+      "id": "relationship-linking",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "Many-to-many through a linking object", "roman": "Linking object ke zariye many-to-many" },
+      "summary": {
+        "en": "The join table stays hidden: it is only named as **linking.object**.",
+        "roman": "Join table chhupi rehti hai: bas **linking.object** ke taur par likhi jati hai."
+      },
+      "height": 150,
+      "nodes": [
+        { "id": "b", "x": 55, "y": 50, "label": "Book", "w": 80, "h": 40, "tone": "primary" },
+        { "id": "l", "x": 160, "y": 50, "label": "BookAuthors", "w": 96, "h": 40, "note": { "en": "not an entity", "roman": "entity nahi" } },
+        { "id": "a", "x": 268, "y": 50, "label": "Author", "w": 80, "h": 40, "tone": "accent" },
+        { "id": "q", "x": 160, "y": 125, "label": "books { title authors { name } }", "shape": "text", "w": 250 }
+      ],
+      "edges": [{ "id": "e1", "from": "b", "to": "l" }, { "id": "e2", "from": "l", "to": "a" }],
+      "steps": [
+        {
+          "text": { "en": "A book has several authors, and an author writes several books.", "roman": "Ek book ke kai authors, aur ek author ki kai books." },
+          "on": ["b", "a"]
+        },
+        {
+          "text": {
+            "en": "The table in the middle holds the pairs. DAB joins through it, but does not publish it.",
+            "roman": "Beech ki table jore rakhti hai. DAB isi se join karta hai, lekin isay publish nahi karta."
+          },
+          "on": ["l", "e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "GraphQL reads both levels in one request. REST has no relationships.",
+            "roman": "GraphQL ek request mein dono levels parhta hai. REST mein relationships nahi."
+          },
+          "on": ["q", "b", "a"]
+        },
+        {
+          "text": {
+            "en": "For the way back, from author to books, configure a second relationship on Author.",
+            "roman": "Wapsi ke liye, author se books, Author par doosri relationship banayein."
+          },
+          "on": ["a:warn"]
+        }
+      ]
+    },
+    {
+      "id": "dab-container-apps",
+      "section": 4,
+      "kind": "flow",
+      "title": { "en": "From config file to Azure Container Apps", "roman": "Config file se Azure Container Apps tak" },
+      "summary": {
+        "en": "The DAB image plus **your config file** is the whole deployment.",
+        "roman": "DAB image aur **aap ki config file**: bas yahi deployment hai."
+      },
+      "nodes": [
+        { "id": "c", "label": "dab-config.json", "note": "@env(…)", "tone": "primary" },
+        { "id": "i", "label": "Dockerfile", "note": "FROM … COPY …", "tone": "primary" },
+        { "id": "r", "label": "az acr build", "note": { "en": "image in the registry", "roman": "registry mein image" }, "tone": "accent" },
+        { "id": "a", "label": "Container App", "note": { "en": "port 5000, secrets", "roman": "port 5000, secrets" }, "tone": "warn" },
+        { "id": "t", "label": { "en": "Test", "roman": "Test" }, "note": { "en": "/ and one entity", "roman": "/ aur ek entity" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The connection string is only a reference to an environment variable.",
+            "roman": "Connection string sirf environment variable ka reference hai."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": { "en": "Two lines: take the DAB image and copy the config into it.", "roman": "Do lines: DAB image lein aur config us mein copy karein." },
+          "on": ["i"]
+        },
+        { "text": { "en": "The registry builds and stores the image.", "roman": "Registry image banati aur rakhti hai." }, "on": ["r"] },
+        {
+          "text": {
+            "en": "Ingress must point to port 5000. Better than a secret: a managed identity.",
+            "roman": "Ingress port 5000 par ho. Secret se behtar: managed identity."
+          },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "`/` answers a basic health check for everybody. `/health` needs a role in production.",
+            "roman": "`/` sab ko basic health deta hai. Production mein `/health` ke liye role chahiye."
+          },
+          "on": ["t"]
+        }
+      ]
+    }
+  ]
+}

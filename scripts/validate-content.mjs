@@ -11,6 +11,8 @@
  *  - manifest questionCount matches the actual bank size
  *  - no duplicate question ids across the whole portal
  *  - no duplicate question text within a bank (exact-match filler check)
+ *  - every lesson diagram is drawable, its steps name real parts, and at least
+ *    one question offers it with its explanation
  *  - flashcards.json has exactly one non-empty prompt per lesson exam tip
  *  - Roman Urdu texts keep the English code spans, numbers, markup and bullet
  *    layout; roman.json has the same keys and {placeholders} as en.json
@@ -24,6 +26,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkDiagram } from './lib/diagrams.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = join(ROOT, 'public', 'content');
@@ -80,6 +83,8 @@ if (!manifest) {
 }
 
 const allIds = new Map(); // question id -> subtopic
+const diagrams = new Set(); // "subtopic/diagram-id"
+const diagramRefs = []; // { ref, where } of every question that offers a diagram
 const counts = [];
 let manifestChanged = false;
 const flashcards = loadJson('flashcards.json');
@@ -122,6 +127,20 @@ function checkOptionRefs(q, optIds, where) {
   }
   for (const field of ['text', 'example']) {
     if ((q[field]?.en ?? '').search(refs) >= 0) err(`${where}: [[…]] option references only work in the explanation, not in ${field}`);
+  }
+}
+
+function checkDiagrams(sub, lesson) {
+  if (!sub.diagramFile) return;
+  const file = loadJson(sub.diagramFile);
+  if (!file) return err(`${sub.id}: diagram file missing (${sub.diagramFile})`);
+  if (file.subtopic !== sub.id) err(`${sub.diagramFile}: subtopic "${file.subtopic}" != "${sub.id}"`);
+  for (const d of file.diagrams ?? []) {
+    const ref = `${sub.id}/${d.id}`;
+    if (diagrams.has(ref)) err(`${sub.id}: two diagrams with the id "${d.id}"`);
+    diagrams.add(ref);
+    if (!lesson.sections?.[d.section]) err(`${ref}: lesson has no section ${d.section}`);
+    checkDiagram(d, sub.id, err);
   }
 }
 
@@ -220,6 +239,8 @@ function checkQuestion(q, sub, bank, textSeen) {
     }
   }
 
+  if (q.diagram !== undefined) diagramRefs.push({ ref: q.diagram, where });
+
   // Case-study reference
   if (q.caseId) {
     const cases = new Set((bank.cases ?? []).map((c) => c.id));
@@ -240,6 +261,7 @@ for (const domain of manifest.domains) {
         checkVerification(lesson, sub.id);
         if (!Array.isArray(lesson.sections) || lesson.sections.length === 0)
           err(`${sub.id}: lesson has no sections`);
+        checkDiagrams(sub, lesson);
         if (!Array.isArray(lesson.examTips)) err(`${sub.id}: lesson has no examTips array`);
         else {
           const prompts = flashPrompts[sub.id];
@@ -298,6 +320,10 @@ for (const domain of manifest.domains) {
     }
   }
 }
+
+const offered = new Set(diagramRefs.map((r) => r.ref));
+for (const { ref, where } of diagramRefs) if (!diagrams.has(ref)) err(`${where}: unknown diagram "${ref}"`);
+for (const ref of diagrams) if (!offered.has(ref)) err(`${ref}: no question offers this diagram`);
 
 for (const id of Object.keys(flashPrompts))
   if (!seenSubtopics.has(id)) err(`flashcards.json: unknown subtopic "${id}"`);
@@ -358,6 +384,8 @@ for (const domain of manifest.domains)
     for (const sub of topic.subtopics) {
       const lesson = loadJson(sub.lessonFile);
       if (lesson) romanFile(sub.lessonFile, lesson, true);
+      const diagramFile = sub.diagramFile && loadJson(sub.diagramFile);
+      if (diagramFile) romanFile(sub.diagramFile, diagramFile, true);
       if (sub.questionFile) {
         const bank = loadJson(sub.questionFile);
         if (bank) romanFile(sub.questionFile, bank, false); // questions stay English; check any that exist
@@ -393,6 +421,7 @@ for (const c of counts) {
 const totalQ = counts.reduce((s, c) => s + c.n, 0);
 console.log(`${'TOTAL'.padEnd(28)} ${String(totalQ).padStart(4)}`);
 console.log(`${'FLASHCARDS'.padEnd(28)} ${String(cardCount).padStart(4)}`);
+console.log(`${'DIAGRAMS'.padEnd(28)} ${String(diagrams.size).padStart(4)}`);
 const romanTotal = romanCoverage.reduce((n, c) => n + c.total, 0);
 const romanDone = romanCoverage.reduce((n, c) => n + c.done, 0);
 console.log(`

@@ -16,15 +16,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Why convert retrieved rows to JSON before sending them to the language model?" },
       "options": [
-        { "id": "a", "text": { "en": "JSON keeps field names attached to values, so the model can interpret and reference each value" } },
-        { "id": "b", "text": { "en": "Models only accept binary input" } },
-        { "id": "c", "text": { "en": "JSON is smaller than any other format" } },
-        { "id": "d", "text": { "en": "sp_invoke_external_rest_endpoint rejects text" } }
+        { "id": "a", "text": { "en": "JSON keeps the field names next to the values, so the model can interpret them" } },
+        { "id": "b", "text": { "en": "JSON is a compressed format, so the model can read more rows for the same price" } },
+        { "id": "c", "text": { "en": "JSON is the only format that the procedure accepts, so other text is rejected" } },
+        { "id": "d", "text": { "en": "JSON is converted to embeddings, so the model can compare it with the question" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Raw result sets lose column meaning when flattened into text; JSON preserves structure in a text form models read well. Models take text, JSON isn't always smallest, and the procedure accepts JSON, XML or text payloads." },
+      "explanation": { "en": "Rows flattened into plain text lose the meaning of the columns; JSON keeps it in a form that models read well. It isn't compressed and can use more tokens than plain text ([[b]]), the procedure also accepts XML and text ([[c]]), and a chat model reads the prompt itself, not embeddings of it ([[d]])." },
       "example": { "en": "{\"ProductName\":\"Mountain-500\",\"Price\":564.99}" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"],
+      "diagram": "d3-rag-implementation/rows-to-context"
     },
     {
       "id": "d3-ri-0002",
@@ -32,13 +33,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the difference between FOR JSON AUTO and FOR JSON PATH?" },
       "options": [
-        { "id": "a", "text": { "en": "AUTO derives structure from the query; PATH gives explicit control over names and nesting through column aliases" } },
-        { "id": "b", "text": { "en": "AUTO produces XML" } },
-        { "id": "c", "text": { "en": "PATH can't rename columns" } },
-        { "id": "d", "text": { "en": "They're identical" } }
+        { "id": "a", "text": { "en": "AUTO derives the structure from the query; PATH takes it from column aliases" } },
+        { "id": "b", "text": { "en": "AUTO takes the structure from column aliases; PATH derives it from the query" } },
+        { "id": "c", "text": { "en": "AUTO returns an array of objects; PATH returns a single object without an array" } },
+        { "id": "d", "text": { "en": "AUTO returns the json data type; PATH returns the text as nvarchar(max)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Use AUTO for quick output and PATH when you need a specific shape (e.g., aliases like 'product.name' create nested objects). Both produce JSON." },
+      "explanation": { "en": "Use AUTO for quick output and PATH when you need a specific shape: an alias such as 'product.name' creates a nested object. It isn't the other way around ([[b]]), both return an array unless you add WITHOUT_ARRAY_WRAPPER ([[c]]), and both return text ([[d]])." },
       "example": { "en": "SELECT Name AS 'product.name', ListPrice AS 'product.price' … FOR JSON PATH" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"]
     },
@@ -72,7 +73,8 @@
       "answer": ["a"],
       "explanation": { "en": "WITHOUT_ARRAY_WRAPPER removes the square brackets for single-record results. INCLUDE_NULL_VALUES keeps nulls, ROOT adds a named wrapper, and AUTO is a mode." },
       "example": { "en": "… WHERE OrderId = @id FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"],
+      "diagram": "d3-rag-implementation/rows-to-context"
     },
     {
       "id": "d3-ri-0005",
@@ -96,13 +98,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does ROOT('products') do in a FOR JSON query?" },
       "options": [
-        { "id": "a", "text": { "en": "Wraps the output in an object with a 'products' property, telling the model what kind of data it is" } },
-        { "id": "b", "text": { "en": "Filters rows to the products table" } },
-        { "id": "c", "text": { "en": "Removes the array brackets" } },
-        { "id": "d", "text": { "en": "Converts the output to XML" } }
+        { "id": "a", "text": { "en": "It wraps the output in an object with a 'products' property" } },
+        { "id": "b", "text": { "en": "It limits the output to the rows of the products table" } },
+        { "id": "c", "text": { "en": "It removes the array brackets around the products" } },
+        { "id": "d", "text": { "en": "It renames each object in the array to 'products'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ROOT adds a named top-level wrapper: {\"products\":[…]}. It doesn't filter, unwrap or change format." },
+      "explanation": { "en": "ROOT adds a named top-level element, {\"products\":[…]}, which tells the model what the data is. It doesn't filter rows ([[b]]), the brackets are removed by WITHOUT_ARRAY_WRAPPER ([[c]]), and the objects inside the array have no names ([[d]])." },
       "example": { "en": "FOR JSON PATH, ROOT('products')" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"]
     },
@@ -112,15 +114,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "SET @context = (SELECT … WHERE … FOR JSON PATH) matches no rows. What's @context, and what should the procedure do?" },
       "options": [
-        { "id": "a", "text": { "en": "NULL — check for it and return a 'no information found' answer (concatenating NULL into the prompt would make the whole message NULL)" } },
-        { "id": "b", "text": { "en": "An empty array '[]' that's safe to send" } },
-        { "id": "c", "text": { "en": "An error is raised automatically" } },
-        { "id": "d", "text": { "en": "The string 'null'" } }
+        { "id": "a", "text": { "en": "It is NULL; check for that and answer that no information was found" } },
+        { "id": "b", "text": { "en": "It is an empty array; send it, and let the model answer without data" } },
+        { "id": "c", "text": { "en": "It is an empty string; add it to the prompt, because it changes nothing" } },
+        { "id": "d", "text": { "en": "It is not assigned, because the statement fails; catch the error" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A FOR JSON subquery with no rows returns NULL; '…' + NULL yields NULL with default settings, producing a broken prompt. Handle it explicitly (and avoid calling the model)." },
+      "explanation": { "en": "A FOR JSON subquery without rows returns NULL, and concatenating NULL makes the whole message NULL. So handle it, and save the model call. It returns neither an empty array ([[b]]) nor an empty string ([[c]]), and there's no error to catch ([[d]])." },
       "example": { "en": "IF @context IS NULL BEGIN SET @Answer = N'No matching records.'; RETURN; END" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/json/format-query-results-as-json-with-for-json-sql-server"],
+      "diagram": "d3-rag-implementation/rows-to-context"
     },
     {
       "id": "d3-ri-0008",
@@ -129,15 +132,16 @@
       "text": { "en": "For a product-compatibility question, which two columns belong in the context JSON? (Select 2)" },
       "options": [
         { "id": "a", "text": { "en": "Product name and specifications" } },
-        { "id": "b", "text": { "en": "Product number (for citation)" } },
-        { "id": "c", "text": { "en": "rowguid" } },
-        { "id": "d", "text": { "en": "ModifiedDate audit column" } },
-        { "id": "e", "text": { "en": "Internal warehouse bin code" } }
+        { "id": "b", "text": { "en": "Product number for the citation" } },
+        { "id": "c", "text": { "en": "The rowguid column of the product" } },
+        { "id": "d", "text": { "en": "The date of the last change of the row" } },
+        { "id": "e", "text": { "en": "The bin code of the product in the warehouse" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Include what helps answer and cite. GUIDs, audit timestamps and internal codes add tokens and noise without helping the customer." },
+      "explanation": { "en": "Send what helps to answer and to cite. GUIDs ([[c]]), audit dates ([[d]]) and internal codes ([[e]]) add tokens and noise without helping the customer." },
       "example": { "en": "SELECT ProductNumber AS id, Name, Size, Weight … FOR JSON PATH" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation"],
+      "diagram": "d3-rag-implementation/rows-to-context"
     },
     {
       "id": "d3-ri-0009",
@@ -145,13 +149,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You want each order in the context to contain an array of its order lines. Which construct helps in Azure SQL Database / SQL Server 2025?" },
       "options": [
-        { "id": "a", "text": { "en": "A correlated subquery with FOR JSON PATH (or JSON_ARRAYAGG) producing a nested 'lines' array per order" } },
-        { "id": "b", "text": { "en": "STRING_SPLIT on the order lines" } },
-        { "id": "c", "text": { "en": "PIVOT" } },
-        { "id": "d", "text": { "en": "A CROSS JOIN without grouping" } }
+        { "id": "a", "text": { "en": "A correlated subquery with FOR JSON PATH for the lines of each order" } },
+        { "id": "b", "text": { "en": "A join of orders and lines with FOR JSON PATH and ROOT('lines')" } },
+        { "id": "c", "text": { "en": "A PIVOT of the order lines into one column for each line" } },
+        { "id": "d", "text": { "en": "A STRING_AGG of the order lines with a comma as separator" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Nested FOR JSON subqueries (or JSON_ARRAYAGG aggregating JSON_OBJECTs) build hierarchical JSON. STRING_SPLIT splits strings, PIVOT rotates columns, and a cross join duplicates data." },
+      "explanation": { "en": "A nested FOR JSON subquery (or JSON_ARRAYAGG with JSON_OBJECT) builds an array of lines inside each order. A plain join with ROOT ([[b]]) repeats the order for each line, PIVOT ([[c]]) needs a fixed number of columns, and STRING_AGG ([[d]]) returns text, not a JSON array of objects." },
       "example": { "en": "SELECT o.OrderNumber, (SELECT l.Product, l.Qty FROM dbo.Lines l WHERE l.OrderId = o.OrderId FOR JSON PATH) AS lines FROM dbo.Orders o FOR JSON PATH" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-arrayagg-transact-sql"]
     },
@@ -161,15 +165,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "In a chat completions request, what goes in the system message?" },
       "options": [
-        { "id": "a", "text": { "en": "Rules for the assistant: role, grounding instructions, format and what to do when information is missing" } },
-        { "id": "b", "text": { "en": "The user's question only" } },
-        { "id": "c", "text": { "en": "The API key" } },
-        { "id": "d", "text": { "en": "The model's previous answers only" } }
+        { "id": "a", "text": { "en": "The rules: role, grounding, format and what to do without data" } },
+        { "id": "b", "text": { "en": "The question of the user, with the retrieved data below it" } },
+        { "id": "c", "text": { "en": "The earlier answers of the assistant, from old to new" } },
+        { "id": "d", "text": { "en": "The credential for the endpoint and the name of the deployment" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The system role sets behavior; the user role carries the question and context; assistant messages hold earlier replies in multi-turn chats. Keys go in credentials, never in messages." },
+      "explanation": { "en": "The system role sets the behavior. The question and the context ([[b]]) go in the user message, earlier answers ([[c]]) go in assistant messages, and credentials ([[d]]) never belong in a message." },
       "example": { "en": "\"Answer only from the provided data. If missing, say so.\"" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/payload-anatomy"
     },
     {
       "id": "d3-ri-0011",
@@ -177,15 +182,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which system-message instructions best ground a RAG assistant?" },
       "options": [
-        { "id": "a", "text": { "en": "Use only the provided data; don't invent features; say when information is missing; keep answers brief; cite IDs" } },
-        { "id": "b", "text": { "en": "Be creative and fill gaps with likely details" } },
-        { "id": "c", "text": { "en": "Ignore the context if you know better" } },
-        { "id": "d", "text": { "en": "Always answer, even without data" } }
+        { "id": "a", "text": { "en": "Use only the provided data, say when it is missing, and cite the IDs" } },
+        { "id": "b", "text": { "en": "Use the provided data first, and fill gaps with your own knowledge" } },
+        { "id": "c", "text": { "en": "Give a complete answer every time, even when the data is missing" } },
+        { "id": "d", "text": { "en": "Give a long answer, and explain how the data was retrieved" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Scope, honesty and format instructions keep answers tied to your data. The other instructions invite hallucinations." },
+      "explanation": { "en": "Clear limits, honesty about gaps and citations keep answers tied to your data. Filling gaps from the model's own knowledge ([[b]]) and answering without data ([[c]]) invite made-up facts, and a long answer ([[d]]) isn't a more grounded one." },
       "example": { "en": "Rules numbered 1–5 in the system message." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/payload-anatomy"
     },
     {
       "id": "d3-ri-0012",
@@ -193,13 +199,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which temperature setting suits a factual RAG assistant?" },
       "options": [
-        { "id": "a", "text": { "en": "A low value (around 0.0–0.5) for consistent, factual answers" } },
-        { "id": "b", "text": { "en": "2.0 for maximum accuracy" } },
-        { "id": "c", "text": { "en": "Temperature doesn't affect output" } },
-        { "id": "d", "text": { "en": "Negative values" } }
+        { "id": "a", "text": { "en": "A low value, such as 0.2, for consistent answers" } },
+        { "id": "b", "text": { "en": "A medium value, such as 1.0, for complete answers" } },
+        { "id": "c", "text": { "en": "A high value, such as 1.8, for accurate answers" } },
+        { "id": "d", "text": { "en": "A negative value, such as -1, for shorter answers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Temperature (0–2) controls randomness; lower is more deterministic and better for grounded answers. High values increase creativity and variation; negatives aren't valid." },
+      "explanation": { "en": "Temperature (0–2) controls randomness, and a low value gives focused, repeatable answers. A higher value adds variation, not completeness ([[b]]) or accuracy ([[c]]), and negative values aren't valid ([[d]])." },
       "example": { "en": "'temperature': 0.2" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
     },
@@ -209,13 +215,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does max_tokens control in the request payload?" },
       "options": [
-        { "id": "a", "text": { "en": "The maximum length of the generated response" } },
-        { "id": "b", "text": { "en": "The size of the retrieved context" } },
-        { "id": "c", "text": { "en": "The number of retries" } },
-        { "id": "d", "text": { "en": "The embedding dimensions" } }
+        { "id": "a", "text": { "en": "The maximum length of the generated answer" } },
+        { "id": "b", "text": { "en": "The maximum length of the retrieved context" } },
+        { "id": "c", "text": { "en": "The maximum number of answers per request" } },
+        { "id": "d", "text": { "en": "The maximum number of attempts per call" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "max_tokens limits output length (and cost). You control context size in your retrieval query; retries and dimensions are separate settings." },
+      "explanation": { "en": "max_tokens limits the output, and with it the cost. Your retrieval query decides how much context you send ([[b]]), the number of answers ([[c]]) is the n parameter, and attempts ([[d]]) are set with @retry_count." },
       "example": { "en": "'max_tokens': 500" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
     },
@@ -225,15 +231,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A developer builds the payload by concatenating strings: '{\"role\":\"user\",\"content\":\"' + @question + '\"}'. A question containing a double quote breaks the request. What's the best fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Build the payload with JSON_OBJECT/JSON_ARRAY, which escape values automatically (or use STRING_ESCAPE(@question, 'json'))" } },
-        { "id": "b", "text": { "en": "Remove all quotes from user input" } },
-        { "id": "c", "text": { "en": "Send the payload as XML" } },
-        { "id": "d", "text": { "en": "Increase @timeout" } }
+        { "id": "a", "text": { "en": "Build the payload with JSON_OBJECT and JSON_ARRAY, which escape the values" } },
+        { "id": "b", "text": { "en": "Build the payload with QUOTENAME(@question), which escapes the double quotes" } },
+        { "id": "c", "text": { "en": "Remove the double quotes from the question with REPLACE before you add it" } },
+        { "id": "d", "text": { "en": "Send the question in @headers, where the double quotes are allowed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "JSON builders produce valid JSON with proper escaping of quotes and newlines. Stripping characters changes meaning, XML isn't what the chat API expects, and timeouts are unrelated." },
+      "explanation": { "en": "JSON functions escape quotes, backslashes and line breaks; STRING_ESCAPE(@question, 'json') does the same for one value. QUOTENAME ([[b]]) is for identifiers and returns NULL for long input, REPLACE ([[c]]) changes the question and misses other characters, and @headers ([[d]]) is JSON as well and not the place for a message." },
       "example": { "en": "JSON_OBJECT('role':'user','content': @userMessage)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-object-transact-sql"],
+      "diagram": "d3-rag-implementation/escape-the-question"
     },
     {
       "id": "d3-ri-0015",
@@ -261,7 +268,8 @@
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c1" },
       "explanation": { "en": "messages is an array of role/content objects built with JSON_ARRAY; the rules go in the system role; max_tokens caps the response. JSON_QUERY and OPENJSON read JSON rather than build arrays; 'admin' isn't a role; top_n and retry_count aren't chat parameters." },
       "example": { "en": "Earlier turns can be added as {'role':'assistant','content':…}." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/payload-anatomy"
     },
     {
       "id": "d3-ri-0016",
@@ -301,13 +309,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Long completions occasionally fail with a timeout exception after 30 seconds. What's the default and allowed range of @timeout?" },
       "options": [
-        { "id": "a", "text": { "en": "Default 30 seconds; 1–230 seconds allowed (cumulative across retries)" } },
-        { "id": "b", "text": { "en": "Default 60; unlimited" } },
-        { "id": "c", "text": { "en": "Default 5; 1–30" } },
-        { "id": "d", "text": { "en": "There's no timeout" } }
+        { "id": "a", "text": { "en": "30 seconds by default, and from 1 to 230 seconds" } },
+        { "id": "b", "text": { "en": "30 seconds by default, and from 1 to 600 seconds" } },
+        { "id": "c", "text": { "en": "60 seconds by default, and from 1 to 230 seconds" } },
+        { "id": "d", "text": { "en": "100 seconds by default, without an upper limit" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "@timeout is a smallint in seconds, default 30, range 1–230; with @retry_count it's the cumulative limit for all attempts. Raise it (or shorten responses) for slow generations." },
+      "explanation": { "en": "@timeout is in seconds, with a default of 30 and a maximum of 230; with @retry_count it's the limit for all attempts together. Raise it, or ask for shorter answers. The maximum isn't 600 ([[b]]), and the default is neither 60 ([[c]]) nor 100 ([[d]])." },
       "example": { "en": "@timeout = 120" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -324,7 +332,7 @@
         { "id": "e", "text": { "en": "400 Bad Request" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Retries cover transient errors: 408, 429, 500, 502, 503, 504 (using Retry-After when present, otherwise backoff). 401 and 400 indicate problems retries won't fix." },
+      "explanation": { "en": "Retries cover temporary errors: 408, 429, 500, 502, 503 and 504, using Retry-After when it's present. A missing or wrong credential ([[d]]) and an invalid request ([[e]]) fail again in the same way." },
       "example": { "en": "@retry_count = 3 (allowed 0–10)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -334,15 +342,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "EXEC @rc = sp_invoke_external_rest_endpoint … returns @rc = 429. What happened?" },
       "options": [
-        { "id": "a", "text": { "en": "The HTTP call completed but the endpoint answered 429 (rate limited); success would have returned 0" } },
-        { "id": "b", "text": { "en": "429 rows were returned" } },
-        { "id": "c", "text": { "en": "The call succeeded with 429 tokens" } },
-        { "id": "d", "text": { "en": "SQL error 429 was raised" } }
+        { "id": "a", "text": { "en": "The endpoint answered with HTTP 429; a success would return 0" } },
+        { "id": "b", "text": { "en": "The endpoint answered with 429 tokens; an error would return 0" } },
+        { "id": "c", "text": { "en": "SQL Server raised error 429; a success would return 200" } },
+        { "id": "d", "text": { "en": "SQL Server made 429 attempts; an error would return -1" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The return value is 0 for any 2xx response and otherwise the HTTP status code. If the call can't be made at all, an exception is thrown instead." },
+      "explanation": { "en": "The return value is 0 for any 2xx response and otherwise the HTTP status code; 429 means too many requests. It isn't a token count ([[b]]) or a number of attempts ([[d]]), and a success returns 0, not 200 ([[c]]). If the call can't be made at all, an exception is raised." },
       "example": { "en": "IF @rc = 429 → retry later or raise 'service busy'." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/return-code"
     },
     {
       "id": "d3-ri-0021",
@@ -350,15 +359,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "How does T-SQL code access the body the model returned?" },
       "options": [
-        { "id": "a", "text": { "en": "Through the @response OUTPUT parameter (nvarchar(max))" } },
-        { "id": "b", "text": { "en": "From a result set named result" } },
-        { "id": "c", "text": { "en": "From sys.dm_exec_requests" } },
-        { "id": "d", "text": { "en": "From the return value" } }
+        { "id": "a", "text": { "en": "Through the @response output parameter" } },
+        { "id": "b", "text": { "en": "Through the return value of the procedure" } },
+        { "id": "c", "text": { "en": "Through a result set with one row per token" } },
+        { "id": "d", "text": { "en": "Through the @payload parameter after the call" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "@response receives the wrapped response (status, headers and result). The return value only reports success or the HTTP status." },
+      "explanation": { "en": "@response is an nvarchar(max) output parameter with the status, the headers and the result. The return value ([[b]]) only tells whether the call succeeded, the procedure doesn't return one row per token ([[c]]), and @payload ([[d]]) is input only." },
       "example": { "en": "@response = @response OUTPUT" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/rag-procedure"
     },
     {
       "id": "d3-ri-0022",
@@ -368,13 +378,14 @@
       "options": [
         { "id": "a", "text": { "en": "$.result.choices[0].message.content" } },
         { "id": "b", "text": { "en": "$.choices[0].message.content" } },
-        { "id": "c", "text": { "en": "$.response.content" } },
+        { "id": "c", "text": { "en": "$.response.choices[0].message.content" } },
         { "id": "d", "text": { "en": "$.result.data[0].embedding" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The procedure nests the API body under result, so the path starts with $.result. $.choices… would be the raw API body; $.result.data[0].embedding is for embeddings." },
+      "explanation": { "en": "The procedure puts the body of the API under result. Without result ([[b]]) the path fits the raw API response, response ([[c]]) holds the status and headers, and data[0].embedding ([[d]]) is the path for embeddings." },
       "example": { "en": "JSON_VALUE(@response, '$.result.choices[0].message.content')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"],
+      "diagram": "d3-rag-implementation/response-envelope"
     },
     {
       "id": "d3-ri-0023",
@@ -383,14 +394,15 @@
       "text": { "en": "Where in @response is the HTTP status code?" },
       "options": [
         { "id": "a", "text": { "en": "$.response.status.http.code" } },
-        { "id": "b", "text": { "en": "$.result.status" } },
-        { "id": "c", "text": { "en": "$.http" } },
-        { "id": "d", "text": { "en": "$.headers.code" } }
+        { "id": "b", "text": { "en": "$.result.status.http.code" } },
+        { "id": "c", "text": { "en": "$.response.headers.status" } },
+        { "id": "d", "text": { "en": "$.result.usage.http_code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The response envelope holds status (http code and description) and headers; result holds the API body." },
+      "explanation": { "en": "The response property holds the status (code and description) and the headers; result holds the body of the API. So the code isn't in result ([[b,d]]), and it isn't one of the headers ([[c]])." },
       "example": { "en": "JSON_VALUE(@response, '$.response.status.http.description')" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/response-envelope"
     },
     {
       "id": "d3-ri-0024",
@@ -398,15 +410,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "JSON_VALUE(@response, '$.result.choices[0].message.content') returns NULL even though the call succeeded and the answer is 6,000 characters. Why, and what's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "JSON_VALUE returns nvarchar(4000) and yields NULL in lax mode for longer values; use OPENJSON … WITH (content NVARCHAR(MAX) '$.message.content') instead" } },
-        { "id": "b", "text": { "en": "The path is case-insensitive" } },
-        { "id": "c", "text": { "en": "The model returned an empty answer" } },
-        { "id": "d", "text": { "en": "@response must be varchar" } }
+        { "id": "a", "text": { "en": "JSON_VALUE returns up to 4,000 characters; read it with OPENJSON … WITH" } },
+        { "id": "b", "text": { "en": "JSON_VALUE returns scalar values only; read it with JSON_QUERY instead" } },
+        { "id": "c", "text": { "en": "JSON_VALUE needs a lowercase path; write the path in strict mode" } },
+        { "id": "d", "text": { "en": "JSON_VALUE needs a varchar input; cast @response to varchar(max)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Values over 4,000 characters make JSON_VALUE return NULL (lax) or error (strict). OPENJSON with an nvarchar(max) column handles long text (SQL Server 2025 also offers RETURNING nvarchar(max) for json-typed input). Paths are case-sensitive, and nvarchar is correct." },
+      "explanation": { "en": "For longer values JSON_VALUE returns NULL in lax mode and an error in strict mode ([[c]]). OPENJSON with an nvarchar(max) column handles long text. The content is a scalar, for which JSON_QUERY returns NULL ([[b]]), and nvarchar input is fine ([[d]])." },
       "example": { "en": "SELECT content FROM OPENJSON(@response, '$.result.choices') WITH (content NVARCHAR(MAX) '$.message.content');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"],
+      "diagram": "d3-rag-implementation/extract-function"
     },
     {
       "id": "d3-ri-0025",
@@ -422,7 +435,8 @@
       "answer": ["a"],
       "explanation": { "en": "JSON_QUERY returns objects or arrays; JSON_VALUE returns scalars (NULL for arrays in lax mode). ISJSON validates, and JSON_MODIFY changes JSON." },
       "example": { "en": "Iterate with OPENJSON(@response, '$.result.choices')." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"],
+      "diagram": "d3-rag-implementation/extract-function"
     },
     {
       "id": "d3-ri-0026",
@@ -430,15 +444,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Some answers end mid-sentence. $.result.choices[0].finish_reason is 'length'. What does it mean?" },
       "options": [
-        { "id": "a", "text": { "en": "Generation stopped because it reached max_tokens; raise max_tokens or ask for shorter answers" } },
-        { "id": "b", "text": { "en": "The prompt was too short" } },
-        { "id": "c", "text": { "en": "The network dropped the connection" } },
-        { "id": "d", "text": { "en": "The model refused for safety reasons" } }
+        { "id": "a", "text": { "en": "The answer reached max_tokens; raise it or ask for shorter answers" } },
+        { "id": "b", "text": { "en": "The answer reached @timeout; raise it or use a faster model" } },
+        { "id": "c", "text": { "en": "The answer was stopped by the content filter; change the prompt" } },
+        { "id": "d", "text": { "en": "The answer was complete; the last sentence is short on purpose" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "finish_reason 'length' indicates truncation by the token limit ('stop' is a natural end; 'content_filter' indicates filtering). It isn't a network or prompt-length problem." },
+      "explanation": { "en": "'length' means the token limit cut the answer. A timeout ([[b]]) raises an error instead of returning a partial answer, a filtered answer ([[c]]) has the reason 'content_filter', and a natural end ([[d]]) has the reason 'stop'." },
       "example": { "en": "Log finish_reason and alert when 'length' is frequent." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/response-envelope"
     },
     {
       "id": "d3-ri-0027",
@@ -446,15 +461,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How do you record how many tokens each RAG call used?" },
       "options": [
-        { "id": "a", "text": { "en": "Read $.result.usage.total_tokens (and prompt/completion tokens) from @response and insert it into a log table" } },
-        { "id": "b", "text": { "en": "Count characters in @payload" } },
-        { "id": "c", "text": { "en": "Query sys.external_models" } },
-        { "id": "d", "text": { "en": "It isn't available" } }
+        { "id": "a", "text": { "en": "Read $.result.usage from @response, and store it in a log table" } },
+        { "id": "b", "text": { "en": "Read LEN(@payload) before the call, and store it in a log table" } },
+        { "id": "c", "text": { "en": "Read the usage columns of sys.external_models after the call" } },
+        { "id": "d", "text": { "en": "Read the token count from the return value of the procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The API response includes a usage object. Character counts only approximate tokens, and the catalog view has no usage data." },
+      "explanation": { "en": "The API returns a usage object with prompt, completion and total tokens. The number of characters ([[b]]) is only an estimate and leaves out the answer, the catalog view ([[c]]) has no usage data, and the return value ([[d]]) is 0 or an HTTP status." },
       "example": { "en": "INSERT dbo.AiCallLog(..., TotalTokens) VALUES (..., JSON_VALUE(@response, '$.result.usage.total_tokens'));" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"],
+      "diagram": "d3-rag-implementation/response-envelope"
     },
     {
       "id": "d3-ri-0028",
@@ -462,15 +478,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "The model uses a strict json_schema response format: {\"category\": …, \"urgency\": …}. How do you get urgency in T-SQL?" },
       "options": [
-        { "id": "a", "text": { "en": "Extract message.content (a JSON string), then parse it again: JSON_VALUE(@content, '$.urgency')" } },
-        { "id": "b", "text": { "en": "JSON_VALUE(@response, '$.result.urgency')" } },
-        { "id": "c", "text": { "en": "JSON_VALUE(@response, '$.urgency')" } },
-        { "id": "d", "text": { "en": "Structured output can't be parsed in T-SQL" } }
+        { "id": "a", "text": { "en": "Read message.content first, and then JSON_VALUE(@content, '$.urgency')" } },
+        { "id": "b", "text": { "en": "Read it in one step with JSON_VALUE(@response, '$.result.urgency')" } },
+        { "id": "c", "text": { "en": "Read it in one step with JSON_VALUE(@response, '$.result.choices[0].urgency')" } },
+        { "id": "d", "text": { "en": "Read message.content first, and then use CHARINDEX to find the word 'urgency'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Structured output is returned as a JSON string inside message.content, so you extract it first and then parse that string. The other paths don't exist in the envelope." },
+      "explanation": { "en": "Structured output arrives as a JSON string inside message.content, so you extract that string and parse it. The property doesn't exist directly under result ([[b]]) or choices[0] ([[c]]), and searching the text ([[d]]) is fragile when the string is valid JSON." },
       "example": { "en": "SELECT j.category, j.urgency FROM OPENJSON(@content) WITH (category NVARCHAR(50), urgency NVARCHAR(10)) AS j;" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs"],
+      "diagram": "d3-rag-implementation/extract-function"
     },
     {
       "id": "d3-ri-0029",
@@ -478,15 +495,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The procedure returns @rc = 401 or 403. What should you check?" },
       "options": [
-        { "id": "a", "text": { "en": "The credential configuration — managed identity enabled and granted the Azure OpenAI role, or a valid API key — and the credential name/URL" } },
-        { "id": "b", "text": { "en": "The vector index metric" } },
-        { "id": "c", "text": { "en": "The temperature value" } },
-        { "id": "d", "text": { "en": "The FOR JSON options" } }
+        { "id": "a", "text": { "en": "The credential: its name, the identity and its role on Azure OpenAI" } },
+        { "id": "b", "text": { "en": "The payload: its messages, the temperature and the number of tokens" } },
+        { "id": "c", "text": { "en": "The deployment: its rate limit, the region and the version of the model" } },
+        { "id": "d", "text": { "en": "The database: its firewall rules, the edition and the compatibility level" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "401/403 mean authentication or authorization failed at the endpoint. Index, temperature and JSON shaping don't cause auth errors." },
+      "explanation": { "en": "401 and 403 mean that authentication or authorization failed at the endpoint. A bad payload ([[b]]) gives 400, a rate limit ([[c]]) gives 429, and the database's own firewall and level ([[d]]) don't decide who may call Azure OpenAI." },
       "example": { "en": "Assign 'Cognitive Services OpenAI User' to the server's managed identity." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"],
+      "diagram": "d3-rag-implementation/return-code"
     },
     {
       "id": "d3-ri-0030",
@@ -494,15 +512,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens when the HTTPS call can't be made at all (for example, DNS failure)?" },
       "options": [
-        { "id": "a", "text": { "en": "An exception is thrown, so wrap the call in TRY…CATCH" } },
-        { "id": "b", "text": { "en": "@rc returns 0" } },
-        { "id": "c", "text": { "en": "@response contains an empty answer" } },
-        { "id": "d", "text": { "en": "The procedure waits indefinitely" } }
+        { "id": "a", "text": { "en": "An exception is raised, which TRY…CATCH can handle" } },
+        { "id": "b", "text": { "en": "The return value is 0, and @response is empty" } },
+        { "id": "c", "text": { "en": "The return value is 404, and @response is NULL" } },
+        { "id": "d", "text": { "en": "The procedure waits until the network is back" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Non-2xx responses return the status code; failure to make the call raises an exception. Handle both. The timeout bounds waiting." },
+      "explanation": { "en": "An HTTP error comes back as a status code, but a call that can't be made raises an exception, so handle both. It isn't reported as a success ([[b]]) or as 404 ([[c]]), which would be an answer from a server, and the timeout ends the waiting ([[d]])." },
       "example": { "en": "BEGIN TRY EXEC @rc = sp_invoke_external_rest_endpoint …; END TRY BEGIN CATCH …log ERROR_MESSAGE()… END CATCH" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"],
+      "diagram": "d3-rag-implementation/return-code"
     },
     {
       "id": "d3-ri-0031",
@@ -510,14 +529,14 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two permissions does a principal need to call sp_invoke_external_rest_endpoint with a database scoped credential? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "EXECUTE ANY EXTERNAL ENDPOINT" } },
+        { "id": "a", "text": { "en": "EXECUTE ANY EXTERNAL ENDPOINT on the database" } },
         { "id": "b", "text": { "en": "REFERENCES on the database scoped credential" } },
-        { "id": "c", "text": { "en": "ALTER ANY EXTERNAL MODEL" } },
-        { "id": "d", "text": { "en": "CONTROL SERVER" } },
-        { "id": "e", "text": { "en": "VIEW SERVER STATE" } }
+        { "id": "c", "text": { "en": "ALTER ANY EXTERNAL MODEL on the database" } },
+        { "id": "d", "text": { "en": "CONTROL on the database scoped credential" } },
+        { "id": "e", "text": { "en": "VIEW DATABASE STATE on the database" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "The procedure requires EXECUTE ANY EXTERNAL ENDPOINT, and using a credential requires REFERENCES on it. The others aren't required (and CONTROL SERVER is excessive)." },
+      "explanation": { "en": "The procedure requires EXECUTE ANY EXTERNAL ENDPOINT, and using a credential requires REFERENCES on it. External models ([[c]]) aren't involved, CONTROL ([[d]]) gives more rights than needed, and VIEW DATABASE STATE ([[e]]) is for monitoring." },
       "example": { "en": "GRANT REFERENCES ON DATABASE SCOPED CREDENTIAL::[https://aw-openai.openai.azure.com] TO rag_runner;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -556,12 +575,12 @@
       "text": { "en": "Which Azure role should the Azure SQL logical server's managed identity have on the Azure OpenAI resource to call chat completions?" },
       "options": [
         { "id": "a", "text": { "en": "Cognitive Services OpenAI User" } },
-        { "id": "b", "text": { "en": "Owner on the subscription" } },
+        { "id": "b", "text": { "en": "Cognitive Services Contributor" } },
         { "id": "c", "text": { "en": "SQL DB Contributor" } },
         { "id": "d", "text": { "en": "Reader" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented example grants Cognitive Services OpenAI User for inference calls (least privilege). Owner is excessive, SQL DB Contributor manages databases, and Reader can't call inference APIs." },
+      "explanation": { "en": "This role allows inference calls and little else. Cognitive Services Contributor ([[b]]) is for managing the resource and its keys, SQL DB Contributor ([[c]]) manages databases, and Reader ([[d]]) can view the resource but not call the model." },
       "example": { "en": "az role assignment create --role \"Cognitive Services OpenAI User\" --assignee <server-principal-id> --scope <openai-resource-id>" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -571,13 +590,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "On Azure SQL Managed Instance (SQL Server 2025 update policy), the RAG procedure fails because the external endpoint feature is off. What enables it?" },
       "options": [
-        { "id": "a", "text": { "en": "EXECUTE sp_configure 'external rest endpoint enabled', 1; RECONFIGURE WITH OVERRIDE; (requires ALTER SETTINGS)" } },
-        { "id": "b", "text": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET REST = ON" } },
-        { "id": "c", "text": { "en": "It's always on in Managed Instance" } },
-        { "id": "d", "text": { "en": "Install the Azure CLI on the instance" } }
+        { "id": "a", "text": { "en": "EXECUTE sp_configure 'external rest endpoint enabled', 1; and RECONFIGURE" } },
+        { "id": "b", "text": { "en": "EXECUTE sp_configure 'external scripts enabled', 1; and RECONFIGURE" } },
+        { "id": "c", "text": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET EXTERNAL_REST_ENDPOINT = ON;" } },
+        { "id": "d", "text": { "en": "ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 170; and a restart" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The procedure is disabled by default in SQL Server 2025 and Managed Instance and enabled with sp_configure by someone with ALTER SETTINGS. It's on by default in Azure SQL Database and Fabric." },
+      "explanation": { "en": "In SQL Server 2025 and Managed Instance the feature is off by default, and someone with ALTER SETTINGS turns it on. External scripts ([[b]]) are for R and Python, it's a server option rather than a database scoped configuration ([[c]]), and the compatibility level ([[d]]) doesn't enable it." },
       "example": { "en": "SELECT value_in_use FROM sys.configurations WHERE name = 'external rest endpoint enabled';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -587,13 +606,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How must @headers be formatted?" },
       "options": [
-        { "id": "a", "text": { "en": "As flat JSON (no nested objects), e.g. N'{\"Accept\":\"application/json\"}'" } },
-        { "id": "b", "text": { "en": "As XML" } },
-        { "id": "c", "text": { "en": "As 'Name: value' lines" } },
-        { "id": "d", "text": { "en": "Nested JSON objects are required" } }
+        { "id": "a", "text": { "en": "As flat JSON, such as {\"Accept\":\"application/json\"}" } },
+        { "id": "b", "text": { "en": "As nested JSON, such as {\"headers\":{\"Accept\":\"…\"}}" } },
+        { "id": "c", "text": { "en": "As text lines, such as Accept: application/json" } },
+        { "id": "d", "text": { "en": "As XML, such as <Accept>application/json</Accept>" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Headers are passed as a flat JSON document (nvarchar(4000)); forbidden headers are ignored. XML, raw header lines or nested JSON aren't accepted." },
+      "explanation": { "en": "@headers is a flat JSON document without nested objects ([[b]]). The raw HTTP format ([[c]]) and XML ([[d]]) aren't accepted for this parameter." },
       "example": { "en": "content-type and accept default to application/json; user-agent is always set by SQL." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -603,13 +622,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the maximum payload size (sent or received) for sp_invoke_external_rest_endpoint?" },
       "options": [
-        { "id": "a", "text": { "en": "100 MB (UTF-8 encoded)" } },
-        { "id": "b", "text": { "en": "4,000 characters" } },
+        { "id": "a", "text": { "en": "100 MB" } },
+        { "id": "b", "text": { "en": "2 GB" } },
         { "id": "c", "text": { "en": "8 KB" } },
-        { "id": "d", "text": { "en": "2 GB" } }
+        { "id": "d", "text": { "en": "4 MB" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Payloads are limited to 100 MB over the wire. 8 KB is the URL and header limit; 4,000 relates to nvarchar(4000) parameters like @url and @headers." },
+      "explanation": { "en": "The payload can be up to 100 MB in UTF-8, in both directions. 2 GB ([[b]]) is the limit of nvarchar(max), 8 KB ([[c]]) is the limit for the URL and the headers, and 4 MB ([[d]]) isn't a limit of this procedure." },
       "example": { "en": "Model context windows usually limit you long before 100 MB." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -619,13 +638,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Under load, calls fail with error 10928: 'The outbound connections limit for the database … has been reached.' What's happening?" },
       "options": [
-        { "id": "a", "text": { "en": "Concurrent outbound connections are capped (a share of worker threads); reduce concurrency, queue requests, or scale up — check sys.dm_user_db_resource_governance" } },
-        { "id": "b", "text": { "en": "Azure OpenAI returned 10928 tokens" } },
-        { "id": "c", "text": { "en": "The credential expired" } },
-        { "id": "d", "text": { "en": "The vector index is full" } }
+        { "id": "a", "text": { "en": "Too many calls run at the same time; queue them or scale up the database" } },
+        { "id": "b", "text": { "en": "Too many tokens are used per minute; request more quota from Azure OpenAI" } },
+        { "id": "c", "text": { "en": "Too many users are connected; raise the maximum number of user connections" } },
+        { "id": "d", "text": { "en": "Too many rows are sent per call; split the payload into smaller documents" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Outbound REST concurrency is throttled per database (and per pool: error 10936). It's not a token count, credential or index issue." },
+      "explanation": { "en": "The number of concurrent outbound connections is capped by the size of the database; see sys.dm_user_db_resource_governance. A token quota ([[b]]) would return HTTP 429, the limit concerns outbound calls, not user connections ([[c]]), and the size of a payload ([[d]]) has its own limit of 100 MB." },
       "example": { "en": "SELECT primary_group_max_outbound_connection_workers FROM sys.dm_user_db_resource_governance WHERE database_id = DB_ID();" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -636,12 +655,12 @@
       "text": { "en": "While sessions wait for the LLM to respond, which wait type do they report?" },
       "options": [
         { "id": "a", "text": { "en": "HTTP_EXTERNAL_CONNECTION" } },
-        { "id": "b", "text": { "en": "PAGEIOLATCH_SH" } },
-        { "id": "c", "text": { "en": "LCK_M_X" } },
-        { "id": "d", "text": { "en": "CXPACKET" } }
+        { "id": "b", "text": { "en": "ASYNC_NETWORK_IO" } },
+        { "id": "c", "text": { "en": "PAGEIOLATCH_SH" } },
+        { "id": "d", "text": { "en": "RESOURCE_SEMAPHORE_QUERY_COMPILE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "sp_invoke_external_rest_endpoint reports HTTP_EXTERNAL_CONNECTION while waiting. The others are I/O, locking and parallelism waits." },
+      "explanation": { "en": "sp_invoke_external_rest_endpoint reports HTTP_EXTERNAL_CONNECTION while it waits. ASYNC_NETWORK_IO ([[b]]) means the client reads results slowly, PAGEIOLATCH_SH ([[c]]) is a wait for a data page from disk, and RESOURCE_SEMAPHORE_QUERY_COMPILE ([[d]]) is a wait for memory to compile a query." },
       "example": { "en": "High HTTP_EXTERNAL_CONNECTION waits point to endpoint latency." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -651,13 +670,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An endpoint responds with HTTP 302 redirect. What does sp_invoke_external_rest_endpoint do?" },
       "options": [
-        { "id": "a", "text": { "en": "It doesn't follow redirects; you get the 302 status and must call the final URL directly" } },
-        { "id": "b", "text": { "en": "It follows up to 10 redirects" } },
-        { "id": "c", "text": { "en": "It retries the original URL" } },
-        { "id": "d", "text": { "en": "It converts the call to GET" } }
+        { "id": "a", "text": { "en": "It returns 302, and you have to call the final URL yourself" } },
+        { "id": "b", "text": { "en": "It follows the redirect, and returns the status of the final URL" } },
+        { "id": "c", "text": { "en": "It repeats the call to the first URL until @retry_count is reached" } },
+        { "id": "d", "text": { "en": "It raises an exception, because 302 is not a valid response" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The procedure doesn't automatically follow HTTP redirects. 302 isn't in the retry list either." },
+      "explanation": { "en": "The procedure doesn't follow redirects ([[b]]), and 302 isn't one of the codes that are retried ([[c]]). It's a normal HTTP response, so you get the status code rather than an exception ([[d]])." },
       "example": { "en": "Configure the final endpoint URL (and matching credential)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -676,7 +695,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "Each step depends on the previous one: vector → context → prompt → call → parse." },
       "example": { "en": "Microsoft Learn's dbo.AskProductQuestion follows this sequence." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"],
+      "diagram": "d3-rag-implementation/rag-procedure"
     },
     {
       "id": "d3-ri-0041",
@@ -712,15 +732,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "For a follow-up question in a conversation, how do you give the model the earlier exchange?" },
       "options": [
-        { "id": "a", "text": { "en": "Include prior user and assistant messages (in order) in the messages array, plus fresh retrieved context" } },
-        { "id": "b", "text": { "en": "The model remembers previous calls automatically" } },
-        { "id": "c", "text": { "en": "Increase temperature" } },
-        { "id": "d", "text": { "en": "Store history in the vector index" } }
+        { "id": "a", "text": { "en": "Add the earlier user and assistant messages to the messages array" } },
+        { "id": "b", "text": { "en": "Add the ID of the earlier answer to the headers of the request" } },
+        { "id": "c", "text": { "en": "Add nothing, because the deployment remembers earlier requests" } },
+        { "id": "d", "text": { "en": "Add an embedding of the earlier answer to the system message" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Chat APIs are stateless per request; you send relevant history as assistant/user messages. Temperature and vector indexes don't carry conversation state." },
+      "explanation": { "en": "Chat completions requests are stateless, so you send the relevant history each time, plus fresh context. The API doesn't look up an earlier answer by a header ([[b]]) or remember earlier requests ([[c]]), and a chat model can't read an embedding ([[d]])." },
       "example": { "en": "JSON_ARRAY(system, user1, assistant1, user2)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/payload-anatomy"
     },
     {
       "id": "d3-ri-0043",
@@ -728,13 +749,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need to send 500 rows to an Azure Function for processing. What's the recommended approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Batch the rows into one JSON document with FOR JSON and make a single call" } },
-        { "id": "b", "text": { "en": "Call the endpoint once per row in a cursor" } },
-        { "id": "c", "text": { "en": "Send CSV text without headers" } },
-        { "id": "d", "text": { "en": "Use a linked server" } }
+        { "id": "a", "text": { "en": "Put the rows in one JSON document with FOR JSON, and make one call" } },
+        { "id": "b", "text": { "en": "Read the rows with a cursor, and make one call for each of them" } },
+        { "id": "c", "text": { "en": "Put the rows in one JSON document each, and make parallel calls" } },
+        { "id": "d", "text": { "en": "Put the row count in the URL, and let the function ask for the rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The docs recommend batching rows with FOR JSON to avoid per-call HTTPS overhead (and throttling). Row-by-row calls are slow; CSV loses structure; linked servers don't call REST APIs." },
+      "explanation": { "en": "Batching avoids the overhead of an HTTPS call per row and the limit on outbound connections. A call per row is slow with a cursor ([[b]]) and hits the connection limit in parallel ([[c]]), and a row count in the URL ([[d]]) doesn't send any data." },
       "example": { "en": "SET @payload = (SELECT … FOR JSON AUTO);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -744,15 +765,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Retrieved support tickets can contain user-written text. How should the prompt include them to reduce prompt-injection risk?" },
       "options": [
-        { "id": "a", "text": { "en": "Keep instructions only in the system message, wrap retrieved JSON in clear delimiters (e.g., <context>…</context>) and tell the model to treat it as data" } },
-        { "id": "b", "text": { "en": "Put the tickets in the system message" } },
-        { "id": "c", "text": { "en": "Concatenate tickets after the instructions without separation" } },
-        { "id": "d", "text": { "en": "Raise temperature" } }
+        { "id": "a", "text": { "en": "Put them in the user message between delimiters, and call them data" } },
+        { "id": "b", "text": { "en": "Put them in the system message, so that the model trusts them more" } },
+        { "id": "c", "text": { "en": "Put them after the instructions, without a visible separation" } },
+        { "id": "d", "text": { "en": "Put them in an assistant message, as if the model had written them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Separating trusted instructions from untrusted data, and saying so, makes injection harder (combine with output validation). Mixing data into instructions increases the risk." },
+      "explanation": { "en": "Keep trusted instructions in the system message and mark retrieved text clearly as untrusted data; validate the output too. Text from tickets in the system message ([[b]]), without separation ([[c]]) or presented as the model's own words ([[d]]) gives an injected instruction more weight." },
       "example": { "en": "'<context>' + @context + '</context>'" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"],
+      "diagram": "d3-rag-implementation/payload-anatomy"
     },
     {
       "id": "d3-ri-0045",
@@ -761,13 +783,13 @@
       "caseId": "case-ri-pharma",
       "text": { "en": "What must Contoso configure on SQL Server 2025 to call Azure OpenAI with managed identity?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable 'external rest endpoint enabled' and 'allow server scoped db credentials', use the Arc primary managed identity with an Azure OpenAI role, and a credential WITH IDENTITY = 'Managed Identity'" } },
-        { "id": "b", "text": { "en": "Store an API key in a credential" } },
-        { "id": "c", "text": { "en": "Nothing; it works by default" } },
-        { "id": "d", "text": { "en": "Install Azure AI Search on the VM" } }
+        { "id": "a", "text": { "en": "Two sp_configure options, the Arc identity with a role, and a Managed Identity credential" } },
+        { "id": "b", "text": { "en": "Two sp_configure options, an app registration, and a credential with its client secret" } },
+        { "id": "c", "text": { "en": "One database scoped configuration, the VM identity, and a credential with the API key" } },
+        { "id": "d", "text": { "en": "No options, because REST calls and server identities are on by default in SQL Server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2025 needs the REST feature enabled and server-scoped DB credentials allowed to use the Arc-provided managed identity, plus RBAC on the OpenAI resource. API keys violate policy, defaults are off, and AI Search isn't required." },
+      "explanation": { "en": "SQL Server 2025 needs 'external rest endpoint enabled' and 'allow server scoped db credentials', the identity from Azure Arc with an Azure OpenAI role, and a credential WITH IDENTITY = 'Managed Identity'. A client secret ([[b]]) or an API key ([[c]]) isn't a managed identity, and both options are off by default ([[d]])." },
       "example": { "en": "EXECUTE sp_configure 'allow server scoped db credentials', 1; RECONFIGURE WITH OVERRIDE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -778,15 +800,16 @@
       "caseId": "case-ri-pharma",
       "text": { "en": "Why do long answers (5,000+ characters) come back as NULL, and what's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "The procedure extracts them with JSON_VALUE, limited to 4,000 characters in lax mode; extract with OPENJSON … WITH (answer NVARCHAR(MAX) '$.message.content')" } },
-        { "id": "b", "text": { "en": "Azure OpenAI can't return more than 4,000 characters" } },
-        { "id": "c", "text": { "en": "@response is limited to 4,000 characters" } },
-        { "id": "d", "text": { "en": "The timeout is too short" } }
+        { "id": "a", "text": { "en": "The procedure uses JSON_VALUE, which stops at 4,000 characters; use OPENJSON" } },
+        { "id": "b", "text": { "en": "The model returns up to 4,000 characters per message; ask for several messages" } },
+        { "id": "c", "text": { "en": "The @response parameter holds 4,000 characters; declare it as varchar(max)" } },
+        { "id": "d", "text": { "en": "The timeout ends the call after 4,000 characters; raise @timeout to 230" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "@response is nvarchar(max) and the model can return longer text; JSON_VALUE's nvarchar(4000) result is the bottleneck. A timeout would raise an error rather than NULL." },
+      "explanation": { "en": "JSON_VALUE returns nvarchar(4000) and gives NULL for longer values in lax mode; OPENJSON … WITH (answer NVARCHAR(MAX) '$.message.content') reads them. The model can return longer text ([[b]]), @response is nvarchar(max) ([[c]]), and a timeout ([[d]]) raises an error instead of returning NULL." },
       "example": { "en": "SELECT answer FROM OPENJSON(@response, '$.result.choices') WITH (answer NVARCHAR(MAX) '$.message.content');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"],
+      "diagram": "d3-rag-implementation/extract-function"
     },
     {
       "id": "d3-ri-0047",
@@ -795,13 +818,13 @@
       "caseId": "case-ri-pharma",
       "text": { "en": "Other answers stop mid-sentence. What should Contoso check first?" },
       "options": [
-        { "id": "a", "text": { "en": "finish_reason: if it's 'length', max_tokens is too low for those answers" } },
-        { "id": "b", "text": { "en": "The vector index version" } },
-        { "id": "c", "text": { "en": "The FOR JSON ROOT option" } },
-        { "id": "d", "text": { "en": "The database collation" } }
+        { "id": "a", "text": { "en": "Whether finish_reason is 'length', which means that max_tokens is too low" } },
+        { "id": "b", "text": { "en": "Whether finish_reason is 'stop', which means that the call was interrupted" } },
+        { "id": "c", "text": { "en": "Whether the return value is 206, which means that the answer is partial" } },
+        { "id": "d", "text": { "en": "Whether @response is truncated, which means that a longer type is needed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Truncation by the token limit shows as finish_reason 'length'; raise max_tokens or request more concise answers. The other settings don't truncate generated text." },
+      "explanation": { "en": "'length' shows that the token limit cut the answer: raise max_tokens or ask for shorter answers. 'stop' ([[b]]) is a natural end, the return value ([[c]]) is 0 for each 2xx response, and @response is nvarchar(max) ([[d]]), so it isn't cut." },
       "example": { "en": "'max_tokens': 1200" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/4-augment-prompts-database-context"]
     },
@@ -812,13 +835,13 @@
       "caseId": "case-ri-pharma",
       "text": { "en": "How should the procedure log token usage for Finance?" },
       "options": [
-        { "id": "a", "text": { "en": "After each call, insert JSON_VALUE(@response, '$.result.usage.total_tokens') (and prompt/completion tokens, status, timestamp) into dbo.AiCallLog" } },
-        { "id": "b", "text": { "en": "Estimate tokens as LEN(@payload)" } },
-        { "id": "c", "text": { "en": "Read tokens from sys.dm_os_wait_stats" } },
-        { "id": "d", "text": { "en": "Tokens can't be tracked from SQL" } }
+        { "id": "a", "text": { "en": "Insert the values of $.result.usage into dbo.AiCallLog after each call" } },
+        { "id": "b", "text": { "en": "Insert LEN(@payload) divided by 4 into dbo.AiCallLog before each call" } },
+        { "id": "c", "text": { "en": "Insert the waits of the session into dbo.AiCallLog after each call" } },
+        { "id": "d", "text": { "en": "Insert the value of max_tokens into dbo.AiCallLog before each call" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The usage object in the API result gives exact counts. Length is only an approximation, and wait stats don't contain tokens." },
+      "explanation": { "en": "The usage object has the exact prompt, completion and total tokens. The length of the payload ([[b]]) is an estimate without the answer, waits ([[c]]) measure time, and max_tokens ([[d]]) is an upper limit rather than the real usage." },
       "example": { "en": "Also log @rc and the HTTP description for failed calls." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/5-generate-process-rag-responses"]
     },
@@ -858,7 +881,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Each JSON feature fits a step: serialize context, construct payload, read small values, and parse arrays/long text." },
       "example": { "en": "JSON_QUERY completes the toolbox for returning objects/arrays." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation", "https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-rag-with-sql/3-prepare-retrieval-context-augmentation", "https://learn.microsoft.com/en-us/sql/t-sql/functions/json-value-transact-sql"],
+      "diagram": "d3-rag-implementation/rag-procedure"
     }
   ]
 }

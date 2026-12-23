@@ -23,15 +23,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Reports block order inserts on a SQL Server database because readers take shared locks. You want readers not to block writers, with minimal code change. What should you enable?" },
       "options": [
-        { "id": "a", "text": { "en": "READ_COMMITTED_SNAPSHOT (RCSI) on the database" } },
-        { "id": "b", "text": { "en": "Add WITH (NOLOCK) to every report query" } },
-        { "id": "c", "text": { "en": "SERIALIZABLE isolation for reports" } },
-        { "id": "d", "text": { "en": "Disable auto update statistics" } }
+        { "id": "a", "text": { "en": "READ_COMMITTED_SNAPSHOT for the database" } },
+        { "id": "b", "text": { "en": "SERIALIZABLE for the queries of the reports" } },
+        { "id": "c", "text": { "en": "NOLOCK for the queries of the reports" } },
+        { "id": "d", "text": { "en": "TABLOCK for the inserts of the orders" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RCSI makes READ COMMITTED readers use row versions, so they don't take shared locks — no app changes. NOLOCK ([[b]]) allows dirty and inconsistent reads; SERIALIZABLE ([[c]]) increases blocking; statistics ([[d]]) are unrelated." },
+      "explanation": { "en": "Readers then use row versions and take no shared locks, without a change in the code. SERIALIZABLE ([[b]]) keeps more locks and for longer, NOLOCK ([[c]]) can return wrong data, and TABLOCK ([[d]]) locks the whole table for each insert." },
       "example": { "en": "ALTER DATABASE Sales SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/reader-writer"
     },
     {
       "id": "d2-conc-0003",
@@ -53,7 +54,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Each level closes one more anomaly: READ COMMITTED stops dirty reads, REPEATABLE READ stops non-repeatable reads, SERIALIZABLE stops phantoms. SNAPSHOT also prevents all three via versioning." },
       "example": { "en": "The classic isolation ladder." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"],
+      "diagram": "d2-config-concurrency/isolation-anomalies"
     },
     {
       "id": "d2-conc-0004",
@@ -69,7 +71,8 @@
       "answer": ["a"],
       "explanation": { "en": "SNAPSHOT gives transaction-level consistency via versioning. RCSI ([[b]]) is consistent per statement — the second SELECT may see newer commits. READ UNCOMMITTED ([[c]]) is inconsistent; SERIALIZABLE ([[d]]) is consistent but blocks writers." },
       "example": { "en": "ALTER DATABASE … SET ALLOW_SNAPSHOT_ISOLATION ON; SET TRANSACTION ISOLATION LEVEL SNAPSHOT;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/snapshot-conflict"
     },
     {
       "id": "d2-conc-0005",
@@ -77,15 +80,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Under SNAPSHOT isolation, a transaction updates a row that another transaction modified and committed after the first one started. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "The update fails with an update conflict error (3960) and the transaction is rolled back" } },
-        { "id": "b", "text": { "en": "The update silently overwrites the other change" } },
-        { "id": "c", "text": { "en": "The update waits forever" } },
-        { "id": "d", "text": { "en": "Both changes are merged" } }
+        { "id": "a", "text": { "en": "It fails with error 3960 and is rolled back" } },
+        { "id": "b", "text": { "en": "It waits until the other transaction ends" } },
+        { "id": "c", "text": { "en": "It overwrites the change of the other one" } },
+        { "id": "d", "text": { "en": "It combines the changes of the two" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SNAPSHOT detects write-write conflicts and raises error 3960 instead of losing updates. Apps should catch it and retry. RCSI doesn't raise this error — it blocks on the writer's lock instead." },
+      "explanation": { "en": "SNAPSHOT finds the conflict instead of losing an update, so the application should try again. The other transaction has already ended, so there's nothing to wait for ([[b]]), and changes are neither lost ([[c]]) nor combined ([[d]])." },
       "example": { "en": "Retry logic: IF ERROR_NUMBER() = 3960 … retry the transaction." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/snapshot-conflict"
     },
     {
       "id": "d2-conc-0006",
@@ -101,7 +105,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no", "s4": "yes" },
       "explanation": { "en": "RCSI is default-on in Azure SQL Database, gives statement-level versioned reads and stores versions (tempdb or the ADR persistent version store). Writers still take exclusive locks, so two writers on the same row still block each other." },
       "example": { "en": "SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME();" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/reader-writer"
     },
     {
       "id": "d2-conc-0007",
@@ -109,15 +114,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two users load the same product, each changes the price, and the second save overwrites the first without warning. Which pattern prevents this lost update in a web app?" },
       "options": [
-        { "id": "a", "text": { "en": "Optimistic concurrency with a rowversion column checked in the UPDATE's WHERE clause" } },
-        { "id": "b", "text": { "en": "Use NOLOCK on the read" } },
-        { "id": "c", "text": { "en": "Hold a transaction open while the user edits" } },
-        { "id": "d", "text": { "en": "Increase the lock timeout" } }
+        { "id": "a", "text": { "en": "A rowversion column that the UPDATE checks" } },
+        { "id": "b", "text": { "en": "A NOLOCK hint when the product is read" } },
+        { "id": "c", "text": { "en": "A transaction that is open during the edit" } },
+        { "id": "d", "text": { "en": "A longer lock timeout for both users" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Checking the original rowversion detects that the row changed; zero affected rows signals a conflict. NOLOCK ([[b]]) worsens consistency; long transactions during user think-time ([[c]]) cause blocking; lock timeouts ([[d]]) don't detect conflicts." },
+      "explanation": { "en": "If the version has changed, the UPDATE finds no row, and the app can show a message. NOLOCK ([[b]]) reads data that isn't committed, an open transaction ([[c]]) blocks others while someone is thinking, and a timeout ([[d]]) doesn't notice the conflict." },
       "example": { "en": "UPDATE … WHERE ProductId = @id AND RowVer = @orig; IF @@ROWCOUNT = 0 → conflict." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"],
+      "diagram": "d2-config-concurrency/rowversion-update"
     },
     {
       "id": "d2-conc-0008",
@@ -125,13 +131,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is a major risk of using WITH (NOLOCK) on reporting queries?" },
       "options": [
-        { "id": "a", "text": { "en": "Dirty reads plus rows read twice or skipped during page splits" } },
-        { "id": "b", "text": { "en": "It causes deadlocks on every query" } },
-        { "id": "c", "text": { "en": "It encrypts data" } },
-        { "id": "d", "text": { "en": "It disables indexes" } }
+        { "id": "a", "text": { "en": "Rows can be uncommitted, missing or counted twice" } },
+        { "id": "b", "text": { "en": "Rows can be locked until the report has finished" } },
+        { "id": "c", "text": { "en": "Rows can come from an old version of the table" } },
+        { "id": "d", "text": { "en": "Rows can be returned without using an index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "NOLOCK (READ UNCOMMITTED) can return uncommitted data and, during allocation-order scans, duplicate or missing rows. RCSI is usually the correct fix for reader/writer blocking." },
+      "explanation": { "en": "The hint reads without shared locks while others change the data. So it doesn't lock rows ([[b]]), old versions ([[c]]) are what READ_COMMITTED_SNAPSHOT returns, and indexes are used as usual ([[d]])." },
       "example": { "en": "Financial totals computed with NOLOCK can be simply wrong." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table"]
     },
@@ -141,15 +147,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Which two mechanisms make up optimized locking?" },
       "options": [
-        { "id": "a", "text": { "en": "Transaction ID (TID) locking and lock after qualification (LAQ)" } },
-        { "id": "b", "text": { "en": "NOLOCK and READPAST hints" } },
-        { "id": "c", "text": { "en": "Page compression and columnstore" } },
-        { "id": "d", "text": { "en": "Snapshot isolation and SERIALIZABLE" } }
+        { "id": "a", "text": { "en": "TID locking and lock after qualification" } },
+        { "id": "b", "text": { "en": "Page locks and escalation by partition" } },
+        { "id": "c", "text": { "en": "Row versions and SERIALIZABLE isolation" } },
+        { "id": "d", "text": { "en": "NOLOCK and READPAST as table hints" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Optimized locking uses TID locking (one lock per transaction instead of many row locks held to the end) and LAQ (rows are evaluated against the predicate using the latest committed version before locking). It reduces lock memory, escalation and blocking." },
+      "explanation": { "en": "A transaction holds one lock on its id instead of many row locks, and rows are locked only after they match. Page locks and escalation ([[b]]) are the older way, SERIALIZABLE ([[c]]) adds locks, and the hints ([[d]]) are written into single queries." },
       "example": { "en": "Available in Azure SQL Database, SQL database in Fabric and SQL Server 2025; requires ADR." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"],
+      "diagram": "d2-config-concurrency/lock-escalation"
     },
     {
       "id": "d2-conc-0010",
@@ -157,13 +164,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which feature is a prerequisite for optimized locking?" },
       "options": [
-        { "id": "a", "text": { "en": "Accelerated Database Recovery (ADR)" } },
-        { "id": "b", "text": { "en": "Query Store" } },
-        { "id": "c", "text": { "en": "Always Encrypted" } },
-        { "id": "d", "text": { "en": "Columnstore indexes" } }
+        { "id": "a", "text": { "en": "Accelerated database recovery" } },
+        { "id": "b", "text": { "en": "Query Store in read-write mode" } },
+        { "id": "c", "text": { "en": "Delayed durability" } },
+        { "id": "d", "text": { "en": "Snapshot isolation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Optimized locking depends on ADR's persistent version store. RCSI is strongly recommended for lock-after-qualification benefits, but ADR is the hard prerequisite." },
+      "explanation": { "en": "Optimized locking needs its version store. READ_COMMITTED_SNAPSHOT is recommended too, but not required. The Query Store ([[b]]) records queries, delayed durability ([[c]]) is about writing the log, and the SNAPSHOT level ([[d]]) isn't a condition." },
       "example": { "en": "ALTER DATABASE CURRENT SET ACCELERATED_DATABASE_RECOVERY = ON; then OPTIMIZED_LOCKING = ON (SQL Server 2025)." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"]
     },
@@ -178,21 +185,21 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "ALLOW_SNAPSHOT_ISOLATION" } },
-            { "id": "c2", "text": { "en": "READ_ONLY" } },
-            { "id": "c3", "text": { "en": "AUTO_SHRINK" } }
+            { "id": "c2", "text": { "en": "READ_COMMITTED_SNAPSHOT" } },
+            { "id": "c3", "text": { "en": "AUTO_UPDATE_STATISTICS" } }
           ]
         },
         {
           "id": "b2", "label": { "en": "BLANK2" },
           "choices": [
             { "id": "c1", "text": { "en": "SNAPSHOT" } },
-            { "id": "c2", "text": { "en": "READ UNCOMMITTED" } },
-            { "id": "c3", "text": { "en": "REPEATABLE READ" } }
+            { "id": "c2", "text": { "en": "REPEATABLE READ" } },
+            { "id": "c3", "text": { "en": "SERIALIZABLE" } }
           ]
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "SNAPSHOT isolation requires ALLOW_SNAPSHOT_ISOLATION ON, then the session sets SNAPSHOT. READ_ONLY and AUTO_SHRINK are unrelated; REPEATABLE READ uses locks, not versions." },
+      "explanation": { "en": "The database has to allow the level, and the session has to choose it. READ_COMMITTED_SNAPSHOT gives row versions per statement and not per transaction, and AUTO_UPDATE_STATISTICS is about estimates. REPEATABLE READ and SERIALIZABLE use locks instead of versions." },
       "example": { "en": "Both SELECTs see data as of the transaction's start." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
     },
@@ -202,15 +209,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is lock escalation?" },
       "options": [
-        { "id": "a", "text": { "en": "Converting many fine-grained (row/page) locks on an object into a table (or partition) lock to save memory" } },
-        { "id": "b", "text": { "en": "Raising a session's priority" } },
-        { "id": "c", "text": { "en": "Converting shared locks to NOLOCK" } },
-        { "id": "d", "text": { "en": "Moving locks to tempdb" } }
+        { "id": "a", "text": { "en": "Many row locks are replaced by one table lock" } },
+        { "id": "b", "text": { "en": "A shared lock is replaced by an exclusive lock" } },
+        { "id": "c", "text": { "en": "A lock is moved from memory to tempdb" } },
+        { "id": "d", "text": { "en": "A session gets a higher priority for its locks" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When a statement acquires roughly 5,000 locks on one object (or memory pressure occurs), SQL Server escalates to a coarser lock, which can block other sessions. Batching large modifications and optimized locking reduce escalation." },
+      "explanation": { "en": "It happens at about 5,000 locks on one object and saves memory, but it can block others. A change from shared to exclusive ([[b]]) is a lock conversion, locks stay in memory ([[c]]), and the priority ([[d]]) matters in deadlocks." },
       "example": { "en": "Delete in batches of 4,000 rows to stay below the escalation threshold." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/lock-escalation"
     },
     {
       "id": "d2-conc-0013",
@@ -218,13 +226,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why do UPDATE statements take U (update) locks while searching for rows?" },
       "options": [
-        { "id": "a", "text": { "en": "To prevent conversion deadlocks where two sessions hold S locks and both try to convert to X" } },
-        { "id": "b", "text": { "en": "To allow dirty reads" } },
-        { "id": "c", "text": { "en": "To speed up inserts" } },
-        { "id": "d", "text": { "en": "U locks are only used in tempdb" } }
+        { "id": "a", "text": { "en": "So that two sessions cannot both wait to change a row" } },
+        { "id": "b", "text": { "en": "So that other sessions can read uncommitted data" } },
+        { "id": "c", "text": { "en": "So that the search can read rows without a lock" } },
+        { "id": "d", "text": { "en": "So that an insert needs no lock of its own" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Only one session can hold a U lock on a resource, so two updaters can't both hold read locks and then deadlock converting to exclusive. The UPDLOCK hint applies the same idea to read-then-write patterns." },
+      "explanation": { "en": "Only one session gets the U lock. With shared locks, both could read the row and then wait for each other, which is a deadlock. A U lock doesn't allow dirty reads ([[b]]), it is a lock ([[c]]), and inserts ([[d]]) take exclusive locks." },
       "example": { "en": "SELECT … FROM dbo.Counter WITH (UPDLOCK, HOLDLOCK) WHERE Id = 1; UPDATE dbo.Counter …" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -234,13 +242,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two isolation options use row versioning? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "READ COMMITTED with READ_COMMITTED_SNAPSHOT ON" } },
+        { "id": "a", "text": { "en": "READ COMMITTED with RCSI turned on" } },
         { "id": "b", "text": { "en": "SNAPSHOT" } },
         { "id": "c", "text": { "en": "REPEATABLE READ" } },
         { "id": "d", "text": { "en": "SERIALIZABLE" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "RCSI and SNAPSHOT both read row versions. REPEATABLE READ and SERIALIZABLE rely on locks held until commit." },
+      "explanation": { "en": "RCSI gives the state at the start of the statement, SNAPSHOT the state at the start of the transaction. REPEATABLE READ ([[c]]) and SERIALIZABLE ([[d]]) keep locks until the end instead." },
       "example": { "en": "Versioning trades tempdb/PVS storage for less blocking." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -250,13 +258,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A database uses REGEXP_LIKE but the function isn't recognized. Which configuration change is required?" },
       "options": [
-        { "id": "a", "text": { "en": "Set the database compatibility level to 170" } },
-        { "id": "b", "text": { "en": "Enable RCSI" } },
-        { "id": "c", "text": { "en": "Turn on Query Store" } },
-        { "id": "d", "text": { "en": "Set MAXDOP to 1" } }
+        { "id": "a", "text": { "en": "A compatibility level of 170" } },
+        { "id": "b", "text": { "en": "The setting PREVIEW_FEATURES" } },
+        { "id": "c", "text": { "en": "The option QUERY_STORE" } },
+        { "id": "d", "text": { "en": "A MAXDOP value of 1" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REGEXP_LIKE requires compatibility level 170. Compatibility level also gates many optimizer features. The other settings don't affect function availability." },
+      "explanation": { "en": "REGEXP_LIKE works from level 170 on. It isn't a preview feature ([[b]]), and neither the Query Store ([[c]]) nor the number of processors ([[d]]) decides which functions exist." },
       "example": { "en": "ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 170;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -282,13 +290,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "After upgrading compatibility level, a few critical queries regress because of the new cardinality estimator. What is the most targeted mitigation?" },
       "options": [
-        { "id": "a", "text": { "en": "Use Query Store to force the previous good plan or apply a USE HINT('FORCE_LEGACY_CARDINALITY_ESTIMATION') to those queries" } },
-        { "id": "b", "text": { "en": "Downgrade the whole server" } },
-        { "id": "c", "text": { "en": "Disable statistics" } },
-        { "id": "d", "text": { "en": "Enable NOLOCK everywhere" } }
+        { "id": "a", "text": { "en": "Use the old plan or estimator for these queries alone" } },
+        { "id": "b", "text": { "en": "Use the old estimator for each query of the database" } },
+        { "id": "c", "text": { "en": "Turn off the statistics that these queries use" } },
+        { "id": "d", "text": { "en": "Go back to the old version of the server" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fix only what regressed: plan forcing or a query-level hint (or a Query Store hint without code changes). Database-wide LEGACY_CARDINALITY_ESTIMATION is broader; downgrading or disabling stats is drastic and harmful." },
+      "explanation": { "en": "Force the plan in the Query Store, or add the hint FORCE_LEGACY_CARDINALITY_ESTIMATION. The setting for the whole database ([[b]]) also changes the queries that got better, without statistics ([[c]]) estimates get worse, and a downgrade ([[d]]) is far too much." },
       "example": { "en": "EXEC sp_query_store_set_hints @query_id = 42, @query_hints = N'OPTION(USE HINT(''FORCE_LEGACY_CARDINALITY_ESTIMATION''))';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints"]
     },
@@ -312,7 +320,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Serverless pauses when idle; Hyperscale handles very large databases with fast scaling and named replicas; Business Critical offers local SSD latency and a built-in readable secondary; elastic pools share resources across many databases." },
       "example": { "en": "Recommendations depend on size, latency, usage pattern and density." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-vcore"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-vcore"],
+      "diagram": "d2-config-concurrency/azure-tier"
     },
     {
       "id": "d2-conc-0019",
@@ -320,13 +329,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does Accelerated Database Recovery (ADR) primarily improve?" },
       "options": [
-        { "id": "a", "text": { "en": "Near-instant transaction rollback and fast database recovery regardless of long-running transactions" } },
-        { "id": "b", "text": { "en": "Query compilation speed" } },
-        { "id": "c", "text": { "en": "Backup compression" } },
-        { "id": "d", "text": { "en": "Index rebuild speed" } }
+        { "id": "a", "text": { "en": "The time for a rollback and for recovery" } },
+        { "id": "b", "text": { "en": "The time for a backup and for a restore" } },
+        { "id": "c", "text": { "en": "The time for compiling a query" } },
+        { "id": "d", "text": { "en": "The time for rebuilding an index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ADR uses a persistent version store so rollbacks and crash recovery don't need to undo huge amounts of log. It's on by default in Azure SQL and is the foundation for optimized locking." },
+      "explanation": { "en": "Row versions in the database make it unnecessary to undo a long transaction step by step. Backups ([[b]]), compiling ([[c]]) and index rebuilds ([[d]]) are as fast as before." },
       "example": { "en": "Killing a 2-hour update finishes rollback almost immediately with ADR." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/accelerated-database-recovery-concepts"]
     },
@@ -343,7 +352,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "SERIALIZABLE takes key-range locks until commit — preventing phantoms at the cost of concurrency. It's lock-based; SNAPSHOT is the versioning alternative." },
       "example": { "en": "HOLDLOCK is the table-hint equivalent of SERIALIZABLE." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"],
+      "diagram": "d2-config-concurrency/isolation-anomalies"
     },
     {
       "id": "d2-conc-0021",
@@ -351,13 +361,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure reads the next invoice number and increments it in a separate statement. Under load, duplicates appear. What fixes it with minimal blocking?" },
       "options": [
-        { "id": "a", "text": { "en": "Do the read and increment atomically, e.g. UPDATE … SET @n = Next = Next + 1, or use a SEQUENCE" } },
-        { "id": "b", "text": { "en": "Add NOLOCK to the read" } },
-        { "id": "c", "text": { "en": "Use READ UNCOMMITTED" } },
-        { "id": "d", "text": { "en": "Run the procedure less often" } }
+        { "id": "a", "text": { "en": "Read and increase the number in one UPDATE" } },
+        { "id": "b", "text": { "en": "Read the number again after the UPDATE" } },
+        { "id": "c", "text": { "en": "Read the number with NOLOCK before the UPDATE" } },
+        { "id": "d", "text": { "en": "Read the number with READ UNCOMMITTED" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A single UPDATE that returns the new value (or OUTPUT inserted.Next) is atomic; a SEQUENCE is purpose-built. NOLOCK/READ UNCOMMITTED make races worse." },
+      "explanation": { "en": "One statement can't be interrupted between the two steps, and a SEQUENCE is another good way. Reading it afterwards ([[b]]) can return the number of another session, and NOLOCK ([[c]]) and READ UNCOMMITTED ([[d]]) make the problem worse." },
       "example": { "en": "UPDATE dbo.Counters SET @next = NextNo = NextNo + 1 WHERE Name = 'Invoice';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers"]
     },
@@ -367,15 +377,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "With optimized locking and RCSI, an UPDATE with WHERE Status = 'Open' scans many rows. How does lock after qualification (LAQ) reduce blocking?" },
       "options": [
-        { "id": "a", "text": { "en": "It evaluates the predicate on the latest committed version without locks and only locks rows that qualify" } },
-        { "id": "b", "text": { "en": "It skips the WHERE clause" } },
-        { "id": "c", "text": { "en": "It escalates to a table lock early" } },
-        { "id": "d", "text": { "en": "It reads uncommitted rows" } }
+        { "id": "a", "text": { "en": "It locks only the rows that match the condition" } },
+        { "id": "b", "text": { "en": "It locks the whole table before the search begins" } },
+        { "id": "c", "text": { "en": "It reads rows that are not committed yet" } },
+        { "id": "d", "text": { "en": "It leaves out the condition for locked rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LAQ avoids taking update locks on every scanned row; only qualifying rows are locked, so the UPDATE no longer blocks on (or blocks) unrelated rows. It doesn't read uncommitted data." },
+      "explanation": { "en": "The condition is checked on the last committed version first. That's the opposite of a table lock ([[b]]), uncommitted data isn't read ([[c]]), and the condition is checked for each row ([[d]])." },
       "example": { "en": "Fewer lock waits for concurrent updates on different rows of the same table." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"],
+      "diagram": "d2-config-concurrency/lock-escalation"
     },
     {
       "id": "d2-conc-0023",
@@ -391,7 +402,8 @@
       "answer": ["a"],
       "explanation": { "en": "rowversion (formerly timestamp) is a database-wide, automatically incremented binary value updated on every row change. datetime2 isn't updated automatically, GUIDs don't change, sql_variant is a generic container." },
       "example": { "en": "EF Core maps rowversion as a concurrency token with [Timestamp]." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"],
+      "diagram": "d2-config-concurrency/rowversion-update"
     },
     {
       "id": "d2-conc-0024",
@@ -399,13 +411,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is a cost of enabling RCSI or SNAPSHOT isolation?" },
       "options": [
-        { "id": "a", "text": { "en": "Version store growth (tempdb or the ADR persistent version store) and a small per-row versioning overhead" } },
-        { "id": "b", "text": { "en": "All queries become serializable" } },
-        { "id": "c", "text": { "en": "Indexes are dropped" } },
-        { "id": "d", "text": { "en": "Backups stop working" } }
+        { "id": "a", "text": { "en": "Old row versions need space and some extra work" } },
+        { "id": "b", "text": { "en": "Readers have to wait until a writer has finished" } },
+        { "id": "c", "text": { "en": "Queries run with the level SERIALIZABLE" } },
+        { "id": "d", "text": { "en": "Indexes have to be created again once" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Row versioning needs storage for old versions and adds row overhead (versioning info). Long-running transactions can make the version store grow. It doesn't change isolation semantics to serializable or affect indexes/backups." },
+      "explanation": { "en": "The versions are in tempdb or, with accelerated database recovery, in the database. Readers don't wait for writers ([[b]]), that's the purpose. The isolation isn't as strict as SERIALIZABLE ([[c]]), and the indexes stay as they are ([[d]])." },
       "example": { "en": "Monitor with sys.dm_tran_version_store_space_usage." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -423,7 +435,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "No locks are held during user think-time; the WHERE clause detects changes at save time. A zero row count means someone else updated the row." },
       "example": { "en": "EF Core throws DbUpdateConcurrencyException in step 4." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql"],
+      "diagram": "d2-config-concurrency/rowversion-update"
     },
     {
       "id": "d2-conc-0026",
@@ -431,13 +444,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which setting caps the number of processors a query can use in parallel for a single database in Azure SQL?" },
       "options": [
-        { "id": "a", "text": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = n" } },
-        { "id": "b", "text": { "en": "sp_configure 'max server memory'" } },
-        { "id": "c", "text": { "en": "SET NOCOUNT ON" } },
-        { "id": "d", "text": { "en": "ALTER DATABASE … SET AUTO_CLOSE ON" } }
+        { "id": "a", "text": { "en": "ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 4;" } },
+        { "id": "b", "text": { "en": "ALTER DATABASE CURRENT SET MAXDOP = 4;" } },
+        { "id": "c", "text": { "en": "EXEC sp_configure 'max degree of parallelism', 4;" } },
+        { "id": "d", "text": { "en": "EXEC sp_configure 'cost threshold for parallelism', 4;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Database scoped MAXDOP controls parallelism per database (server-level sp_configure isn't available in Azure SQL Database). The other settings don't control parallelism." },
+      "explanation": { "en": "This is a setting for one database. MAXDOP isn't an option of ALTER DATABASE … SET ([[b]]), and sp_configure isn't available in Azure SQL Database ([[c,d]]); on SQL Server it would change the whole instance." },
       "example": { "en": "Azure SQL Database new databases default to MAXDOP 8." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-scoped-configuration-transact-sql"]
     },
@@ -463,13 +476,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A long-running SNAPSHOT transaction stays open for hours. What side effect is most likely?" },
       "options": [
-        { "id": "a", "text": { "en": "The version store can't be cleaned up and keeps growing" } },
-        { "id": "b", "text": { "en": "All writers are blocked" } },
-        { "id": "c", "text": { "en": "Statistics are deleted" } },
-        { "id": "d", "text": { "en": "The database switches to READ_ONLY" } }
+        { "id": "a", "text": { "en": "Old row versions cannot be removed and need space" } },
+        { "id": "b", "text": { "en": "Old locks cannot be released and block writers" } },
+        { "id": "c", "text": { "en": "Old statistics cannot be updated and get worse" } },
+        { "id": "d", "text": { "en": "Old plans cannot be removed and fill the cache" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Versions must be kept as long as an active transaction might need them, so old versions accumulate. Writers aren't blocked by snapshot readers." },
+      "explanation": { "en": "The open transaction could still need each version since its start. It holds no locks that block writers ([[b]]), and statistics ([[c]]) and plans ([[d]]) don't depend on it." },
       "example": { "en": "Find culprits with sys.dm_tran_active_snapshot_database_transactions." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -479,13 +492,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which table hint lets a queue reader skip rows locked by other readers so multiple workers can dequeue concurrently?" },
       "options": [
-        { "id": "a", "text": { "en": "READPAST (typically with UPDLOCK, ROWLOCK)" } },
+        { "id": "a", "text": { "en": "READPAST" } },
         { "id": "b", "text": { "en": "NOLOCK" } },
-        { "id": "c", "text": { "en": "TABLOCKX" } },
-        { "id": "d", "text": { "en": "HOLDLOCK" } }
+        { "id": "c", "text": { "en": "HOLDLOCK" } },
+        { "id": "d", "text": { "en": "TABLOCKX" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "READPAST skips locked rows, so each worker claims different rows. NOLOCK reads uncommitted rows (two workers could grab the same item); TABLOCKX and HOLDLOCK increase blocking." },
+      "explanation": { "en": "It's often used with UPDLOCK and ROWLOCK, so each worker gets its own rows. With NOLOCK ([[b]]) two workers could take the same row, HOLDLOCK ([[c]]) keeps locks for longer, and TABLOCKX ([[d]]) locks the whole table." },
       "example": { "en": "DELETE TOP (1) FROM dbo.Queue WITH (ROWLOCK, READPAST, UPDLOCK) OUTPUT deleted.*;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table"]
     },
@@ -496,12 +509,12 @@
       "text": { "en": "Which statement sets the isolation level for the current session?" },
       "options": [
         { "id": "a", "text": { "en": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;" } },
-        { "id": "b", "text": { "en": "ALTER SESSION SET ISOLATION = REPEATABLE;" } },
-        { "id": "c", "text": { "en": "BEGIN TRAN ISOLATION REPEATABLE;" } },
-        { "id": "d", "text": { "en": "SET ISOLATION REPEATABLE READ;" } }
+        { "id": "b", "text": { "en": "ALTER SESSION SET ISOLATION_LEVEL = REPEATABLE READ;" } },
+        { "id": "c", "text": { "en": "BEGIN TRANSACTION WITH ISOLATION REPEATABLE READ;" } },
+        { "id": "d", "text": { "en": "SET ISOLATION LEVEL TO REPEATABLE READ;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SET TRANSACTION ISOLATION LEVEL is the T-SQL syntax. ALTER SESSION is Oracle; the others don't exist." },
+      "explanation": { "en": "The level is valid for the session until it's changed. ALTER SESSION ([[b]]) belongs to Oracle, BEGIN TRANSACTION has no such option ([[c]]), and the word TRANSACTION can't be left out ([[d]])." },
       "example": { "en": "Set in an ad-hoc batch, the level persists for the session until changed." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
     },
@@ -511,13 +524,13 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "A batch DELETE of 10 million rows blocks the OLTP workload for minutes. Which two changes reduce the impact? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Delete in smaller batches in a loop to avoid lock escalation and long transactions" } },
-        { "id": "b", "text": { "en": "Use partition switching/truncation if the rows map to whole partitions" } },
-        { "id": "c", "text": { "en": "Wrap the delete in SERIALIZABLE isolation" } },
-        { "id": "d", "text": { "en": "Add NOLOCK to the delete" } }
+        { "id": "a", "text": { "en": "Delete the rows in small batches" } },
+        { "id": "b", "text": { "en": "Remove whole partitions with TRUNCATE" } },
+        { "id": "c", "text": { "en": "Delete the rows with SERIALIZABLE" } },
+        { "id": "d", "text": { "en": "Add NOLOCK to the table in the DELETE" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Batching keeps lock counts and log usage small; partition operations remove data as metadata changes. SERIALIZABLE increases locking; NOLOCK can't be used for the target of a DELETE." },
+      "explanation": { "en": "Small batches avoid a table lock, and emptying a partition changes only metadata. SERIALIZABLE ([[c]]) adds locks, and NOLOCK isn't allowed for the table that is changed ([[d]])." },
       "example": { "en": "WHILE 1=1 BEGIN DELETE TOP (4000) FROM dbo.Log WHERE LoggedAt < @cutoff; IF @@ROWCOUNT = 0 BREAK; END" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -527,13 +540,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A stored procedure runs SET TRANSACTION ISOLATION LEVEL SERIALIZABLE and then returns. The caller was at READ COMMITTED. What isolation level does the caller have afterwards?" },
       "options": [
-        { "id": "a", "text": { "en": "READ COMMITTED — a level set inside a procedure or trigger reverts when the module returns" } },
-        { "id": "b", "text": { "en": "SERIALIZABLE for the rest of the session" } },
-        { "id": "c", "text": { "en": "READ UNCOMMITTED" } },
-        { "id": "d", "text": { "en": "The session is disconnected" } }
+        { "id": "a", "text": { "en": "READ COMMITTED, as before the call" } },
+        { "id": "b", "text": { "en": "READ UNCOMMITTED, which is the default" } },
+        { "id": "c", "text": { "en": "SERIALIZABLE, until the session ends" } },
+        { "id": "d", "text": { "en": "SERIALIZABLE, until the next transaction" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Documented behavior: if SET TRANSACTION ISOLATION LEVEL is issued in a stored procedure or trigger, the level is reset to the one in effect when the module was invoked once it returns. Set in an ad-hoc batch, it persists for the session." },
+      "explanation": { "en": "When a procedure or trigger ends, the earlier level comes back. READ UNCOMMITTED isn't the default ([[b]]), and the change lasts only until the procedure returns ([[c,d]]); in a normal batch it would last for the session." },
       "example": { "en": "In .NET, prefer setting IsolationLevel explicitly on SqlTransaction/TransactionScope for each unit of work." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
     },
@@ -562,7 +575,7 @@
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "170 is the SQL Server 2025 compatibility level. PREVIEW_FEATURES enables SQL Server 2025 preview features such as vector indexes and JSON indexes. Legacy CE and AUTO_SHRINK aren't related." },
+      "explanation": { "en": "170 is the SQL Server 2025 compatibility level. PREVIEW_FEATURES enables SQL Server 2025 preview features such as vector indexes and half-precision (float16) vectors. Legacy CE and AUTO_SHRINK aren't related." },
       "example": { "en": "Azure SQL Database exposes vector indexes as GA without the preview switch." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-scoped-configuration-transact-sql"]
     },
@@ -572,15 +585,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about Business Critical service tier in Azure SQL Database is true?" },
       "options": [
-        { "id": "a", "text": { "en": "It uses local SSD storage with multiple replicas and includes a free readable secondary for read scale-out" } },
-        { "id": "b", "text": { "en": "It auto-pauses when idle" } },
-        { "id": "c", "text": { "en": "It is the cheapest tier" } },
-        { "id": "d", "text": { "en": "It supports databases up to 100 TB" } }
+        { "id": "a", "text": { "en": "It has local SSD storage and a readable replica" } },
+        { "id": "b", "text": { "en": "It has the lowest price of the service tiers" } },
+        { "id": "c", "text": { "en": "It pauses when nobody uses the database" } },
+        { "id": "d", "text": { "en": "It supports the largest databases of the tiers" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Business Critical is designed for low-latency OLTP with an Always On-style architecture, including a read-only replica accessible via ApplicationIntent=ReadOnly. Auto-pause is serverless; very large sizes are Hyperscale." },
+      "explanation": { "en": "Reads can go to the replica with ApplicationIntent=ReadOnly. The price is higher than for General Purpose ([[b]]), pausing ([[c]]) is a feature of serverless, and the largest databases ([[d]]) are possible with Hyperscale." },
       "example": { "en": "Connection string: ApplicationIntent=ReadOnly to route reports to the secondary." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-business-critical"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-business-critical"],
+      "diagram": "d2-config-concurrency/azure-tier"
     },
     {
       "id": "d2-conc-0035",
@@ -595,7 +609,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "yes" },
       "explanation": { "en": "RCSI is per statement: each read sees the latest committed version at statement start, so the second read sees T2's change (a non-repeatable read) without blocking. SNAPSHOT keeps the transaction-start view." },
       "example": { "en": "Choose SNAPSHOT when multi-statement consistency matters." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"],
+      "diagram": "d2-config-concurrency/reader-writer"
     },
     {
       "id": "d2-conc-0036",
@@ -603,13 +618,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which SQL Server 2022+ feature, enabled by compatibility level 160, keeps several cached plans for one parameterized query to handle skewed parameter values?" },
       "options": [
-        { "id": "a", "text": { "en": "Parameter Sensitive Plan (PSP) optimization" } },
-        { "id": "b", "text": { "en": "Optimized locking" } },
-        { "id": "c", "text": { "en": "Accelerated Database Recovery" } },
-        { "id": "d", "text": { "en": "Batch mode on rowstore" } }
+        { "id": "a", "text": { "en": "Parameter sensitive plan optimization" } },
+        { "id": "b", "text": { "en": "Optional parameter plan optimization" } },
+        { "id": "c", "text": { "en": "Cardinality estimation feedback" } },
+        { "id": "d", "text": { "en": "Degree of parallelism feedback" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "PSP optimization creates plan variants for different cardinality ranges of a parameter, reducing parameter-sniffing problems. The other features address locking, recovery and execution mode." },
+      "explanation": { "en": "PSP keeps plans for ranges of a parameter, which helps with skewed data. The version for optional parameters ([[b]]) came with level 170 and is about conditions such as @p IS NULL, and the two kinds of feedback ([[c,d]]) correct a plan but don't keep several." },
       "example": { "en": "A query for a tiny customer and a huge customer can each get an appropriate plan." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/parameter-sensitive-plan-optimization"]
     },
@@ -619,15 +634,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An Azure SQL Database serverless database takes seconds to respond to the first query each morning. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "It auto-paused when idle and resumes on the first connection" } },
-        { "id": "b", "text": { "en": "Statistics were dropped" } },
-        { "id": "c", "text": { "en": "RCSI was disabled overnight" } },
-        { "id": "d", "text": { "en": "Indexes rebuild at startup" } }
+        { "id": "a", "text": { "en": "It was paused and has to start again" } },
+        { "id": "b", "text": { "en": "It lost its statistics during the night" } },
+        { "id": "c", "text": { "en": "It rebuilt its indexes during the night" } },
+        { "id": "d", "text": { "en": "It moved to another zone during the night" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Serverless can auto-pause after an inactivity delay to save compute cost; resume adds latency. If that's unacceptable, disable auto-pause or use provisioned compute." },
+      "explanation": { "en": "Serverless pauses after a time without use, which saves money. Turn off auto-pause if this is a problem. Statistics ([[b]]) and indexes ([[c]]) don't change by themselves at night, and a move ([[d]]) wouldn't happen each day." },
       "example": { "en": "Set auto-pause delay to -1 to disable it." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview"],
+      "diagram": "d2-config-concurrency/azure-tier"
     },
     {
       "id": "d2-conc-0038",
@@ -657,13 +673,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about the persistent version store (PVS) is true?" },
       "options": [
-        { "id": "a", "text": { "en": "With ADR enabled, row versions are stored in the user database's PVS rather than tempdb" } },
-        { "id": "b", "text": { "en": "PVS stores backups" } },
-        { "id": "c", "text": { "en": "PVS is only used by columnstore" } },
-        { "id": "d", "text": { "en": "PVS replaces the transaction log" } }
+        { "id": "a", "text": { "en": "It keeps row versions in the user database" } },
+        { "id": "b", "text": { "en": "It keeps row versions in tempdb" } },
+        { "id": "c", "text": { "en": "It keeps the backups of the database" } },
+        { "id": "d", "text": { "en": "It takes the place of the transaction log" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ADR introduces a persistent version store inside the database, used for row versioning and fast rollback. It doesn't hold backups, isn't columnstore-specific, and the log still exists." },
+      "explanation": { "en": "It comes with accelerated database recovery. Without that, the versions are in tempdb ([[b]]). It isn't for backups ([[c]]), and the transaction log is still needed ([[d]])." },
       "example": { "en": "Monitor with sys.dm_tran_persistent_version_store_stats." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/accelerated-database-recovery-concepts"]
     },
@@ -673,13 +689,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A check-then-insert procedure ('if the username doesn't exist, insert it') occasionally creates duplicates under concurrency. What's the most robust fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a UNIQUE constraint and handle the duplicate-key error (optionally use UPDLOCK, HOLDLOCK on the existence check)" } },
-        { "id": "b", "text": { "en": "Use NOLOCK on the existence check" } },
-        { "id": "c", "text": { "en": "Use READ UNCOMMITTED" } },
-        { "id": "d", "text": { "en": "Add a delay before inserting" } }
+        { "id": "a", "text": { "en": "A UNIQUE constraint, and code for its error" } },
+        { "id": "b", "text": { "en": "A NOLOCK hint on the check of the name" } },
+        { "id": "c", "text": { "en": "A short delay between the check and the insert" } },
+        { "id": "d", "text": { "en": "A READ UNCOMMITTED level for the procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Only a constraint guarantees uniqueness; key-range locking (UPDLOCK, HOLDLOCK) can serialize the check-and-insert window. NOLOCK, READ UNCOMMITTED and delays don't close the race." },
+      "explanation": { "en": "Only the constraint works in each case; UPDLOCK and HOLDLOCK on the check can help in addition. NOLOCK ([[b]]) and READ UNCOMMITTED ([[d]]) don't stop a second session, and a delay ([[c]]) makes the gap even longer." },
       "example": { "en": "IF NOT EXISTS (SELECT 1 FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE UserName = @u) INSERT …" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table"]
     },
@@ -705,13 +721,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Reporting queries overload a Business Critical database's primary. What's the simplest way to offload them?" },
       "options": [
-        { "id": "a", "text": { "en": "Route them to the built-in readable secondary using ApplicationIntent=ReadOnly" } },
-        { "id": "b", "text": { "en": "Use NOLOCK" } },
-        { "id": "c", "text": { "en": "Lower MAXDOP to 1" } },
-        { "id": "d", "text": { "en": "Turn off Query Store" } }
+        { "id": "a", "text": { "en": "Connect with ApplicationIntent=ReadOnly" } },
+        { "id": "b", "text": { "en": "Connect with MultiSubnetFailover=True" } },
+        { "id": "c", "text": { "en": "Add the NOLOCK hint to each report" } },
+        { "id": "d", "text": { "en": "Set MAXDOP to 1 for the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Read scale-out sends read-only workloads to a replica at no extra cost in Business Critical (and via replicas in Hyperscale). NOLOCK doesn't reduce load; lower MAXDOP may slow reports; Query Store is a diagnostic tool." },
+      "explanation": { "en": "The reports then run on the readable replica, at no extra cost in this tier. MultiSubnetFailover ([[b]]) makes a connection after a failover faster, NOLOCK ([[c]]) keeps the load on the primary, and with MAXDOP 1 ([[d]]) reports take longer there." },
       "example": { "en": "Server=…;Database=Sales;ApplicationIntent=ReadOnly;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out"]
     },
@@ -729,7 +745,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Each step prevents one more anomaly: dirty reads, then non-repeatable reads, then phantoms." },
       "example": { "en": "SNAPSHOT sits beside SERIALIZABLE in anomaly prevention but uses versions." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"],
+      "diagram": "d2-config-concurrency/isolation-anomalies"
     },
     {
       "id": "d2-conc-0044",
@@ -737,13 +754,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What happens to sessions when you run ALTER DATABASE … SET READ_COMMITTED_SNAPSHOT ON on a busy SQL Server database without WITH ROLLBACK IMMEDIATE?" },
       "options": [
-        { "id": "a", "text": { "en": "The statement waits until it's the only active connection in the database, which may take a long time" } },
-        { "id": "b", "text": { "en": "It applies instantly to all sessions" } },
-        { "id": "c", "text": { "en": "It fails immediately with a syntax error" } },
-        { "id": "d", "text": { "en": "It restarts the server" } }
+        { "id": "a", "text": { "en": "It waits until the other connections are closed" } },
+        { "id": "b", "text": { "en": "It ends the other connections without a warning" } },
+        { "id": "c", "text": { "en": "It works at once, but for new connections only" } },
+        { "id": "d", "text": { "en": "It fails at once with an error about open sessions" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Changing RCSI requires exclusive access; without a termination clause it waits for other connections to leave. WITH ROLLBACK IMMEDIATE (or a maintenance window) avoids indefinite waits." },
+      "explanation": { "en": "It needs the database for itself for a moment. Other connections are ended ([[b]]) only with ROLLBACK IMMEDIATE, the change isn't made for some connections ([[c]]), and it waits instead of failing ([[d]])." },
       "example": { "en": "ALTER DATABASE Sales SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-set-options"]
     },
@@ -768,13 +785,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which ACID property do isolation levels primarily control?" },
       "options": [
-        { "id": "a", "text": { "en": "Isolation — how concurrent transactions see each other's changes" } },
-        { "id": "b", "text": { "en": "Durability" } },
-        { "id": "c", "text": { "en": "Atomicity" } },
-        { "id": "d", "text": { "en": "Availability" } }
+        { "id": "a", "text": { "en": "Isolation" } },
+        { "id": "b", "text": { "en": "Consistency" } },
+        { "id": "c", "text": { "en": "Durability" } },
+        { "id": "d", "text": { "en": "Atomicity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Isolation levels define visibility between concurrent transactions. Durability is guaranteed by the log; atomicity by commit/rollback; availability isn't an ACID property." },
+      "explanation": { "en": "The level decides which changes of others a transaction can see. Consistency ([[b]]) means that rules such as constraints hold, durability ([[c]]) that committed data stays, and atomicity ([[d]]) that all or nothing is done." },
       "example": { "en": "ACID = Atomicity, Consistency, Isolation, Durability." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -784,13 +801,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why can a READ COMMITTED (locking, no RCSI) scan still return a row twice or miss rows?" },
       "options": [
-        { "id": "a", "text": { "en": "Locks are released as the scan moves on, so concurrent updates that move rows (e.g. key changes) can relocate them ahead of or behind the scan" } },
-        { "id": "b", "text": { "en": "Because READ COMMITTED allows dirty reads" } },
-        { "id": "c", "text": { "en": "It can't — READ COMMITTED guarantees a consistent snapshot" } },
-        { "id": "d", "text": { "en": "Because of TDE" } }
+        { "id": "a", "text": { "en": "Rows can move while the scan releases its locks" } },
+        { "id": "b", "text": { "en": "Rows can stay locked until the whole scan ends" } },
+        { "id": "c", "text": { "en": "Rows can be read before they are committed" } },
+        { "id": "d", "text": { "en": "Rows can be hidden by an older row version" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Locking READ COMMITTED only prevents reading uncommitted data; it doesn't provide statement-level consistency. Row movement during a scan can cause duplicates or misses. RCSI (or SNAPSHOT) provides a consistent view." },
+      "explanation": { "en": "When a key changes, a row can move ahead of the scan or behind it. The locks aren't kept until the end ([[b]]), uncommitted rows aren't read ([[c]]), and without RCSI there are no row versions ([[d]]); with it, the problem is solved." },
       "example": { "en": "Another reason RCSI is the recommended default." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide"]
     },
@@ -800,13 +817,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which DMV shows sessions currently waiting on locks along with the blocking session id?" },
       "options": [
-        { "id": "a", "text": { "en": "sys.dm_exec_requests (blocking_session_id, wait_type)" } },
-        { "id": "b", "text": { "en": "sys.dm_db_index_physical_stats" } },
-        { "id": "c", "text": { "en": "sys.dm_os_volume_stats" } },
-        { "id": "d", "text": { "en": "sys.masked_columns" } }
+        { "id": "a", "text": { "en": "sys.dm_exec_requests" } },
+        { "id": "b", "text": { "en": "sys.dm_exec_query_stats" } },
+        { "id": "c", "text": { "en": "sys.dm_exec_connections" } },
+        { "id": "d", "text": { "en": "sys.dm_db_index_usage_stats" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "dm_exec_requests exposes blocking_session_id, wait_type (e.g. LCK_M_X) and wait_time. The other views cover index fragmentation, disk volumes and masking." },
+      "explanation": { "en": "It has the columns blocking_session_id, wait_type and wait_time. The query statistics ([[b]]) are totals of finished runs, the connections view ([[c]]) shows network details, and the last one ([[d]]) counts the use of indexes." },
       "example": { "en": "SELECT session_id, blocking_session_id, wait_type FROM sys.dm_exec_requests WHERE blocking_session_id <> 0;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-requests-transact-sql"]
     },
@@ -817,12 +834,12 @@
       "text": { "en": "Which two settings are ON by default for new Azure SQL Database databases? (Select 2)" },
       "options": [
         { "id": "a", "text": { "en": "READ_COMMITTED_SNAPSHOT" } },
-        { "id": "b", "text": { "en": "Accelerated Database Recovery" } },
-        { "id": "c", "text": { "en": "AUTO_SHRINK" } },
-        { "id": "d", "text": { "en": "LEGACY_CARDINALITY_ESTIMATION" } }
+        { "id": "b", "text": { "en": "ACCELERATED_DATABASE_RECOVERY" } },
+        { "id": "c", "text": { "en": "LEGACY_CARDINALITY_ESTIMATION" } },
+        { "id": "d", "text": { "en": "AUTO_SHRINK" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Azure SQL Database enables RCSI and ADR by default. AUTO_SHRINK and legacy CE are off by default." },
+      "explanation": { "en": "New databases use row versions for reading and fast recovery. The old estimator ([[c]]) and automatic shrinking ([[d]]) are off." },
       "example": { "en": "That's why Azure SQL readers rarely block writers out of the box." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/accelerated-database-recovery-concepts"]
     },

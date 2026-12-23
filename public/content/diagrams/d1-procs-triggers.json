@@ -1,0 +1,231 @@
+{
+  "subtopic": "d1-procs-triggers",
+  "diagrams": [
+    {
+      "id": "parameter-sniffing",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "Parameter sniffing: one plan for everybody", "roman": "Parameter sniffing: sab ke liye ek plan" },
+      "summary": {
+        "en": "The **first** call after a compile shapes the cached plan. With skewed data it can be wrong for the next caller.",
+        "roman": "Compile ke baad **pehli** call cached plan banati hai. Data barabar na ho to agle caller ke liye ghalat ho sakta hai."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "Caller", "roman": "Caller" } },
+        { "id": "p", "label": { "en": "Procedure", "roman": "Procedure" } },
+        { "id": "c", "label": { "en": "Plan cache", "roman": "Plan cache" }, "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "a", "to": "p", "label": "@CustomerId = 1" },
+        { "id": "e2", "from": "p", "to": "c", "label": { "en": "compile: 2 rows expected → seek", "roman": "compile: 2 rows → seek" }, "tone": "ok" },
+        { "id": "e3", "from": "a", "to": "p", "label": "@CustomerId = 99" },
+        { "id": "e4", "from": "c", "to": "p", "label": { "en": "reuses the seek plan", "roman": "wahi seek plan" }, "tone": "warn", "reply": true },
+        { "id": "e5", "at": "p", "label": { "en": "2M rows with a plan for 2", "roman": "2 ke plan par 2M rows" }, "tone": "err" },
+        {
+          "id": "e6",
+          "at": "p",
+          "label": { "en": "Fix: OPTION (RECOMPILE), OPTIMIZE FOR or PSP optimization", "roman": "Hal: OPTION (RECOMPILE), OPTIMIZE FOR ya PSP optimization" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "After a restart a small customer calls first. A seek plan is perfect for 2 rows, and it is cached.",
+            "roman": "Restart ke baad chhota customer pehle call karta hai. 2 rows ke liye seek plan behtareen hai, aur cache ho jata hai."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "A huge customer calls next and gets the same plan from the cache.",
+            "roman": "Phir bohat bara customer call karta hai aur usay cache se wahi plan milta hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "Two million lookups with a plan made for two rows: suddenly slow.",
+            "roman": "Do rows ke plan par bees laakh lookups: achanak slow."
+          },
+          "on": ["e5"]
+        },
+        {
+          "text": {
+            "en": "SQL Server 2022 can keep several plans for one query by itself. On older versions use a hint.",
+            "roman": "SQL Server 2022 khud ek query ke kai plans rakh sakta hai. Purane versions par hint use karein."
+          },
+          "on": ["e6"]
+        }
+      ]
+    },
+    {
+      "id": "inserted-deleted",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "UPDATE trigger: inserted and deleted", "roman": "UPDATE trigger: inserted aur deleted" },
+      "summary": {
+        "en": "A trigger fires **once per statement**. Its two tables hold **all** changed rows.",
+        "roman": "Trigger **har statement par ek baar** chalta hai. Us ki do tables mein **sab** badli hui rows hoti hain."
+      },
+      "tables": [
+        {
+          "id": "d",
+          "title": { "en": "deleted (old)", "roman": "deleted (purani)" },
+          "columns": ["Id", "Total"],
+          "rows": [["1", "50"], ["2", "80"], ["3", "20"]]
+        },
+        {
+          "id": "i",
+          "title": { "en": "inserted (new)", "roman": "inserted (nayi)" },
+          "columns": ["Id", "Total"],
+          "rows": [["1", "55"], ["2", "88"], ["3", "22"]]
+        }
+      ],
+      "arrow": "UPDATE",
+      "steps": [
+        {
+          "text": {
+            "en": "`UPDATE Orders SET Total = Total * 1.1` changes three rows. The trigger still fires only once.",
+            "roman": "`UPDATE Orders SET Total = Total * 1.1` teen rows badalta hai. Trigger phir bhi sirf ek baar chalta hai."
+          },
+          "on": ["d", "i"]
+        },
+        {
+          "text": {
+            "en": "Join the two tables on the key to compare old and new values.",
+            "roman": "Purani aur nayi values milane ke liye dono tables ko key par join karein."
+          },
+          "on": ["d.r1:warn", "i.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "`SELECT @id = Id FROM inserted` keeps one id only. The other rows are lost: the classic bug.",
+            "roman": "`SELECT @id = Id FROM inserted` sirf ek id rakhta hai. Baqi rows reh jati hain: mashhoor bug."
+          },
+          "on": ["i.r1", "i.r2:err", "i.r3:err"]
+        },
+        {
+          "text": {
+            "en": "Write `INSERT … SELECT … FROM inserted` instead, and any number of rows works.",
+            "roman": "Is ki jagah `INSERT … SELECT … FROM inserted` likhein, phir jitni bhi rows hon theek chalta hai."
+          },
+          "on": ["i:ok"]
+        }
+      ]
+    },
+    {
+      "id": "after-vs-instead",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "When does the trigger run?", "roman": "Trigger kab chalta hai?" },
+      "summary": {
+        "en": "INSTEAD OF runs **in place of** the change. AFTER runs once the change and the constraints are done.",
+        "roman": "INSTEAD OF tabdeeli **ki jagah** chalta hai. AFTER tabdeeli aur constraints ke baad."
+      },
+      "nodes": [
+        { "id": "s", "label": "UPDATE", "note": { "en": "statement starts", "roman": "statement shuru" } },
+        { "id": "io", "label": "INSTEAD OF", "note": { "en": "replaces the change", "roman": "tabdeeli ki jagah" }, "tone": "accent" },
+        { "id": "c", "label": { "en": "Constraints", "roman": "Constraints" }, "note": "CHECK, FK", "tone": "warn" },
+        {
+          "id": "w",
+          "label": { "en": "Rows changed", "roman": "Rows badli" },
+          "note": { "en": "in the transaction", "roman": "transaction ke andar" },
+          "tone": "primary"
+        },
+        { "id": "af", "label": "AFTER", "note": { "en": "can still ROLLBACK", "roman": "ab bhi ROLLBACK ho sakta hai" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "If the table or view has an INSTEAD OF trigger, only the trigger runs. It must do the writing itself.",
+            "roman": "Table ya view par INSTEAD OF trigger ho to sirf trigger chalta hai. Likhna usi ka kaam hai."
+          },
+          "on": ["s", "io"]
+        },
+        {
+          "text": {
+            "en": "The constraints are checked as the rows are changed. A violation stops here and no AFTER trigger fires.",
+            "roman": "Rows badalte waqt constraints check hote hain. Violation yahin rok deta hai aur AFTER trigger nahi chalta."
+          },
+          "on": ["c", "w"]
+        },
+        {
+          "text": {
+            "en": "AFTER triggers see the finished change, still inside the transaction. `ROLLBACK` undoes everything.",
+            "roman": "AFTER triggers mukammal tabdeeli dekhte hain, abhi transaction ke andar. `ROLLBACK` sab wapas kar deta hai."
+          },
+          "on": ["af"]
+        },
+        {
+          "text": {
+            "en": "Updating a view over several tables is the job that needs INSTEAD OF.",
+            "roman": "Kai tables wale view ko update karna INSTEAD OF ka kaam hai."
+          },
+          "on": ["io:accent"]
+        }
+      ]
+    },
+    {
+      "id": "trigger-alternatives",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "Do I really need a trigger?", "roman": "Kya trigger waqai chahiye?" },
+      "summary": {
+        "en": "A trigger is hidden work in every write. **Use a built-in feature first.**",
+        "roman": "Trigger har write mein chhupa hua kaam hai. **Pehle built-in feature dekhein.**"
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Validate values?", "roman": "Values validate karni hain?" },
+          "yes": { "en": "Constraint", "roman": "Constraint" }
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Keep old versions?", "roman": "Purane versions rakhne hain?" },
+          "yes": { "en": "Temporal table", "roman": "Temporal table" }
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Send changes to another system?", "roman": "Tabdeeliyan doosre system ko bhejni hain?" },
+          "yes": "CDC / CT / CES"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Capture the rows of this one statement?", "roman": "Isi statement ki rows chahiye?" },
+          "yes": { "en": "OUTPUT clause", "roman": "OUTPUT clause" }
+        }
+      ],
+      "otherwise": { "en": "Rule across rows in the same transaction: trigger", "roman": "Usi transaction mein rows ke beech rule: trigger" },
+      "steps": [
+        {
+          "text": { "en": "Declarative rules are faster and visible in the schema.", "roman": "Declarative rules tez hain aur schema mein nazar aate hain." },
+          "on": ["r1"]
+        },
+        { "text": { "en": "The engine writes history for you.", "roman": "History engine khud likhta hai." }, "on": ["r2"] },
+        {
+          "text": {
+            "en": "These read the log or lightweight change records, outside your transaction.",
+            "roman": "Yeh log ya halke change records parhte hain, aap ki transaction se bahar."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "`OUTPUT inserted.Id` returns the rows without any extra object.",
+            "roman": "`OUTPUT inserted.Id` kisi extra object ke baghair rows deta hai."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": {
+            "en": "For example marking an embedding as stale the moment its text changes.",
+            "roman": "Misal ke taur par text badalte hi embedding ko stale mark karna."
+          },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

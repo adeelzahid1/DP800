@@ -1,0 +1,296 @@
+{
+  "subtopic": "d3-vector-data",
+  "diagrams": [
+    {
+      "id": "vector-size",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "How much space do the vectors need?", "roman": "Vectors ko kitni jagah chahiye?" },
+      "summary": { "en": "Rows × dimensions × bytes. **float16 halves it.**", "roman": "Rows × dimensions × bytes. **float16 aadha kar deta hai.**" },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "2 million rows", "roman": "2 million rows" },
+          "columns": [{ "en": "Column", "roman": "Column" }, { "en": "Per row", "roman": "Per row" }, { "en": "Total", "roman": "Kul" }],
+          "rows": [
+            ["VECTOR(1536)", "1,536 × 4 = 6 KB", "≈ 12 GB"],
+            ["VECTOR(1536, float16)", "1,536 × 2 = 3 KB", "≈ 6 GB"],
+            ["VECTOR(3072, float16)", "3,072 × 2 = 6 KB", "≈ 12 GB"],
+            ["VECTOR(3072)", "–", "✗"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "float32, the default, takes 4 bytes per value.", "roman": "float32, jo default hai, har value ke 4 bytes leta hai." },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "float16 takes 2 bytes. Half the space, usually nearly the same results.",
+            "roman": "float16 2 bytes leta hai. Aadhi jagah, aam taur par taqreeban wahi nateeje."
+          },
+          "on": ["t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "Twice the dimensions with half the bytes: the same size as the first line.",
+            "roman": "Dugni dimensions, aadhe bytes: pehli line jitna size."
+          },
+          "on": ["t.r3"]
+        },
+        { "text": { "en": "float32 ends at 1,998 dimensions.", "roman": "float32 1,998 dimensions par khatam hota hai." }, "on": ["t.r4:err"] }
+      ]
+    },
+    {
+      "id": "three-metrics",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Three ways to measure closeness", "roman": "Qareebi naapne ke teen tareeqe" },
+      "summary": {
+        "en": "Cosine looks at the **angle**, Euclidean at the **distance between the tips**. Dot also counts length.",
+        "roman": "Cosine **angle** dekhta hai, Euclidean **siron ka fasla**. Dot lambai bhi ginta hai."
+      },
+      "height": 200,
+      "nodes": [
+        { "id": "o", "x": 35, "y": 170, "shape": "dot" },
+        { "id": "a", "x": 105, "y": 122, "label": "A", "shape": "dot", "tone": "primary", "side": "b" },
+        { "id": "z", "x": 245, "y": 28, "label": "B", "shape": "dot", "tone": "accent", "side": "r" },
+        { "id": "c", "x": 122, "y": 60, "label": "C", "shape": "dot", "tone": "warn", "side": "t" },
+        { "id": "t", "x": 235, "y": 165, "label": { "en": "A and B: same direction", "roman": "A aur B: ek hi simt" }, "shape": "text", "w": 160 }
+      ],
+      "edges": [
+        { "id": "oa", "from": "o", "to": "a", "tone": "primary" },
+        { "id": "ob", "from": "o", "to": "z", "tone": "accent" },
+        { "id": "oc", "from": "o", "to": "c", "tone": "warn" },
+        { "id": "ab", "from": "a", "to": "z", "dashed": true, "arrow": "none", "bend": 26 },
+        { "id": "ac", "from": "a", "to": "c", "dashed": true, "arrow": "none" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "A and B point the same way. B is just longer.", "roman": "A aur B ek hi taraf hain. B bas lamba hai." },
+          "on": ["o", "a", "z", "oa", "ob", "t"]
+        },
+        {
+          "text": {
+            "en": "Cosine distance A–B: 0. The angle is zero, so for cosine they are identical.",
+            "roman": "Cosine distance A–B: 0. Angle zero hai, is liye cosine ke liye dono ek hain."
+          },
+          "on": ["oa:ok", "ob:ok", "a", "z"]
+        },
+        {
+          "text": {
+            "en": "Euclidean: C is nearer to A than B is, although it points elsewhere.",
+            "roman": "Euclidean: C, B se zyada A ke qareeb hai, halanke uski simt alag hai."
+          },
+          "on": ["ab:err", "ac:ok", "a", "z", "c"]
+        },
+        {
+          "text": {
+            "en": "Dot multiplies direction and length. The function returns it negative, so smaller still means more similar.",
+            "roman": "Dot simt aur lambai dono ko ginta hai. Function isay negative deta hai, yaani chhota ab bhi zyada milta julta."
+          },
+          "on": ["oa", "ob", "oc"]
+        },
+        {
+          "text": {
+            "en": "If all vectors have length 1, all three give the same order.",
+            "roman": "Sab vectors ki lambai 1 ho to teenon ek hi tarteeb dete hain."
+          },
+          "on": ["t", "a", "z", "c"]
+        }
+      ]
+    },
+    {
+      "id": "norm-and-normalize",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "The vector [3, 4, 0] and its norms", "roman": "Vector [3, 4, 0] aur uske norms" },
+      "summary": {
+        "en": "The norm is the **length**. Normalizing divides by it, so the new length is 1.",
+        "roman": "Norm **lambai** hai. Normalize us par taqseem karta hai, to nayi lambai 1 hoti hai."
+      },
+      "tables": [
+        {
+          "id": "n",
+          "title": "VECTOR_NORM",
+          "columns": [{ "en": "Type", "roman": "Type" }, { "en": "Calculation", "roman": "Hisaab" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [["norm1", "3 + 4 + 0", "7"], ["norm2", "√(9 + 16 + 0)", "5"], ["norminf", "max(3, 4, 0)", "4"]]
+        },
+        {
+          "id": "z",
+          "title": "VECTOR_NORMALIZE(…, 'norm2')",
+          "columns": [{ "en": "Before", "roman": "Pehle" }, { "en": "Divided by 5", "roman": "5 par taqseem" }],
+          "rows": [["[3, 4, 0]", "[0.6, 0.8, 0]"]]
+        }
+      ],
+      "stacked": true,
+      "steps": [
+        { "text": { "en": "norm1 adds up the absolute values.", "roman": "norm1 absolute values ko jama karta hai." }, "on": ["n.r1"] },
+        {
+          "text": {
+            "en": "norm2 is the ordinary length, as in Pythagoras. Nearly always this one.",
+            "roman": "norm2 aam lambai hai, Pythagoras ki tarah. Taqreeban hamesha yahi."
+          },
+          "on": ["n.r2:ok"]
+        },
+        { "text": { "en": "norminf takes just the largest value.", "roman": "norminf sirf sab se bari value leta hai." }, "on": ["n.r3"] },
+        {
+          "text": {
+            "en": "Divide each value by 5: same direction, length 1. Azure OpenAI vectors already arrive like this.",
+            "roman": "Har value ko 5 par taqseem karein: wahi simt, lambai 1. Azure OpenAI ke vectors pehle se aise aate hain."
+          },
+          "on": ["n.r2", "z.r1:ok"]
+        }
+      ]
+    },
+    {
+      "id": "which-vector-function",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Which vector function?", "roman": "Kaun sa vector function?" },
+      "summary": {
+        "en": "Search with **VECTOR_SEARCH**, compare with **VECTOR_DISTANCE**.",
+        "roman": "Search **VECTOR_SEARCH** se, muqabla **VECTOR_DISTANCE** se."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Top 10 among millions, fast?", "roman": "Millions mein se top 10, tez?" },
+          "yes": "VECTOR_SEARCH",
+          "tone": "accent"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Exact distance, few rows, a threshold?", "roman": "Sahi distance, kam rows, threshold?" },
+          "yes": "VECTOR_DISTANCE",
+          "tone": "primary"
+        },
+        { "id": "r3", "ask": { "en": "Bring vectors to length 1?", "roman": "Vectors ki lambai 1 karni hai?" }, "yes": "VECTOR_NORMALIZE" },
+        { "id": "r4", "ask": { "en": "Only read the length?", "roman": "Sirf lambai dekhni hai?" }, "yes": "VECTOR_NORM" }
+      ],
+      "otherwise": { "en": "Check dimensions or type: VECTORPROPERTY", "roman": "Dimensions ya type check: VECTORPROPERTY" },
+      "steps": [
+        { "text": { "en": "The only one that can use a vector index.", "roman": "Sirf yahi vector index use kar sakta hai." }, "on": ["r1"] },
+        { "text": { "en": "Always exact, never with the index.", "roman": "Hamesha exact, index ke saath kabhi nahi." }, "on": ["r2"] },
+        {
+          "text": { "en": "Needed when the model does not deliver vectors of length 1.", "roman": "Tab chahiye jab model lambai 1 wale vectors na de." },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "Quick test whether the data is normalized: is it 1?", "roman": "Jaldi test ke data normalized hai ya nahi: kya 1 hai?" },
+          "on": ["r4"]
+        },
+        {
+          "text": {
+            "en": "Find rows with a wrong number of dimensions before they cause errors.",
+            "roman": "Ghalat dimensions wali rows errors se pehle dhoondein."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "index-versions",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Vector index: earlier and latest version", "roman": "Vector index: pehle wali aur nayi version" },
+      "summary": {
+        "en": "Same statement, different behavior. **Drop and recreate** to get the latest version.",
+        "roman": "Wahi statement, alag rawaiya. Nayi version ke liye **drop karke dobara banayein**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", { "en": "Earlier version", "roman": "Pehle wali" }, { "en": "Latest version", "roman": "Nayi" }],
+          "rows": [
+            [
+              "INSERT / UPDATE",
+              { "en": "table is read-only", "roman": "table read-only" },
+              { "en": "works, index follows", "roman": "chalta hai, index saath" }
+            ],
+            [
+              { "en": "Filter", "roman": "Filter" },
+              { "en": "after the search", "roman": "search ke baad" },
+              { "en": "during the search", "roman": "search ke dauran" }
+            ],
+            [{ "en": "Row limit", "roman": "Row limit" }, "TOP_N = 10", "TOP (10) WITH APPROXIMATE"],
+            [{ "en": "Primary key", "roman": "Primary key" }, "clustered int", { "en": "no int rule", "roman": "int ki shart nahi" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The biggest difference: with the latest version you can keep writing.",
+            "roman": "Sab se bara farq: nayi version mein likhna jari rakh sakte hain."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "Filtering during the search still delivers 10 rows if they exist.",
+            "roman": "Search ke dauran filter 10 rows phir bhi deta hai agar maujood hon."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "`TOP_N` is deprecated and fails on latest-version indexes.",
+            "roman": "`TOP_N` deprecated hai aur nayi version ke index par fail hota hai."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": {
+            "en": "Which one do I have? Look at `build_parameters` in `sys.vector_indexes`: version 3 is the latest.",
+            "roman": "Mere paas kaun si hai? `sys.vector_indexes` mein `build_parameters` dekhein: version 3 nayi hai."
+          },
+          "on": ["t.c3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "reload-indexed-table",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "Empty and reload a table with a vector index", "roman": "Vector index wali table khaali karke dobara bharna" },
+      "summary": {
+        "en": "TRUNCATE is refused while the index exists, and the index needs **100 rows**.",
+        "roman": "Index ke hote hue TRUNCATE mana hai, aur index ko **100 rows** chahiye."
+      },
+      "nodes": [
+        { "id": "d", "label": "DROP INDEX", "note": { "en": "first", "roman": "pehle" }, "tone": "warn" },
+        { "id": "t", "label": "TRUNCATE TABLE", "note": { "en": "now allowed", "roman": "ab ijazat hai" }, "tone": "primary" },
+        {
+          "id": "l",
+          "label": { "en": "Load data", "roman": "Data load" },
+          "note": { "en": "at least 100 vectors", "roman": "kam az kam 100 vectors" },
+          "tone": "primary"
+        },
+        { "id": "c", "label": "CREATE VECTOR INDEX", "note": { "en": "fits the new data", "roman": "naye data par fit" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "With the index in place, `TRUNCATE TABLE` returns an error.", "roman": "Index maujood ho to `TRUNCATE TABLE` error deta hai." },
+          "on": ["d"]
+        },
+        { "text": { "en": "Without it the table is empty in a moment.", "roman": "Us ke baghair table lamhe mein khaali." }, "on": ["t"] },
+        {
+          "text": {
+            "en": "Load before you build. With fewer than 100 vectors you get error 42266.",
+            "roman": "Banane se pehle load karein. 100 se kam vectors par error 42266 milta hai."
+          },
+          "on": ["l"]
+        },
+        {
+          "text": {
+            "en": "The graph is built from the real data, which also gives better results.",
+            "roman": "Graph asal data se banta hai, is se nateeje bhi behtar hote hain."
+          },
+          "on": ["c"]
+        }
+      ]
+    }
+  ]
+}

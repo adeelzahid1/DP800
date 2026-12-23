@@ -158,6 +158,9 @@
                           @if (x.section.code) {
                             <app-code-block [code]="x.section.code" [lang]="x.section.codeLang ?? 'sql'" />
                           }
+                          @if (x.index !== null) {
+                            <app-section-diagrams [subtopic]="d.subtopic" [section]="x.index" />
+                          }
                           <a class="detail-link" [routerLink]="['/study', d.subtopic]" [fragment]="x.anchor">
                             {{ locale.t('cards.openLesson') }} →
                           </a>

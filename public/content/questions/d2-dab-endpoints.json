@@ -32,13 +32,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A .NET client calls GET /api/Book/id/99999 for a book that doesn't exist and expects a 404 to detect it. What actually comes back?" },
       "options": [
-        { "id": "a", "text": { "en": "200 OK with an empty value array; the client must check for an empty array" } },
-        { "id": "b", "text": { "en": "404 Not Found" } },
-        { "id": "c", "text": { "en": "204 No Content" } },
-        { "id": "d", "text": { "en": "400 Bad Request" } }
+        { "id": "a", "text": { "en": "200 with an empty array in value" } },
+        { "id": "b", "text": { "en": "404 with an error in the body" } },
+        { "id": "c", "text": { "en": "204 without a body" } },
+        { "id": "d", "text": { "en": "200 with null in value" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB returns 200 with { \"value\": [] } for a key that doesn't exist. Code that relies on 404 or 204 misses it, and the request is valid, so there's no 400." },
+      "explanation": { "en": "So the client has to look at the array and not at the status. DAB sends neither 404 ([[b]]) nor 204 ([[c]]) for a key that doesn't exist, and value is always an array ([[d]])." },
       "example": { "en": "if (result.Value is null || result.Value.Count == 0) return NotFound();" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"]
     },
@@ -48,15 +48,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the difference between PUT and PATCH on /api/Book/id/2000 in DAB?" },
       "options": [
-        { "id": "a", "text": { "en": "PUT replaces the item; PATCH updates only the supplied fields. Both create the item if it's missing, when the key can be supplied explicitly" } },
-        { "id": "b", "text": { "en": "PUT creates only; PATCH deletes" } },
-        { "id": "c", "text": { "en": "They're identical aliases" } },
-        { "id": "d", "text": { "en": "PATCH is supported only through GraphQL" } }
+        { "id": "a", "text": { "en": "PUT replaces the item, PATCH changes single fields" } },
+        { "id": "b", "text": { "en": "PUT changes single fields, PATCH replaces the item" } },
+        { "id": "c", "text": { "en": "PUT creates an item, PATCH needs one that exists" } },
+        { "id": "d", "text": { "en": "PUT belongs to REST, PATCH belongs to GraphQL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "PUT is replace-or-insert and PATCH is update-or-insert (upsert). Insert-if-missing only works when the database accepts an explicit key value. PUT isn't create-only, PATCH doesn't delete, and both are REST methods." },
+      "explanation": { "en": "If the item is missing, both can create it when the key may be given. The second option ([[b]]) swaps them, PATCH can create an item too ([[c]]), and both are methods of REST ([[d]])." },
       "example": { "en": "PATCH /api/Book/id/2000 { \"price\": 19.99 } changes only price." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"],
+      "diagram": "d2-dab-endpoints/rest-verbs"
     },
     {
       "id": "d2-dabe-0004",
@@ -64,15 +65,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "dbo.Orders has an IDENTITY primary key. A client sends PUT /api/Order/OrderId/777 for an order that doesn't exist, hoping to create it. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "404 Not Found, because the database won't accept an explicit value for the IDENTITY key; use POST (or keyless PUT in DAB 2.0)" } },
-        { "id": "b", "text": { "en": "DAB inserts the row with OrderId 777" } },
-        { "id": "c", "text": { "en": "DAB inserts the row with the next identity value and returns 201" } },
-        { "id": "d", "text": { "en": "DAB switches IDENTITY_INSERT on automatically" } }
+        { "id": "a", "text": { "en": "It fails with 404, because the key cannot be given" } },
+        { "id": "b", "text": { "en": "It fails with 405, because PUT is not allowed" } },
+        { "id": "c", "text": { "en": "It creates the order with the number 777" } },
+        { "id": "d", "text": { "en": "It creates the order with the next number" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Upsert through PUT/PATCH needs an explicit key, and an IDENTITY column rejects one, so DAB returns 404. Create with POST, or use DAB 2.0 keyless PUT/PATCH (no key in the URL) to let the database generate the key. DAB never enables IDENTITY_INSERT for you." },
+      "explanation": { "en": "The database makes the number of an IDENTITY column itself. Use POST, or PUT without a key in DAB 2.0. PUT is allowed for tables ([[b]]), DAB doesn't turn on IDENTITY_INSERT ([[c]]), and it doesn't choose another number than the one in the address ([[d]])." },
       "example": { "en": "POST /api/Order { \"CustomerId\": 5, \"Total\": 120 }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"],
+      "diagram": "d2-dab-endpoints/rest-verbs"
     },
     {
       "id": "d2-dabe-0005",
@@ -80,13 +82,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In DAB 2.0, a client sends PUT /api/Book (no key in the URL) with { \"title\": \"My New Book\" }. The Book key is an IDENTITY column. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "DAB inserts a new row and the database generates the key" } },
-        { "id": "b", "text": { "en": "DAB updates every row in the table" } },
-        { "id": "c", "text": { "en": "DAB returns 405 Method Not Allowed" } },
-        { "id": "d", "text": { "en": "DAB replaces the first row" } }
+        { "id": "a", "text": { "en": "A new row is added, with a key from the database" } },
+        { "id": "b", "text": { "en": "A new row is added, with 0 as the value of the key" } },
+        { "id": "c", "text": { "en": "Each row of the table gets this title" } },
+        { "id": "d", "text": { "en": "The call fails, because the key is missing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keyless PUT and PATCH (DAB 2.0) work when every omitted key column is autogenerated: DAB inserts and lets the database assign the key. It never updates all rows or picks an arbitrary row, and the method is allowed." },
+      "explanation": { "en": "This works when the database creates each key that is missing. The value isn't 0 ([[b]]), other rows aren't changed ([[c]]), and the call failed only in versions before 2.0 ([[d]])." },
       "example": { "en": "For composite keys, you must still supply the non-generated key parts in the URL." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"]
     },
@@ -112,13 +114,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "The entity is named Book. A developer calls GET /api/book and gets an error. What's the most likely cause?" },
       "options": [
-        { "id": "a", "text": { "en": "REST paths and query parameters are case sensitive, so book doesn't match Book" } },
-        { "id": "b", "text": { "en": "GET isn't allowed on tables" } },
-        { "id": "c", "text": { "en": "The entity needs caching" } },
-        { "id": "d", "text": { "en": "GraphQL must be disabled first" } }
+        { "id": "a", "text": { "en": "Paths are case-sensitive in DAB" } },
+        { "id": "b", "text": { "en": "Paths need the name of the schema" } },
+        { "id": "c", "text": { "en": "Paths have to be in the plural form" } },
+        { "id": "d", "text": { "en": "Paths are active after a sign-in" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB treats path components and query parameters as case sensitive. Use the configured entity name (or a custom lowercase rest.path). GET is the read method, and caching or GraphQL settings don't affect routing." },
+      "explanation": { "en": "Use Book, or set rest.path to a name in lower case. The schema ([[b]]) isn't a part of the address, the name of the entity is used as it is ([[c]]), and a missing sign-in ([[d]]) gives a 401 or 403." },
       "example": { "en": "\"rest\": { \"path\": \"book\" } if you prefer lowercase URLs." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/overview"]
     },
@@ -161,12 +163,12 @@
       "text": { "en": "Which GraphQL query returns a single book by its primary key?" },
       "options": [
         { "id": "a", "text": { "en": "{ book_by_pk(id: 1010) { title year } }" } },
-        { "id": "b", "text": { "en": "{ books(id: 1010) { title } }" } },
-        { "id": "c", "text": { "en": "{ getBook(1010) { title } }" } },
-        { "id": "d", "text": { "en": "{ book(key: \"1010\") }" } }
+        { "id": "b", "text": { "en": "{ books_by_pk(id: 1010) { title year } }" } },
+        { "id": "c", "text": { "en": "{ book(id: 1010) { title year } }" } },
+        { "id": "d", "text": { "en": "{ books(id: 1010) { items { title year } } }" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB generates {singular}_by_pk for key lookups and the plural query for lists. The other forms aren't generated by DAB (and a list query wraps rows in items)." },
+      "explanation": { "en": "The name is the singular form with _by_pk. The plural form ([[b,d]]) is for lists, which take a filter and not a key, and the singular form alone ([[c]]) isn't a query." },
       "example": { "en": "{ book_by_pk(id: 1010) { title } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"]
     },
@@ -177,12 +179,12 @@
       "text": { "en": "Which GraphQL mutation changes the price of book 2000?" },
       "options": [
         { "id": "a", "text": { "en": "mutation { updateBook(id: 2000, item: { price: 19.99 }) { id price } }" } },
-        { "id": "b", "text": { "en": "mutation { updateBook_by_pk(id: 2000, price: 19.99) { id } }" } },
-        { "id": "c", "text": { "en": "query { updateBook(id: 2000, item: { price: 19.99 }) }" } },
-        { "id": "d", "text": { "en": "mutation { patchBook(2000, { price: 19.99 }) }" } }
+        { "id": "b", "text": { "en": "mutation { updateBook_by_pk(id: 2000, item: { price: 19.99 }) { id price } }" } },
+        { "id": "c", "text": { "en": "mutation { patchBook(id: 2000, item: { price: 19.99 }) { id price } }" } },
+        { "id": "d", "text": { "en": "query { updateBook(id: 2000, item: { price: 19.99 }) { id price } }" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Mutations are createX, updateX and deleteX, taking the key plus an item input. The _by_pk suffix applies only to queries, updates must be mutations (not queries), and patchX doesn't exist." },
+      "explanation": { "en": "Mutations are called create, update and delete with the name of the entity. The ending _by_pk ([[b]]) belongs to queries, there's no patch ([[c]]), and a query can't change data ([[d]])." },
       "example": { "en": "mutation { deleteBook(id: 2000) { id } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"]
     },
@@ -208,15 +210,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "How does a client send a GraphQL query to DAB?" },
       "options": [
-        { "id": "a", "text": { "en": "POST to /graphql with a JSON body containing query (and optional variables)" } },
-        { "id": "b", "text": { "en": "GET /graphql/{entity}" } },
-        { "id": "c", "text": { "en": "PUT /api/graphql" } },
-        { "id": "d", "text": { "en": "A WebSocket subscription only" } }
+        { "id": "a", "text": { "en": "POST to /graphql with the query in the body" } },
+        { "id": "b", "text": { "en": "POST to /graphql/{entity} with the query in the body" } },
+        { "id": "c", "text": { "en": "GET to /api/{entity} with the query in the address" } },
+        { "id": "d", "text": { "en": "PUT to /graphql with the query in a header" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "GraphQL uses a single endpoint; requests are POSTs with { \"query\": \"…\", \"variables\": {…} }. There are no per-entity GraphQL URLs, PUT isn't used, and DAB doesn't require subscriptions." },
+      "explanation": { "en": "The body is JSON with query and, if needed, variables. There's one address for all entities ([[b]]), /api ([[c]]) belongs to REST, and PUT and headers aren't used for this ([[d]])." },
       "example": { "en": "httpClient.PostAsJsonAsync(\"graphql\", new { query = \"{ books { items { id } } }\" })" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"],
+      "diagram": "d2-dab-endpoints/one-entity-many-doors"
     },
     {
       "id": "d2-dabe-0014",
@@ -232,13 +235,13 @@
           { "id": "c3", "text": { "en": "?$filter=author eq 'asimov'" } }
         ] },
         { "id": "b2", "label": { "en": "BLANK2" }, "choices": [
-          { "id": "c1", "text": { "en": "Header X-Param-author: asimov" } },
-          { "id": "c2", "text": { "en": "{ \"author\": \"asimov\" } as the JSON body" } },
-          { "id": "c3", "text": { "en": "Form-encoded author=asimov" } }
+          { "id": "c1", "text": { "en": "author: asimov in a header" } },
+          { "id": "c2", "text": { "en": "{ \"author\": \"asimov\" } in the body" } },
+          { "id": "c3", "text": { "en": "author=asimov at the end of the path" } }
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2" },
-      "explanation": { "en": "With GET, procedure parameters go in the query string; with POST, in a JSON body. The /name/value path form is for primary keys, $filter isn't supported on procedures, and DAB doesn't read parameters from custom headers or form posts." },
+      "explanation": { "en": "With GET, the parameters are in the query string, and with POST in the JSON body. The form /name/value is for primary keys, $filter doesn't work with procedures, and DAB doesn't read parameters from headers." },
       "example": { "en": "GET /api/GetBooksByAuthor?author=asimov" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
     },
@@ -265,13 +268,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "DAB fails to start, reporting that it can't determine metadata for dbo.MonthlyReport. The procedure builds #results and ends with SELECT * FROM #results. What's the best fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Rewrite the procedure so the first result set can be described, for example by using a table variable or selecting from permanent objects" } },
-        { "id": "b", "text": { "en": "Grant the DAB login sysadmin" } },
-        { "id": "c", "text": { "en": "Expose the procedure as a view entity" } },
-        { "id": "d", "text": { "en": "Enable caching on the entity" } }
+        { "id": "a", "text": { "en": "Use a table variable instead of #results" } },
+        { "id": "b", "text": { "en": "Use a global table instead of #results" } },
+        { "id": "c", "text": { "en": "Use a view as the type of the entity" } },
+        { "id": "d", "text": { "en": "Use a login with more rights for DAB" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB reads the result shape from sys.dm_exec_describe_first_result_set, which can't describe a final SELECT from a temp table created at run time. Make the shape determinable. More permissions don't change metadata discovery (and sysadmin breaks least privilege), a procedure isn't a view, and caching doesn't help startup." },
+      "explanation": { "en": "DAB asks SQL Server for the columns of the first result, and that isn't possible with a temporary table. A global one ([[b]]) has the same problem, a procedure isn't a view ([[c]]), and more rights ([[d]]) don't make the columns known." },
       "example": { "en": "SELECT * FROM sys.dm_exec_describe_first_result_set(N'EXEC dbo.MonthlyReport', NULL, 0); -- test the shape" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures", "https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-describe-first-result-set-transact-sql"]
     },
@@ -289,7 +292,8 @@
       "answer": ["a"],
       "explanation": { "en": "Relationships add nested fields to the GraphQL schema. DAB REST doesn't support relationships or $expand. They aren't just documentation: they change what clients can query in one request." },
       "example": { "en": "{ categories { items { name books { items { title } } } } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"],
+      "diagram": "d2-dab-endpoints/relationship-linking"
     },
     {
       "id": "d2-dabe-0018",
@@ -326,15 +330,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Books and Authors are many-to-many through dbo.books_authors (book_id, author_id). You don't want the join table exposed as an entity. How do you configure the Book → Author relationship?" },
       "options": [
-        { "id": "a", "text": { "en": "cardinality many, target.entity Author, with linking.object dbo.books_authors and linking.source.fields [book_id], linking.target.fields [author_id]" } },
-        { "id": "b", "text": { "en": "cardinality one, target.entity books_authors" } },
-        { "id": "c", "text": { "en": "Add books_authors as an entity with anonymous * and no relationships" } },
-        { "id": "d", "text": { "en": "Many-to-many relationships aren't supported" } }
+        { "id": "a", "text": { "en": "Cardinality many, with a linking object" } },
+        { "id": "b", "text": { "en": "Cardinality one, with a linking object" } },
+        { "id": "c", "text": { "en": "Cardinality many, with the join table as the target" } },
+        { "id": "d", "text": { "en": "Cardinality one, with the join table as the source" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A linking object models many-to-many without exposing the join table; the linking fields map the join columns to each side. Cardinality one is wrong for many-to-many, exposing the join table without relationships doesn't let clients traverse, and many-to-many is supported." },
+      "explanation": { "en": "linking.object names the table, and the linking fields connect it to both sides. A book can have several authors, so one is wrong ([[b,d]]), and as the target ([[c]]) the join table would have to be an entity." },
       "example": { "en": "dab update Book --relationship authors --target.entity Author --cardinality many --relationship.fields \"id:id\" --linking.object \"dbo.books_authors\" --linking.source.fields \"book_id\" --linking.target.fields \"author_id\"" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"],
+      "diagram": "d2-dab-endpoints/relationship-linking"
     },
     {
       "id": "d2-dabe-0020",
@@ -374,15 +379,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You defined Book → Author (many, via a linking object). Clients can query a book's authors but not an author's books. What's missing?" },
       "options": [
-        { "id": "a", "text": { "en": "A reciprocal relationship on Author, with the linking fields reversed" } },
-        { "id": "b", "text": { "en": "GraphQL introspection" } },
-        { "id": "c", "text": { "en": "A REST path for Author" } },
-        { "id": "d", "text": { "en": "A database trigger" } }
+        { "id": "a", "text": { "en": "A relationship from Author to Book" } },
+        { "id": "b", "text": { "en": "A linking table from Author to Book" } },
+        { "id": "c", "text": { "en": "A REST path for the entity Author" } },
+        { "id": "d", "text": { "en": "A permission for the entity Book" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Relationships are defined per source entity. For navigation in both directions, add the reverse relationship on the target, swapping linking.source.fields and linking.target.fields. Introspection, REST paths and triggers don't create navigation fields." },
+      "explanation": { "en": "A relationship works in one direction, so add the other one with the linking fields swapped. The same join table is used for both ([[b]]), REST ([[c]]) has no relationships, and without a permission on Book ([[d]]) the first direction wouldn't work either." },
       "example": { "en": "dab update Author --relationship books --target.entity Book --cardinality many --relationship.fields \"id:id\" --linking.object \"dbo.books_authors\" --linking.source.fields \"author_id\" --linking.target.fields \"book_id\"" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"],
+      "diagram": "d2-dab-endpoints/relationship-linking"
     },
     {
       "id": "d2-dabe-0023",
@@ -406,13 +412,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An Azure SQL-backed app wants to insert a book and its related author links in one GraphQL mutation. Which runtime setting enables this?" },
       "options": [
-        { "id": "a", "text": { "en": "runtime.graphql.multiple-mutations.create.enabled: true" } },
-        { "id": "b", "text": { "en": "runtime.rest.request-body-strict: false" } },
-        { "id": "c", "text": { "en": "runtime.graphql.allow-introspection: true" } },
-        { "id": "d", "text": { "en": "runtime.cache.enabled: true" } }
+        { "id": "a", "text": { "en": "multiple-mutations" } },
+        { "id": "b", "text": { "en": "allow-introspection" } },
+        { "id": "c", "text": { "en": "request-body-strict" } },
+        { "id": "d", "text": { "en": "set-session-context" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Multiple-create mutations (off by default) let one GraphQL mutation create a parent and related items across configured relationships, for the SQL Server family. Body strictness, introspection and caching don't add nested inserts." },
+      "explanation": { "en": "The full name is runtime.graphql.multiple-mutations.create.enabled, and it's off by default. Introspection ([[b]]) shows the schema, request-body-strict ([[c]]) is about unknown fields in REST, and the session context ([[d]]) sends claims to the database." },
       "example": { "en": "\"graphql\": { \"multiple-mutations\": { \"create\": { \"enabled\": true } } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -431,7 +437,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "The config must exist before it's baked into an image; the image must be in a registry before Container Apps can pull it; the app must run before you verify it." },
       "example": { "en": "az acr build --registry contosoacr --image dab:1 ." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"],
+      "diagram": "d2-dab-endpoints/dab-container-apps"
     },
     {
       "id": "d2-dabe-0026",
@@ -443,19 +450,20 @@
       "blanks": [
         { "id": "b1", "label": { "en": "BLANK1" }, "choices": [
           { "id": "c1", "text": { "en": "mcr.microsoft.com/azure-databases/data-api-builder:latest" } },
-          { "id": "c2", "text": { "en": "mcr.microsoft.com/mssql/server:2025-latest" } },
-          { "id": "c3", "text": { "en": "mcr.microsoft.com/dotnet/sdk:8.0" } }
+          { "id": "c2", "text": { "en": "mcr.microsoft.com/azure-functions/dotnet-isolated:4" } },
+          { "id": "c3", "text": { "en": "mcr.microsoft.com/mssql/server:2025-latest" } }
         ] },
         { "id": "b2", "label": { "en": "BLANK2" }, "choices": [
-          { "id": "c1", "text": { "en": "/etc/dab/config.json" } },
+          { "id": "c1", "text": { "en": "/etc/dab/dab-config.json" } },
           { "id": "c2", "text": { "en": "/App/dab-config.json" } },
-          { "id": "c3", "text": { "en": "/var/www/dab.json" } }
+          { "id": "c3", "text": { "en": "/home/app/dab-config.json" } }
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2" },
-      "explanation": { "en": "The DAB runtime image is mcr.microsoft.com/azure-databases/data-api-builder, and it reads /App/dab-config.json by default. The SQL Server image runs a database, not DAB, and the .NET SDK image has no DAB engine. The other paths aren't where DAB looks." },
+      "explanation": { "en": "This image has the DAB engine, and it looks for the file in /App. The image of Azure Functions runs functions, and the image of SQL Server runs a database. DAB doesn't look in the other two folders." },
       "example": { "en": "Alternatively, mount the file from Azure Files at /App/dab-config.json." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"],
+      "diagram": "d2-dab-endpoints/dab-container-apps"
     },
     {
       "id": "d2-dabe-0027",
@@ -471,7 +479,8 @@
       "answer": ["a"],
       "explanation": { "en": "The DAB container listens on port 5000, and the Container Apps guide sets ingress target port 5000 (ingress itself terminates HTTPS). 1433 is SQL Server, 443 is the external port handled by ingress, and 4280 is the Static Web Apps CLI." },
       "example": { "en": "az containerapp ingress enable … --type external --target-port 5000" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"],
+      "diagram": "d2-dab-endpoints/dab-container-apps"
     },
     {
       "id": "d2-dabe-0028",
@@ -479,13 +488,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The DAB container app must still use a SQL-authentication connection string for now. How should you provide it?" },
       "options": [
-        { "id": "a", "text": { "en": "Store it as a Container Apps secret (or Key Vault reference) and map it to the environment variable that @env() reads" } },
-        { "id": "b", "text": { "en": "Hard-code it in dab-config.json inside the image" } },
-        { "id": "c", "text": { "en": "Pass it as a query-string parameter on each request" } },
-        { "id": "d", "text": { "en": "Put it in the Dockerfile as an ENV line" } }
+        { "id": "a", "text": { "en": "As a secret that becomes an environment variable" } },
+        { "id": "b", "text": { "en": "As a line with ENV in the Dockerfile of the image" } },
+        { "id": "c", "text": { "en": "As text in dab-config.json inside the image" } },
+        { "id": "d", "text": { "en": "As a parameter in the address of each request" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Secrets referenced by environment variables keep the value out of the image and out of source control. Baking it into the config or Dockerfile leaks it to anyone with the image, and query strings are logged. Long term, prefer managed identity so there's no secret at all." },
+      "explanation": { "en": "@env() reads the variable, and the value isn't in the image. Everyone with the image can read the Dockerfile's values ([[b]]) and the file ([[c]]), and addresses ([[d]]) are written to logs. Later, change to a managed identity." },
       "example": { "en": "az containerapp secret set … --secrets dbconn=<value>; --env-vars DATABASE_CONNECTION_STRING=secretref:dbconn" },
       "sources": ["https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets"]
     },
@@ -495,13 +504,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A team plans to use Azure Static Web Apps database connections for a new SPA in 2026. What should you tell them?" },
       "options": [
-        { "id": "a", "text": { "en": "The feature was retired on November 30, 2025; host Data API builder yourself (for example on Container Apps) and call it from the SPA" } },
-        { "id": "b", "text": { "en": "It's the recommended way for all new projects" } },
-        { "id": "c", "text": { "en": "It supports only Cosmos DB" } },
-        { "id": "d", "text": { "en": "It requires Azure Functions to be written for every entity" } }
+        { "id": "a", "text": { "en": "It was retired in 2025; host DAB yourself" } },
+        { "id": "b", "text": { "en": "It is the recommended way for new projects" } },
+        { "id": "c", "text": { "en": "It works with Cosmos DB, but not with SQL" } },
+        { "id": "d", "text": { "en": "It needs an Azure Function for each entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Static Web Apps database connections (built on DAB) ended November 30, 2025. Self-hosting DAB gives the same REST/GraphQL capability. It wasn't Cosmos-only and never needed per-entity Functions." },
+      "explanation": { "en": "It ended on November 30, 2025. DAB on Container Apps, for example, gives the same API. So it isn't recommended ([[b]]), it did work with SQL ([[c]]), and it needed no functions ([[d]])." },
       "example": { "en": "SPA on Static Web Apps → DAB on Container Apps → Azure SQL (managed identity)." },
       "sources": ["https://learn.microsoft.com/en-us/azure/static-web-apps/database-overview"]
     },
@@ -511,15 +520,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does a GET to the root path (/) of a running DAB instance return?" },
       "options": [
-        { "id": "a", "text": { "en": "Basic service information (status, version), always public and without running checks" } },
-        { "id": "b", "text": { "en": "The GraphQL schema" } },
-        { "id": "c", "text": { "en": "The full list of entities and their permissions" } },
-        { "id": "d", "text": { "en": "401 Unauthorized" } }
+        { "id": "a", "text": { "en": "The status and the version of DAB" } },
+        { "id": "b", "text": { "en": "The entities and their permissions" } },
+        { "id": "c", "text": { "en": "The schema of the GraphQL endpoint" } },
+        { "id": "d", "text": { "en": "The result of each health check" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The root endpoint is a lightweight health response that never requires authentication. The comprehensive report is at /health, the schema comes from GraphQL introspection, and DAB doesn't publish permissions at /." },
+      "explanation": { "en": "It's always public and runs no checks. DAB doesn't show permissions there ([[b]]), the GraphQL schema comes from introspection ([[c]]), and the checks are at /health ([[d]])." },
       "example": { "en": "{ \"status\": \"healthy\", \"version\": \"…\", \"app-name\": \"dab_oss_…\" }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/monitor/health-checks"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/monitor/health-checks"],
+      "diagram": "d2-dab-endpoints/dab-container-apps"
     },
     {
       "id": "d2-dabe-0031",
@@ -527,13 +537,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "In production, GET /health returns 403 for everyone, but it worked in development. What's the cause?" },
       "options": [
-        { "id": "a", "text": { "en": "In production mode runtime.health.roles must be set; without it /health is forbidden" } },
-        { "id": "b", "text": { "en": "Health checks only exist in development mode" } },
-        { "id": "c", "text": { "en": "The database is down" } },
-        { "id": "d", "text": { "en": "The cache TTL is too short" } }
+        { "id": "a", "text": { "en": "The health roles are missing in the settings" } },
+        { "id": "b", "text": { "en": "The health checks work in development alone" } },
+        { "id": "c", "text": { "en": "The database is not available at the moment" } },
+        { "id": "d", "text": { "en": "The time to live of the report is too short" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "In development, /health is open when roles is unset; in production, omitting roles returns 403. Set roles (for example monitoring, or anonymous for public access). Health works in production; a down database would report Unhealthy, not 403; the cache TTL doesn't cause 403." },
+      "explanation": { "en": "In production, runtime.health.roles is needed, for example with the role monitoring. Health checks work in production too ([[b]]), a missing database is reported as Unhealthy and not as 403 ([[c]]), and the time to live ([[d]]) only says how long a report is kept." },
       "example": { "en": "dab configure --runtime.health.roles \"monitoring\"" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/monitor/health-checks"]
     },
@@ -576,13 +586,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A config with authentication.provider Simulator is deployed with host.mode production. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "DAB fails to start, because Simulator only works in development mode" } },
-        { "id": "b", "text": { "en": "Every request is treated as authenticated" } },
-        { "id": "c", "text": { "en": "DAB falls back to EntraId automatically" } },
-        { "id": "d", "text": { "en": "Only GraphQL is disabled" } }
+        { "id": "a", "text": { "en": "It does not start, because of the mode" } },
+        { "id": "b", "text": { "en": "It does not start, because of a missing key" } },
+        { "id": "c", "text": { "en": "It starts, and treats each user as signed in" } },
+        { "id": "d", "text": { "en": "It starts, and uses Entra ID instead" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The Simulator provider fakes authentication for local testing. DAB refuses to start with it in production so it can't open a hole in a live API. There's no automatic fallback, and it doesn't silently authenticate everyone." },
+      "explanation": { "en": "The Simulator is for development, and DAB doesn't let it open an API in production. It needs no key ([[b]]), it's refused and not used ([[c]]), and DAB doesn't change the provider ([[d]])." },
       "example": { "en": "Keep a separate dab-config.Development.json for Simulator." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -592,13 +602,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "DAB in Container Apps validates Microsoft Entra ID tokens issued for your API app registration. Which configuration is required?" },
       "options": [
-        { "id": "a", "text": { "en": "authentication.provider EntraId with jwt.audience (the API's app ID URI or client ID) and jwt.issuer (the tenant's issuer URL)" } },
-        { "id": "b", "text": { "en": "authentication.provider StaticWebApps" } },
-        { "id": "c", "text": { "en": "authentication.provider Unauthenticated with a client secret" } },
-        { "id": "d", "text": { "en": "No configuration; DAB trusts any bearer token" } }
+        { "id": "a", "text": { "en": "Entra ID as the provider, with audience and issuer" } },
+        { "id": "b", "text": { "en": "Entra ID as the provider, with a client secret" } },
+        { "id": "c", "text": { "en": "Static Web Apps as the provider, with an issuer" } },
+        { "id": "d", "text": { "en": "No provider, because DAB accepts signed tokens" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "For JWT providers (EntraId, formerly AzureAD, and Custom) DAB needs audience and issuer to validate tokens. StaticWebApps reads headers injected by Static Web Apps, Unauthenticated doesn't validate tokens, and DAB never trusts unvalidated tokens." },
+      "explanation": { "en": "DAB compares both values with those in the token. It only checks tokens and doesn't sign in, so it needs no secret ([[b]]), Static Web Apps ([[c]]) works with headers of that service, and a token that isn't checked isn't trusted ([[d]])." },
       "example": { "en": "\"authentication\": { \"provider\": \"EntraId\", \"jwt\": { \"audience\": \"api://dab-books\", \"issuer\": \"https://login.microsoftonline.com/<tenant>/v2.0\" } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -608,13 +618,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A signed-in user's token contains the roles claim [\"editor\"]. To have DAB evaluate the request with the editor role's permissions, what must the client send?" },
       "options": [
-        { "id": "a", "text": { "en": "The header X-MS-API-ROLE: editor along with the bearer token" } },
-        { "id": "b", "text": { "en": "Nothing; DAB always uses every role in the token" } },
-        { "id": "c", "text": { "en": "?role=editor in the query string" } },
-        { "id": "d", "text": { "en": "A separate login to DAB" } }
+        { "id": "a", "text": { "en": "The header X-MS-API-ROLE with the value editor" } },
+        { "id": "b", "text": { "en": "The header Authorization with the value editor" } },
+        { "id": "c", "text": { "en": "The parameter role=editor in the address" } },
+        { "id": "d", "text": { "en": "Nothing, because DAB uses each role in the token" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without the header, an authenticated request uses the authenticated role. X-MS-API-ROLE selects one role, which must appear in the token's roles claim (otherwise 403). DAB evaluates one effective role per request, doesn't read roles from the query string, and has no separate login." },
+      "explanation": { "en": "The role has to be in the token too. Authorization ([[b]]) carries the token, the address isn't read for roles ([[c]]), and without the header the request gets the role authenticated ([[d]])." },
       "example": { "en": "Authorization: Bearer eyJ…  |  X-MS-API-ROLE: editor" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/security/authorization-overview"]
     },
@@ -624,13 +634,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An operator edits entity permissions in dab-config.json on a running production instance. When do the changes take effect?" },
       "options": [
-        { "id": "a", "text": { "en": "After DAB restarts; in production, hot reload is limited to the log level" } },
-        { "id": "b", "text": { "en": "Immediately, because DAB hot-reloads everything" } },
-        { "id": "c", "text": { "en": "After the cache TTL expires" } },
-        { "id": "d", "text": { "en": "Never; permissions are compiled into the image" } }
+        { "id": "a", "text": { "en": "After a restart of DAB" } },
+        { "id": "b", "text": { "en": "At once, by hot reload" } },
+        { "id": "c", "text": { "en": "After the end of the cache time" } },
+        { "id": "d", "text": { "en": "After a change of the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Development mode hot-reloads configuration changes; production deliberately doesn't, except for the telemetry log level. Plan permission changes as deployments (new image or mounted file plus restart/new revision). Cache TTL is unrelated, and a mounted config can change without rebuilding." },
+      "explanation": { "en": "Hot reload ([[b]]) of the configuration works in development; in production it works only for the log level. The cache ([[c]]) has results and not permissions, and the database ([[d]]) has no influence on it." },
       "example": { "en": "Change → commit → build image → deploy new Container Apps revision." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
     },
@@ -640,13 +650,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Partners will consume the DAB REST API. You need subscription keys, per-partner rate limits and versioned URLs. What should you add?" },
       "options": [
-        { "id": "a", "text": { "en": "Azure API Management in front of DAB, importing its OpenAPI document" } },
-        { "id": "b", "text": { "en": "A second database" } },
-        { "id": "c", "text": { "en": "GraphQL introspection" } },
-        { "id": "d", "text": { "en": "A larger max-page-size" } }
+        { "id": "a", "text": { "en": "Azure API Management in front of DAB" } },
+        { "id": "b", "text": { "en": "Azure Load Balancer in front of DAB" } },
+        { "id": "c", "text": { "en": "Azure Front Door in front of DAB" } },
+        { "id": "d", "text": { "en": "A copy of DAB for each partner" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "API Management is the Azure gateway for products, subscription keys, throttling policies and versioning, and it can import DAB's /api/openapi. A database, introspection or page size doesn't provide gateway features." },
+      "explanation": { "en": "It has subscription keys, limits per partner and versions, and it can import the OpenAPI document. A load balancer ([[b]]) spreads connections, Front Door ([[c]]) routes traffic but has no subscription keys, and copies ([[d]]) add work but no limits." },
       "example": { "en": "APIM policy: <rate-limit-by-key calls=\"100\" renewal-period=\"60\" counter-key=\"@(context.Subscription.Id)\" />" },
       "sources": ["https://learn.microsoft.com/en-us/azure/api-management/api-management-key-concepts"]
     },
@@ -670,7 +680,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Table and view operations map to CRUD actions; procedures use execute regardless of the HTTP method. (PUT/PATCH need update, plus create when they may insert.)" },
       "example": { "en": "\"permissions\": [ { \"role\": \"clerk\", \"actions\": [\"read\", \"create\"] } ]" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/openapi"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/openapi"],
+      "diagram": "d2-dab-endpoints/rest-verbs"
     },
     {
       "id": "d2-dabe-0040",
@@ -694,13 +705,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A POST /api/Book succeeds. Besides the created item in the body, what tells the client the new item's URL?" },
       "options": [
-        { "id": "a", "text": { "en": "The Location response header, built from the key columns and values" } },
-        { "id": "b", "text": { "en": "A nextLink property" } },
-        { "id": "c", "text": { "en": "An X-Created-Id header" } },
-        { "id": "d", "text": { "en": "Nothing; the client must query by title" } }
+        { "id": "a", "text": { "en": "The Location header" } },
+        { "id": "b", "text": { "en": "The X-Created-Id header" } },
+        { "id": "c", "text": { "en": "The nextLink property" } },
+        { "id": "d", "text": { "en": "The $after property" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB returns 201 Created with a Location header such as /api/Book/id/2001. nextLink is for pagination and X-Created-Id isn't a DAB header." },
+      "explanation": { "en": "It has an address such as /api/Book/id/2001. DAB sends no X-Created-Id ([[b]]), and nextLink ([[c]]) and $after ([[d]]) are for the next page of a list." },
       "example": { "en": "Location: https://dab.contoso.com/api/Book/id/2001" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/http-location"]
     },
@@ -727,13 +738,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A report needs page 3 (rows 101–150) from the stored-procedure entity GetSales via REST. What's the right approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Add paging parameters (for example @PageNumber, @PageSize) to the procedure and pass them, because DAB doesn't paginate procedures" } },
-        { "id": "b", "text": { "en": "GET /api/GetSales?$first=50&$after=…" } },
-        { "id": "c", "text": { "en": "GET /api/GetSales?$skip=100&$top=50" } },
-        { "id": "d", "text": { "en": "Enable caching so DAB slices results" } }
+        { "id": "a", "text": { "en": "Add paging parameters to the procedure" } },
+        { "id": "b", "text": { "en": "Add $first and $after to the request" } },
+        { "id": "c", "text": { "en": "Add $skip and $top to the request" } },
+        { "id": "d", "text": { "en": "Add a cache to the entity" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Pagination, filtering and ordering keywords don't apply to procedures, so the procedure must implement paging itself (OFFSET/FETCH). $skip/$top aren't DAB keywords, and caching doesn't page results." },
+      "explanation": { "en": "The procedure can use OFFSET and FETCH with these parameters. DAB's own paging ([[b]]) works with tables and views, $skip and $top ([[c]]) don't exist in DAB, and a cache ([[d]]) doesn't cut results." },
       "example": { "en": "… ORDER BY SaleDate OFFSET (@PageNumber - 1) * @PageSize ROWS FETCH NEXT @PageSize ROWS ONLY;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
     },
@@ -757,7 +768,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "DAB serves REST at /api, GraphQL at /graphql, the detailed health report at /health, and in DAB 2.0 the Model Context Protocol endpoint at /mcp with tools like read-records and execute-entity." },
       "example": { "en": "An agent connects to https://dab.contoso.com/mcp and calls describe-entities." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/configuration/runtime"],
+      "diagram": "d2-dab-endpoints/one-entity-many-doors"
     },
     {
       "id": "d2-dabe-0045",
@@ -765,13 +777,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "GraphQL mutations fail with 'Implicit distributed transactions have not been enabled'. The connection string sets Pooling=False. What's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Use Pooling=True and MultipleActiveResultSets=True in the SQL connection string" } },
-        { "id": "b", "text": { "en": "Enable caching" } },
-        { "id": "c", "text": { "en": "Turn off allow-introspection" } },
-        { "id": "d", "text": { "en": "Use REST for all reads" } }
+        { "id": "a", "text": { "en": "Pooling=True and MultipleActiveResultSets=True" } },
+        { "id": "b", "text": { "en": "Pooling=False and MultipleActiveResultSets=True" } },
+        { "id": "c", "text": { "en": "Encrypt=False and TrustServerCertificate=True" } },
+        { "id": "d", "text": { "en": "ApplicationIntent=ReadOnly and Pooling=False" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DAB's GraphQL mutations need connection pooling and MARS on SQL Server; without them they fail with this error. Caching, introspection and REST reads don't affect how mutations run." },
+      "explanation": { "en": "GraphQL mutations need both settings on SQL Server. Without pooling ([[b]]) the error stays, encryption ([[c]]) has nothing to do with it, and with a read-only connection ([[d]]) nothing can be changed." },
       "example": { "en": "Server=tcp:…;Database=books;Authentication=Active Directory Managed Identity;Pooling=True;MultipleActiveResultSets=True;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/overview"]
     },
@@ -799,13 +811,13 @@
       "caseId": "case-dab-fieldservice",
       "text": { "en": "Through DAB, dbo.GetWorkOrderDetail returns only the header row. Why, and what's the best redesign?" },
       "options": [
-        { "id": "a", "text": { "en": "DAB returns only the first result set; expose WorkOrders and WorkOrderLines as entities with a relationship and fetch both in one GraphQL query" } },
-        { "id": "b", "text": { "en": "DAB truncates results over 1 row; raise max-response-size-mb" } },
-        { "id": "c", "text": { "en": "The second result set needs the read permission" } },
-        { "id": "d", "text": { "en": "Switch the procedure to GET" } }
+        { "id": "a", "text": { "en": "Use two entities with a relationship, and GraphQL" } },
+        { "id": "b", "text": { "en": "Use the same procedure, with GET instead of POST" } },
+        { "id": "c", "text": { "en": "Use the same procedure, with a larger response size" } },
+        { "id": "d", "text": { "en": "Use the same procedure, with the permission read" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Procedure entities return only their first result set. Modeling header and lines as related entities lets GraphQL return the nested shape in one call (or return the lines from a separate procedure). Response size, permissions and HTTP method don't bring back the second result set." },
+      "explanation": { "en": "DAB returns only the first result of a procedure. With two entities, one GraphQL query returns the header and the lines. The method ([[b]]), the size ([[c]]) and the permission ([[d]]) don't bring back the second result." },
       "example": { "en": "{ workOrder_by_pk(id: 42) { status lines { items { part qty } } } }" },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/stored-procedures"]
     },
@@ -816,13 +828,13 @@
       "caseId": "case-dab-fieldservice",
       "text": { "en": "How should DAB authenticate to Azure SQL to meet Fabrikam's no-secrets policy?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable a managed identity on the container app, create a database user FROM EXTERNAL PROVIDER for it with least-privilege roles, and use Authentication=Active Directory Managed Identity in the connection string" } },
-        { "id": "b", "text": { "en": "Store the sa password in a Container Apps secret" } },
-        { "id": "c", "text": { "en": "Allow anonymous access on the Azure SQL firewall" } },
-        { "id": "d", "text": { "en": "Use the Simulator authentication provider" } }
+        { "id": "a", "text": { "en": "With the managed identity of the container app" } },
+        { "id": "b", "text": { "en": "With the password of sa in a secret of the app" } },
+        { "id": "c", "text": { "en": "With a SQL login in an environment variable" } },
+        { "id": "d", "text": { "en": "With the Simulator as the provider of DAB" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A managed identity gets Entra tokens automatically, so the connection string holds no password. The database user maps the identity and limits its rights. A stored sa password is still a secret (and over-privileged), firewall rules don't authenticate, and Simulator concerns API callers, not the database connection." },
+      "explanation": { "en": "Create a database user for it with few rights, and no secret exists. A password in a secret ([[b]]) or in a variable ([[c]]) is still a password, and the Simulator ([[d]]) is about the callers of the API and not about the database." },
       "example": { "en": "CREATE USER [ca-fieldservice] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [ca-fieldservice];" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-azure-ad-user-assigned-managed-identity", "https://learn.microsoft.com/en-us/azure/data-api-builder/deployment/azure-container-apps"]
     },
@@ -833,15 +845,16 @@
       "caseId": "case-dab-fieldservice",
       "text": { "en": "How do you let the mobile app load today's work orders with each customer's name in one request?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a WorkOrder → Customer relationship with cardinality one (fields inferred from the FK) and query it through GraphQL" } },
-        { "id": "b", "text": { "en": "Call GET /api/WorkOrder?$expand=Customer" } },
-        { "id": "c", "text": { "en": "Call GET /api/WorkOrder, then GET /api/Customer for every order" } },
-        { "id": "d", "text": { "en": "Add a relationship with cardinality many from WorkOrder to Customer" } }
+        { "id": "a", "text": { "en": "A relationship with cardinality one, and GraphQL" } },
+        { "id": "b", "text": { "en": "A relationship with cardinality many, and GraphQL" } },
+        { "id": "c", "text": { "en": "A REST call with $expand for the customer" } },
+        { "id": "d", "text": { "en": "A REST call for the orders, and one per customer" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each work order has one customer, so cardinality one; the existing FK lets DAB infer the join. GraphQL returns the nested customer in the same request. REST has no $expand or relationships, N+1 calls defeat the one-request goal, and many is the wrong direction." },
+      "explanation": { "en": "Each work order has one customer, and DAB finds the join through the foreign key. Many ([[b]]) is right for the way from the customer to the orders, REST in DAB has no $expand ([[c]]), and one call per customer ([[d]]) isn't one request." },
       "example": { "en": "{ workOrders(filter: { scheduledDate: { eq: \"2026-11-15\" } }) { items { id customer { name } } } }" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/graphql/relationships"],
+      "diagram": "d2-dab-endpoints/relationship-linking"
     },
     {
       "id": "d2-dabe-0050",
@@ -850,13 +863,13 @@
       "caseId": "case-dab-fieldservice",
       "text": { "en": "Fabrikam's API is in production mode and its permissions are configured per role. A developer wants to review the OpenAPI view for the 'technician' role in production by calling /api/openapi/technician. What will happen?" },
       "options": [
-        { "id": "a", "text": { "en": "It isn't available; role-specific OpenAPI paths work only in development mode, so review it in a development environment" } },
-        { "id": "b", "text": { "en": "It returns the technician view" } },
-        { "id": "c", "text": { "en": "It returns the admin view" } },
-        { "id": "d", "text": { "en": "It redirects to /swagger" } }
+        { "id": "a", "text": { "en": "It is not available in production mode" } },
+        { "id": "b", "text": { "en": "It shows the paths that a technician can use" } },
+        { "id": "c", "text": { "en": "It shows the paths that an admin can use" } },
+        { "id": "d", "text": { "en": "It is sent on to the Swagger UI page" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "To prevent role enumeration, production serves only the base /api/openapi (the anonymous view). Role-specific documents and Swagger UI are development features, so there's no technician or admin view and no redirect in production." },
+      "explanation": { "en": "Views for a role work in development, so nobody can find out the roles in production. There you get only /api/openapi, which is the view of anonymous. So it shows neither role ([[b,c]]), and Swagger UI ([[d]]) is off too." },
       "example": { "en": "dab start with host.mode development locally, then GET /api/openapi/technician." },
       "sources": ["https://learn.microsoft.com/en-us/azure/data-api-builder/concept/rest/openapi"]
     }

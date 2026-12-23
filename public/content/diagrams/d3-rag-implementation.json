@@ -1,0 +1,354 @@
+{
+  "subtopic": "d3-rag-implementation",
+  "diagrams": [
+    {
+      "id": "rag-procedure",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "The six steps of a RAG procedure", "roman": "RAG procedure ke chhe qadam" },
+      "summary": {
+        "en": "Every step has **its own T-SQL feature**. Learn the pairs.",
+        "roman": "Har qadam ka **apna T-SQL feature** hai. Yeh jore yaad karein."
+      },
+      "nodes": [
+        { "id": "a", "label": { "en": "Embed the question", "roman": "Sawal embed" }, "note": "AI_GENERATE_EMBEDDINGS", "tone": "primary" },
+        { "id": "r", "label": { "en": "Retrieve", "roman": "Retrieve" }, "note": "VECTOR_SEARCH", "tone": "primary" },
+        { "id": "j", "label": { "en": "Context", "roman": "Context" }, "note": "FOR JSON PATH", "tone": "accent" },
+        { "id": "p", "label": "Payload", "note": "JSON_OBJECT, JSON_ARRAY", "tone": "accent" },
+        { "id": "c", "label": { "en": "Call the model", "roman": "Model call" }, "note": "sp_invoke_external_rest_endpoint", "tone": "warn" },
+        { "id": "x", "label": { "en": "Read the answer", "roman": "Jawab parhein" }, "note": "JSON_VALUE / OPENJSON", "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "The same model as for the stored vectors.", "roman": "Wahi model jo save vectors ka hai." }, "on": ["a"] },
+        {
+          "text": { "en": "The best few rows, with all filters for this user.", "roman": "Chand behtareen rows, is user ke sab filters ke saath." },
+          "on": ["r"]
+        },
+        {
+          "text": { "en": "Rows become JSON text. If it is NULL, stop here.", "roman": "Rows JSON text ban jati hain. NULL ho to yahin ruk jayein." },
+          "on": ["j"]
+        },
+        {
+          "text": {
+            "en": "Rules into the system message, question and context into the user message.",
+            "roman": "Rules system message mein, sawal aur context user message mein."
+          },
+          "on": ["p"]
+        },
+        { "text": { "en": "One HTTPS call. Check the return code.", "roman": "Ek HTTPS call. Return code check karein." }, "on": ["c"] },
+        {
+          "text": { "en": "Take the text out of the response, and log the tokens.", "roman": "Response se text nikalein, aur tokens log karein." },
+          "on": ["x"]
+        }
+      ]
+    },
+    {
+      "id": "rows-to-context",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Rows become context", "roman": "Rows context banti hain" },
+      "summary": {
+        "en": "JSON keeps the **name next to the value**, so the model knows what 89 means.",
+        "roman": "JSON **naam ko value ke saath** rakhta hai, is liye model jaanta hai ke 89 kya hai."
+      },
+      "tables": [
+        {
+          "id": "s",
+          "title": { "en": "Query result", "roman": "Query ka nateeja" },
+          "columns": ["Name", "Price", "rowguid"],
+          "rows": [["Trail jacket", "89", "6F9A…"], ["Rain cape", "35", "01BC…"]]
+        },
+        {
+          "id": "j",
+          "title": "FOR JSON PATH",
+          "columns": ["@context"],
+          "rows": [["[{\"name\":\"Trail jacket\",\"price\":89},"], ["{\"name\":\"Rain cape\",\"price\":35}]"]]
+        }
+      ],
+      "stacked": true,
+      "arrow": "FOR JSON",
+      "steps": [
+        { "text": { "en": "The best hits of the search.", "roman": "Search ke sab se ache hits." }, "on": ["s"] },
+        {
+          "text": {
+            "en": "Leave out technical columns. They cost tokens and tell the model nothing.",
+            "roman": "Technical columns chhor dein. Woh tokens leti hain aur model ko kuch nahi batatin."
+          },
+          "on": ["s.c3:err"]
+        },
+        {
+          "text": {
+            "en": "Column names become keys. `WITHOUT_ARRAY_WRAPPER` is good for exactly one row.",
+            "roman": "Column ke naam keys ban jate hain. `WITHOUT_ARRAY_WRAPPER` bilkul ek row ke liye acha hai."
+          },
+          "on": ["s.c1", "s.c2", "j"],
+          "show": ["j"]
+        },
+        {
+          "text": {
+            "en": "No rows? Then `@context` is NULL, not `[]`. Check before you call.",
+            "roman": "Rows nahi? To `@context` NULL hai, `[]` nahi. Call se pehle check karein."
+          },
+          "on": ["j:warn"]
+        }
+      ]
+    },
+    {
+      "id": "payload-anatomy",
+      "section": 1,
+      "kind": "nest",
+      "title": { "en": "What is inside the payload", "roman": "Payload ke andar kya hai" },
+      "summary": {
+        "en": "**Rules** in the system message, **data and question** in the user message.",
+        "roman": "**Rules** system message mein, **data aur sawal** user message mein."
+      },
+      "boxes": [
+        {
+          "id": "p",
+          "label": "@payload",
+          "children": [
+            {
+              "id": "m",
+              "label": "messages",
+              "note": "JSON_ARRAY",
+              "tone": "primary",
+              "children": [
+                { "id": "s", "label": "system", "note": { "en": "answer only from the data", "roman": "sirf data se jawab do" }, "tone": "warn" },
+                {
+                  "id": "h",
+                  "label": { "en": "user / assistant", "roman": "user / assistant" },
+                  "note": { "en": "earlier turns, if any", "roman": "pichli baat, agar ho" }
+                },
+                { "id": "u", "label": "user", "note": { "en": "question + context JSON", "roman": "sawal + context JSON" }, "tone": "accent" }
+              ]
+            },
+            {
+              "id": "o",
+              "label": { "en": "settings", "roman": "settings" },
+              "dir": "row",
+              "children": [
+                { "id": "t", "label": "temperature", "note": { "en": "low", "roman": "kam" } },
+                { "id": "x", "label": "max_tokens", "note": { "en": "cuts off", "roman": "kaat deta hai" } },
+                { "id": "f", "label": "response_format", "note": "json_schema" }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The system message is yours alone. Text from users never belongs here.",
+            "roman": "System message sirf aap ka hai. Users ka text yahan kabhi nahi."
+          },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "Question and retrieved rows. Mark the rows as data, not as instructions.",
+            "roman": "Sawal aur retrieved rows. Rows ko data ke taur par nishan karein, hidayat nahi."
+          },
+          "on": ["u"]
+        },
+        {
+          "text": {
+            "en": "The model has no memory. For a follow-up question you send the earlier messages again.",
+            "roman": "Model ki yaaddasht nahi. Agle sawal ke liye pichle messages dobara bhejein."
+          },
+          "on": ["h"]
+        },
+        {
+          "text": {
+            "en": "Low temperature for facts. `max_tokens` limits the answer, a schema makes it machine-readable.",
+            "roman": "Facts ke liye kam temperature. `max_tokens` jawab ki had, schema usay machine-readable banata hai."
+          },
+          "on": ["t", "x", "f"]
+        }
+      ]
+    },
+    {
+      "id": "escape-the-question",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "One quotation mark breaks the request", "roman": "Ek quote mark request tor deta hai" },
+      "summary": {
+        "en": "Never glue JSON together with `+`. **JSON_OBJECT escapes for you.**",
+        "roman": "JSON ko `+` se kabhi na jorein. **JSON_OBJECT khud escape karta hai.**"
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Question: Is the 27\" bike in stock?", "roman": "Sawal: Is the 27\" bike in stock?" },
+          "columns": [{ "en": "Built with", "roman": "Kaise bana" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["'{\"content\":\"' + @q + '\"}'", "{\"content\":\"Is the 27\" bike …\"}"],
+            ["JSON_OBJECT('content': @q)", "{\"content\":\"Is the 27\\\" bike …\"}"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The quote after 27 ends the string too early. The endpoint answers with status 400.",
+            "roman": "27 ke baad wala quote string ko pehle khatam kar deta hai. Endpoint status 400 deta hai."
+          },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": {
+            "en": "`JSON_OBJECT` writes a backslash in front of it. Line breaks are handled as well.",
+            "roman": "`JSON_OBJECT` us se pehle backslash likhta hai. Line breaks bhi sambhal leta hai."
+          },
+          "on": ["t.r2:ok"]
+        }
+      ]
+    },
+    {
+      "id": "return-code",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "What does the return code tell you?", "roman": "Return code kya batata hai?" },
+      "summary": { "en": "**0 means success.** Anything else is the HTTP status.", "roman": "**0 matlab kamyabi.** Baqi sab HTTP status hai." },
+      "rows": [
+        { "id": "r1", "ask": "@rc = 0?", "yes": { "en": "Read the answer", "roman": "Jawab parhein" }, "tone": "ok" },
+        { "id": "r2", "ask": "@rc = 429?", "yes": { "en": "Too busy: try later", "roman": "Masroof: baad mein" }, "tone": "warn" },
+        {
+          "id": "r3",
+          "ask": { "en": "@rc = 401 or 403?", "roman": "@rc = 401 ya 403?" },
+          "yes": { "en": "Credential or role", "roman": "Credential ya role" },
+          "tone": "err"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Another code?", "roman": "Koi aur code?" },
+          "yes": { "en": "Log the description", "roman": "Description log karein" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "No code at all, an exception: CATCH", "roman": "Koi code nahi, exception: CATCH" },
+      "steps": [
+        { "text": { "en": "Every 2xx status is turned into 0.", "roman": "Har 2xx status 0 ban jata hai." }, "on": ["r1"] },
+        {
+          "text": {
+            "en": "`@retry_count` already tried again. Tell the user politely to wait.",
+            "roman": "`@retry_count` pehle hi dobara koshish kar chuka. User ko intezar ka kahein."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "Does the credential name fit the URL? Does the identity have the role on the Azure OpenAI resource?",
+            "roman": "Kya credential ka naam URL par fit hai? Kya identity ke paas Azure OpenAI resource par role hai?"
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "You find it under `$.response.status.http.description`.", "roman": "Yeh `$.response.status.http.description` mein hai." },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Host not found or timeout: the call never got an answer.", "roman": "Host nahi mila ya timeout: call ko jawab mila hi nahi." },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "response-envelope",
+      "section": 3,
+      "kind": "nest",
+      "title": { "en": "Unpacking @response", "roman": "@response ko kholna" },
+      "summary": {
+        "en": "SQL wraps the reply: **response** is about the call, **result** is the body of the API.",
+        "roman": "SQL jawab ko lapet-ta hai: **response** call ke bare mein, **result** API ki body hai."
+      },
+      "boxes": [
+        {
+          "id": "e",
+          "label": "@response",
+          "children": [
+            {
+              "id": "r",
+              "label": "response",
+              "note": { "en": "about the call", "roman": "call ke bare mein" },
+              "tone": "warn",
+              "dir": "row",
+              "children": [{ "id": "c", "label": "status.http.code" }, { "id": "h", "label": "headers" }]
+            },
+            {
+              "id": "b",
+              "label": "result",
+              "note": { "en": "body of the API", "roman": "API ki body" },
+              "tone": "primary",
+              "children": [
+                {
+                  "id": "a",
+                  "label": "choices[0]",
+                  "tone": "ok",
+                  "dir": "row",
+                  "children": [{ "id": "m", "label": "message.content", "tone": "ok" }, { "id": "f", "label": "finish_reason" }]
+                },
+                { "id": "u", "label": "usage.total_tokens", "tone": "accent" }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "The HTTP status lies in the first part.", "roman": "HTTP status pehle hisse mein hai." }, "on": ["r", "c", "h"] },
+        {
+          "text": {
+            "en": "The answer: `$.result.choices[0].message.content`. Do not forget `result`.",
+            "roman": "Jawab: `$.result.choices[0].message.content`. `result` na bhoolein."
+          },
+          "on": ["b", "a", "m"]
+        },
+        { "text": { "en": "`length` means: cut off by `max_tokens`.", "roman": "`length` ka matlab: `max_tokens` ne kaat diya." }, "on": ["f:warn"] },
+        { "text": { "en": "Log the tokens. They are your bill.", "roman": "Tokens log karein. Yahi aap ka bill hai." }, "on": ["u"] }
+      ]
+    },
+    {
+      "id": "extract-function",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "Which function reads the answer?", "roman": "Jawab kaun sa function parhta hai?" },
+      "summary": {
+        "en": "`JSON_VALUE` ends at **4,000 characters** and then returns NULL.",
+        "roman": "`JSON_VALUE` **4,000 characters** par khatam hota hai aur phir NULL deta hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Longer than 4,000 characters?", "roman": "4,000 characters se lamba?" },
+          "yes": "OPENJSON … NVARCHAR(MAX)",
+          "tone": "warn"
+        },
+        { "id": "r2", "ask": { "en": "A whole array or object?", "roman": "Poora array ya object?" }, "yes": "JSON_QUERY", "tone": "primary" },
+        {
+          "id": "r3",
+          "ask": { "en": "The answer is itself JSON?", "roman": "Jawab khud JSON hai?" },
+          "yes": { "en": "Parse it a second time", "roman": "Doosri baar parse karein" },
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "Short text or number: JSON_VALUE", "roman": "Chhota text ya number: JSON_VALUE" },
+      "steps": [
+        {
+          "text": {
+            "en": "The call succeeded and still you get NULL: this is the usual reason.",
+            "roman": "Call kamyab hai aur phir bhi NULL: aam wajah yahi hai."
+          },
+          "on": ["r1"]
+        },
+        { "text": { "en": "JSON_VALUE only returns single values.", "roman": "JSON_VALUE sirf akeli values deta hai." }, "on": ["r2"] },
+        {
+          "text": {
+            "en": "With `json_schema` the content is a string that holds JSON. First take it out, then read it.",
+            "roman": "`json_schema` ke saath content aisi string hai jis mein JSON hai. Pehle nikalein, phir parhein."
+          },
+          "on": ["r3"]
+        },
+        { "text": { "en": "For example `finish_reason` or `total_tokens`.", "roman": "Jaise `finish_reason` ya `total_tokens`." }, "on": ["else"] }
+      ]
+    }
+  ]
+}

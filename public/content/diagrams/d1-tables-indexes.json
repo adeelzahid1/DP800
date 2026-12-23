@@ -1,0 +1,478 @@
+{
+  "subtopic": "d1-tables-indexes",
+  "diagrams": [
+    {
+      "id": "page-density",
+      "section": 0,
+      "kind": "nest",
+      "title": { "en": "Narrow rows: more rows per page", "roman": "Patli rows: har page par zyada rows" },
+      "summary": {
+        "en": "SQL Server reads whole **8 KB pages**. Smaller data types put more rows on each page, so the same query reads fewer pages.",
+        "roman": "SQL Server poore **8 KB pages** parhta hai. Chhoti data types se har page par zyada rows aati hain, is liye wahi query kam pages parhti hai."
+      },
+      "boxes": [
+        {
+          "id": "w",
+          "label": { "en": "Wide rows", "roman": "Chauri rows" },
+          "note": "2 × 8 KB",
+          "tone": "err",
+          "dir": "col",
+          "children": [
+            {
+              "id": "w1",
+              "label": { "en": "Page 1", "roman": "Page 1" },
+              "tone": "err",
+              "dir": "col",
+              "children": [{ "id": "w1a", "label": "row" }, { "id": "w1b", "label": "row" }]
+            },
+            {
+              "id": "w2",
+              "label": "Page 2",
+              "tone": "err",
+              "dir": "col",
+              "children": [{ "id": "w2a", "label": "row" }, { "id": "w2b", "label": "row" }]
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "label": { "en": "Narrow rows", "roman": "Patli rows" },
+          "note": "1 × 8 KB",
+          "tone": "ok",
+          "dir": "col",
+          "children": [
+            {
+              "id": "n1",
+              "label": "Page 1",
+              "tone": "ok",
+              "dir": "col",
+              "children": [{ "id": "n1a", "label": "row" }, { "id": "n1b", "label": "row" }, { "id": "n1c", "label": "row" }, { "id": "n1d", "label": "row" }]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A page always holds 8 KB. With wide rows only a few fit, so four rows need two pages.",
+            "roman": "Page hamesha 8 KB ka hota hai. Chauri rows kam aati hain, is liye chaar rows ko do pages chahiye."
+          },
+          "on": ["w1", "w2"]
+        },
+        {
+          "text": {
+            "en": "Pick the smallest type that fits, such as `int` instead of `bigint`, and the same four rows fit on one page.",
+            "roman": "Sab se chhoti munasib type lein, jaise `bigint` ki jagah `int`, to wahi chaar rows ek page par aa jati hain."
+          },
+          "on": ["n1"]
+        },
+        {
+          "text": {
+            "en": "Fewer pages mean less I/O, less memory in the buffer pool and smaller indexes.",
+            "roman": "Kam pages ka matlab hai kam I/O, buffer pool mein kam memory aur chhote indexes."
+          },
+          "on": ["w", "n"]
+        }
+      ]
+    },
+    {
+      "id": "btree-seek",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Index seek: from the root to one leaf", "roman": "Index seek: root se ek leaf tak" },
+      "summary": {
+        "en": "A seek reads **one page per level**. A scan reads every leaf page.",
+        "roman": "Seek **har level par ek page** parhta hai. Scan har leaf page parhta hai."
+      },
+      "height": 205,
+      "nodes": [
+        { "id": "q", "x": 57, "y": 22, "label": "WHERE Id = 42", "shape": "text", "w": 110 },
+        { "id": "root", "x": 170, "y": 22, "label": "root", "w": 90, "h": 26 },
+        { "id": "m1", "x": 60, "y": 82, "label": "1–33", "w": 66, "h": 26 },
+        { "id": "m2", "x": 160, "y": 82, "label": "34–66", "w": 66, "h": 26 },
+        { "id": "m3", "x": 260, "y": 82, "label": "67–99", "w": 66, "h": 26 },
+        { "id": "l1", "x": 32, "y": 150, "label": "1–16", "w": 46, "h": 30 },
+        { "id": "l2", "x": 84, "y": 150, "label": "17–33", "w": 46, "h": 30 },
+        { "id": "l3", "x": 135, "y": 150, "label": "34–50", "w": 46, "h": 30 },
+        { "id": "l4", "x": 186, "y": 150, "label": "51–66", "w": 46, "h": 30 },
+        { "id": "l5", "x": 237, "y": 150, "label": "67–83", "w": 46, "h": 30 },
+        { "id": "l6", "x": 289, "y": 150, "label": "84–99", "w": 46, "h": 30 },
+        {
+          "id": "t",
+          "x": 160,
+          "y": 190,
+          "label": { "en": "Leaf level: clustered index = the rows themselves", "roman": "Leaf level: clustered index = rows khud" },
+          "shape": "text",
+          "w": 310
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "root", "to": "m1" },
+        { "id": "e2", "from": "root", "to": "m2" },
+        { "id": "e3", "from": "root", "to": "m3" },
+        { "id": "a1", "from": "m1", "to": "l1" },
+        { "id": "a2", "from": "m1", "to": "l2" },
+        { "id": "a3", "from": "m2", "to": "l3" },
+        { "id": "a4", "from": "m2", "to": "l4" },
+        { "id": "a5", "from": "m3", "to": "l5" },
+        { "id": "a6", "from": "m3", "to": "l6" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The query looks for one key. Every search starts at the root page.",
+            "roman": "Query ek key dhoondti hai. Har talaash root page se shuru hoti hai."
+          },
+          "on": ["q", "root"]
+        },
+        {
+          "text": { "en": "The root points to the page whose range holds 42.", "roman": "Root us page ki taraf bhejta hai jis ki range mein 42 hai." },
+          "on": ["e2", "m2"]
+        },
+        {
+          "text": {
+            "en": "One leaf page is read. Three pages in total, even for a table with many rows.",
+            "roman": "Sirf ek leaf page parha jata hai. Kul teen pages, chahe table mein bohat rows hon."
+          },
+          "on": ["a3", "l3:ok"]
+        },
+        {
+          "text": {
+            "en": "Without a usable index the engine scans every leaf page and checks each row.",
+            "roman": "Kaam ka index na ho to engine har leaf page scan karta hai aur har row check karta hai."
+          },
+          "on": ["l1:err", "l2:err", "l3:err", "l4:err", "l5:err", "l6:err"]
+        },
+        {
+          "text": {
+            "en": "In a clustered index the leaf level is the table. That is why a table can have only one.",
+            "roman": "Clustered index ka leaf level hi table hai. Isi liye ek table ka sirf ek clustered index hota hai."
+          },
+          "on": ["t", "l1", "l2", "l3", "l4", "l5", "l6"]
+        }
+      ]
+    },
+    {
+      "id": "key-lookup",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Key lookup, and how INCLUDE removes it", "roman": "Key lookup, aur INCLUDE isay kaise khatam karta hai" },
+      "summary": {
+        "en": "An index that holds every column the query needs is a **covering index**: no trip to the table.",
+        "roman": "Jis index mein query ke sab columns hon woh **covering index** hai: table tak jaane ki zaroorat nahi."
+      },
+      "tables": [
+        {
+          "id": "nc",
+          "title": { "en": "Nonclustered index on Email", "roman": "Email par nonclustered index" },
+          "columns": ["Email", "Id", "INCLUDE Name"],
+          "rows": [["ali@x", "7", "Ali"], ["sara@x", "3", "Sara"], ["zoe@x", "9", "Zoe"]]
+        },
+        {
+          "id": "cl",
+          "title": { "en": "Clustered index (the table)", "roman": "Clustered index (table)" },
+          "columns": ["Id", "Email", "Name"],
+          "rows": [["3", "sara@x", "Sara"], ["7", "ali@x", "Ali"], ["9", "zoe@x", "Zoe"]]
+        }
+      ],
+      "arrow": "Id",
+      "steps": [
+        {
+          "text": {
+            "en": "Query: `SELECT Name … WHERE Email = 'sara@x'`. The seek finds the row in the nonclustered index.",
+            "roman": "Query: `SELECT Name … WHERE Email = 'sara@x'`. Seek nonclustered index mein row dhoond leta hai."
+          },
+          "on": ["nc.r2.c1", "nc.r2.c2"]
+        },
+        {
+          "text": {
+            "en": "This index has no Name column. Its row locator is the clustered key, Id 3.",
+            "roman": "Is index mein Name column nahi. Is ka row locator clustered key hai, yaani Id 3."
+          },
+          "on": ["nc.r2.c2", "cl.r1.c1"]
+        },
+        {
+          "text": {
+            "en": "Key lookup: a second seek in the clustered index fetches Name. It repeats for every matching row.",
+            "roman": "Key lookup: clustered index mein doosra seek Name laata hai. Yeh har milne wali row ke liye dohraya jata hai."
+          },
+          "on": ["cl.r1:warn"]
+        },
+        {
+          "text": {
+            "en": "Fix: add `INCLUDE (Name)`. The leaf row now has everything, so the lookup disappears.",
+            "roman": "Hal: `INCLUDE (Name)` add karein. Ab leaf row mein sab kuch hai, is liye lookup khatam ho jata hai."
+          },
+          "on": ["nc.c3:ok", "nc.r2"],
+          "show": ["nc.c3"]
+        }
+      ]
+    },
+    {
+      "id": "filtered-index",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "A filtered index holds only a slice", "roman": "Filtered index mein sirf ek hissa hota hai" },
+      "summary": {
+        "en": "When queries always ask for the same small slice, `WHERE` in the index keeps it small and cheap to maintain.",
+        "roman": "Jab queries hamesha wahi chhota hissa mangein to index ka `WHERE` usay chhota aur sasta rakhta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "dbo.Orders",
+          "columns": ["Id", "Status"],
+          "rows": [["1", "Closed"], ["2", "Closed"], ["3", "Open"], ["4", "Closed"], ["5", "Open"], ["6", "Closed"]]
+        },
+        { "id": "i", "title": "IX … WHERE Status = 'Open'", "columns": ["Id", "Status"], "rows": [["3", "Open"], ["5", "Open"]] }
+      ],
+      "arrow": { "en": "only matching rows", "roman": "sirf milti rows" },
+      "steps": [
+        {
+          "text": {
+            "en": "Only a few orders are open, but the work queue asks for them all day.",
+            "roman": "Sirf chand orders open hain, lekin work queue saara din unhi ko maangti hai."
+          },
+          "on": ["t.r3", "t.r5"]
+        },
+        {
+          "text": {
+            "en": "The filtered index stores just those rows. It is far smaller than an index on the whole table.",
+            "roman": "Filtered index sirf wahi rows rakhta hai. Yeh poori table ke index se bohat chhota hota hai."
+          },
+          "on": ["i:ok"],
+          "show": ["i"]
+        },
+        {
+          "text": {
+            "en": "Changes to closed orders do not touch the index, so writes stay cheap.",
+            "roman": "Closed orders ki tabdeeli index ko nahi chhooti, is liye writes saste rehte hain."
+          },
+          "on": ["t.r1", "t.r2", "t.r4", "t.r6"]
+        }
+      ]
+    },
+    {
+      "id": "row-vs-column",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "SUM(Amount): rowstore or columnstore?", "roman": "SUM(Amount): rowstore ya columnstore?" },
+      "summary": {
+        "en": "Rowstore reads whole rows. Columnstore reads **only the columns the query uses**.",
+        "roman": "Rowstore poori rows parhta hai. Columnstore **sirf woh columns parhta hai jo query use kare**."
+      },
+      "tables": [
+        {
+          "id": "r",
+          "title": { "en": "Rowstore pages", "roman": "Rowstore pages" },
+          "columns": ["Id", "City", "Amount"],
+          "rows": [["1", "Lahore", "40"], ["2", "Karachi", "25"], ["3", "Lahore", "60"], ["4", "Multan", "15"]]
+        },
+        {
+          "id": "c",
+          "title": { "en": "Columnstore segments", "roman": "Columnstore segments" },
+          "columns": ["Id", "City", "Amount"],
+          "rows": [["1", "Lahore", "40"], ["2", "Karachi", "25"], ["3", "Lahore", "60"], ["4", "Multan", "15"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Rowstore keeps each row together. To add up one column it still reads every full row.",
+            "roman": "Rowstore har row ko ikattha rakhta hai. Ek column jorne ke liye bhi woh har poori row parhta hai."
+          },
+          "on": ["r.r1:err", "r.r2:err", "r.r3:err", "r.r4:err"]
+        },
+        {
+          "text": {
+            "en": "Columnstore keeps each column together. The query reads the Amount segments and skips the rest.",
+            "roman": "Columnstore har column ko ikattha rakhta hai. Query Amount ke segments parhti hai aur baqi chhor deti hai."
+          },
+          "on": ["c.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Values in one column look alike, so they compress about 10×. Batch mode then works on many values at once.",
+            "roman": "Ek column ki values milti julti hain, is liye taqreeban 10× compress hoti hain. Phir batch mode ek saath bohat values par kaam karta hai."
+          },
+          "on": ["c.c2:accent"]
+        },
+        {
+          "text": {
+            "en": "For one full row by its key, rowstore wins: the row is already in one place.",
+            "roman": "Key se ek poori row chahiye ho to rowstore behtar hai: row pehle se ek jagah hai."
+          },
+          "on": ["r.r3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "deltastore",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "How rows get into a columnstore", "roman": "Rows columnstore mein kaise jati hain" },
+      "summary": {
+        "en": "Small inserts wait in the **deltastore**. A full rowgroup is compressed in the background.",
+        "roman": "Chhote inserts **deltastore** mein intezar karte hain. Poora rowgroup background mein compress hota hai."
+      },
+      "nodes": [
+        {
+          "id": "ins",
+          "label": { "en": "Trickle INSERTs", "roman": "Thore thore INSERTs" },
+          "note": { "en": "a few rows at a time", "roman": "aik waqt mein chand rows" }
+        },
+        {
+          "id": "delta",
+          "label": "Deltastore",
+          "note": { "en": "open rowgroup, rowstore format", "roman": "open rowgroup, rowstore format" },
+          "tone": "warn"
+        },
+        { "id": "full", "label": { "en": "Rowgroup closed", "roman": "Rowgroup closed" }, "note": "1,048,576 rows", "tone": "accent" },
+        { "id": "mover", "label": "Tuple-mover", "note": { "en": "background task", "roman": "background task" }, "tone": "primary" },
+        {
+          "id": "seg",
+          "label": { "en": "Compressed segments", "roman": "Compressed segments" },
+          "note": { "en": "one per column", "roman": "har column ka ek" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Rows that arrive in small batches go to the deltastore first, a B-tree buffer.",
+            "roman": "Chhoti batches mein aane wali rows pehle deltastore mein jati hain, jo B-tree buffer hai."
+          },
+          "on": ["ins", "delta"]
+        },
+        {
+          "text": {
+            "en": "When the rowgroup reaches 1,048,576 rows it closes and a new one opens.",
+            "roman": "Jab rowgroup 1,048,576 rows tak pohanchta hai to band ho jata hai aur naya khulta hai."
+          },
+          "on": ["full"]
+        },
+        {
+          "text": {
+            "en": "The tuple-mover picks up closed rowgroups in the background.",
+            "roman": "Tuple-mover band rowgroups ko background mein uthata hai."
+          },
+          "on": ["mover"]
+        },
+        {
+          "text": {
+            "en": "It splits them into column segments and compresses them. Queries read both parts all along.",
+            "roman": "Woh unhein column segments mein baant kar compress karta hai. Queries is dauran dono hisse parhti hain."
+          },
+          "on": ["seg"]
+        }
+      ]
+    },
+    {
+      "id": "segment-elimination",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Segment elimination: skip by min and max", "roman": "Segment elimination: min aur max se skip" },
+      "summary": {
+        "en": "Each segment stores its smallest and largest value. A segment that **cannot** contain a match is never read.",
+        "roman": "Har segment apni sab se chhoti aur sab se bari value rakhta hai. Jis segment mein match **ho hi nahi sakta** woh parha nahi jata."
+      },
+      "tables": [
+        {
+          "id": "s",
+          "title": "OrderDate",
+          "columns": ["Segment", "Min", "Max"],
+          "rows": [["1", "2026-01-01", "2026-01-31"], ["2", "2026-02-01", "2026-02-28"], ["3", "2026-03-01", "2026-03-31"], ["4", "2026-04-01", "2026-04-30"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The metadata of every segment holds its minimum and maximum.",
+            "roman": "Har segment ke metadata mein uska minimum aur maximum hota hai."
+          },
+          "on": ["s.c2", "s.c3"]
+        },
+        {
+          "text": {
+            "en": "Filter: `OrderDate >= '2026-03-01'`. The maximum of segments 1 and 2 is too low, so they are skipped.",
+            "roman": "Filter: `OrderDate >= '2026-03-01'`. Segments 1 aur 2 ka maximum kam hai, is liye woh skip hote hain."
+          },
+          "on": ["s.r1:err", "s.r2:err"]
+        },
+        {
+          "text": {
+            "en": "Only segments 3 and 4 are read. Data loaded in date order gives the best skipping.",
+            "roman": "Sirf segments 3 aur 4 parhe jate hain. Date ki tarteeb mein load hua data sab se zyada skip karwata hai."
+          },
+          "on": ["s.r3:ok", "s.r4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "pick-index",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "Which index fits the workload?", "roman": "Kis workload ke liye kaun sa index?" },
+      "summary": {
+        "en": "Match the index to **how the data is read**, and remember that every index slows writes.",
+        "roman": "Index ko **data parhne ke tareeqe** se milayein, aur yaad rakhein ke har index writes ko slow karta hai."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Scans and totals over millions of rows, few columns?", "roman": "Laakhon rows par scan aur totals, kam columns?" },
+          "yes": { "en": "Clustered columnstore", "roman": "Clustered columnstore" },
+          "tone": "accent"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "The same reports, but on a busy OLTP table?", "roman": "Wahi reports, lekin busy OLTP table par?" },
+          "yes": { "en": "Rowstore + nonclustered columnstore", "roman": "Rowstore + nonclustered columnstore" },
+          "tone": "accent"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Queries always ask for one small slice?", "roman": "Queries hamesha ek chhota hissa mangti hain?" },
+          "yes": { "en": "Filtered index", "roman": "Filtered index" }
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Key lookups in the plan?", "roman": "Plan mein key lookups?" },
+          "yes": { "en": "Add INCLUDE columns", "roman": "INCLUDE columns add karein" }
+        }
+      ],
+      "otherwise": { "en": "Narrow clustered key + nonclustered indexes", "roman": "Narrow clustered key + nonclustered indexes" },
+      "steps": [
+        {
+          "text": {
+            "en": "A fact table for analytics: compress the whole table as columnstore.",
+            "roman": "Analytics ki fact table: poori table ko columnstore banayein."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "Orders keep coming in while managers run reports: keep the rowstore and add a columnstore copy.",
+            "roman": "Orders aate rehte hain aur managers reports chalate hain: rowstore rakhein aur columnstore copy add karein."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "For example, only open orders or only active users.", "roman": "Misal ke taur par sirf open orders ya sirf active users." },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "The seek works but columns are missing: make the index covering.",
+            "roman": "Seek theek hai lekin columns kam hain: index ko covering banayein."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Ordinary point lookups: the classic OLTP design.", "roman": "Aam point lookups: OLTP ka classic design." },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,9 @@
               @if (sec.code) {
                 <app-code-block [code]="sec.code" [lang]="sec.codeLang ?? 'sql'" />
               }
+              @for (d of diagramsBySection().get($index) ?? []; track d.id) {
+                <app-diagram [diagram]="d" />
+              }
             </section>
           }
 

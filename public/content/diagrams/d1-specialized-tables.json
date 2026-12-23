@@ -1,0 +1,329 @@
+{
+  "subtopic": "d1-specialized-tables",
+  "diagrams": [
+    {
+      "id": "hash-buckets",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Hash index: BUCKET_COUNT decides the chain length", "roman": "Hash index: BUCKET_COUNT chain ki lambai tay karta hai" },
+      "summary": {
+        "en": "A hash index jumps straight to one bucket. **Too few buckets** means long chains to walk through.",
+        "roman": "Hash index seedha ek bucket par jata hai. **Kam buckets** ka matlab hai lambi chains."
+      },
+      "tables": [
+        {
+          "id": "g",
+          "title": { "en": "Enough buckets", "roman": "Kaafi buckets" },
+          "columns": ["Bucket", "Rows"],
+          "rows": [["0", "Ali"], ["1", "Sara"], ["2", "Zoe"], ["3", "Omar"]]
+        },
+        {
+          "id": "f",
+          "title": { "en": "Too few buckets", "roman": "Bohat kam buckets" },
+          "columns": ["Bucket", "Rows"],
+          "rows": [["0", "Ali → Zoe → Hina → Bilal"], ["1", "Sara → Omar → Asad → Mina"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`WHERE Name = 'Sara'`: the hash of the value gives the bucket number, and the row is right there.",
+            "roman": "`WHERE Name = 'Sara'`: value ka hash bucket number deta hai, aur row wahin hoti hai."
+          },
+          "on": ["g.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "With too few buckets many values share one. The engine walks the chain until it finds the row.",
+            "roman": "Buckets kam hon to bohat si values ek bucket mein aa jati hain. Engine row milne tak poori chain par chalta hai."
+          },
+          "on": ["f.r2:err"]
+        },
+        {
+          "text": {
+            "en": "Set BUCKET_COUNT to one to two times the number of distinct keys. For ranges use a nonclustered index instead.",
+            "roman": "BUCKET_COUNT ko distinct keys ka ek se do guna rakhein. Ranges ke liye nonclustered index use karein."
+          },
+          "on": ["g", "f:warn"]
+        }
+      ]
+    },
+    {
+      "id": "temporal-update",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Temporal table: an UPDATE keeps the old version", "roman": "Temporal table: UPDATE purana version rakhta hai" },
+      "summary": {
+        "en": "The current table holds the row as it is now. The **history table** holds every earlier version with its time interval.",
+        "roman": "Current table mein row ki maujooda haalat hoti hai. **History table** mein har purana version apne waqt ke saath hota hai."
+      },
+      "tables": [
+        {
+          "id": "c",
+          "title": { "en": "Current table", "roman": "Current table" },
+          "columns": ["Id", "Price", "ValidFrom", "ValidTo"],
+          "rows": [["1", "120", "Mar 1", "9999"]]
+        },
+        {
+          "id": "h",
+          "title": { "en": "History table", "roman": "History table" },
+          "columns": ["Id", "Price", "ValidFrom", "ValidTo"],
+          "rows": [["1", "100", "Jan 1", "Mar 1"]]
+        }
+      ],
+      "stacked": true,
+      "arrow": { "en": "old version", "roman": "purana version" },
+      "steps": [
+        {
+          "text": {
+            "en": "On March 1 the price changes from 100 to 120. The current table shows only the new price.",
+            "roman": "March 1 ko price 100 se 120 hoti hai. Current table mein sirf nayi price hoti hai."
+          },
+          "on": ["c.r1"]
+        },
+        {
+          "text": {
+            "en": "The engine copied the old row into the history table by itself and closed its interval.",
+            "roman": "Engine ne purani row khud history table mein copy ki aur uska waqt band kar diya."
+          },
+          "on": ["h.r1:accent"],
+          "show": ["h.r1"]
+        },
+        {
+          "text": {
+            "en": "`FOR SYSTEM_TIME AS OF '2026-02-01'` finds the version that was valid that day: 100.",
+            "roman": "`FOR SYSTEM_TIME AS OF '2026-02-01'` us din wala version dhoondta hai: 100."
+          },
+          "on": ["h.r1.c3", "h.r1.c4", "h.r1.c2:ok"]
+        },
+        {
+          "text": {
+            "en": "`FOR SYSTEM_TIME ALL` returns both. Nobody can edit history while versioning is on.",
+            "roman": "`FOR SYSTEM_TIME ALL` dono deta hai. Versioning on ho to koi history edit nahi kar sakta."
+          },
+          "on": ["c.r1", "h.r1"]
+        }
+      ]
+    },
+    {
+      "id": "external-table",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "External table: SQL over files in the lake", "roman": "External table: lake ki files par SQL" },
+      "summary": {
+        "en": "The data stays in the lake. The external table is only a **description** of it.",
+        "roman": "Data lake mein hi rehta hai. External table sirf us ki **description** hai."
+      },
+      "nodes": [
+        { "id": "ds", "label": "EXTERNAL DATA SOURCE", "note": { "en": "where the files are", "roman": "files kahan hain" }, "tone": "primary" },
+        { "id": "ff", "label": "EXTERNAL FILE FORMAT", "note": { "en": "how they are encoded", "roman": "format kya hai" }, "tone": "primary" },
+        { "id": "et", "label": "EXTERNAL TABLE", "note": { "en": "columns and types", "roman": "columns aur types" }, "tone": "accent" },
+        { "id": "q", "label": "SELECT … JOIN …", "note": { "en": "reads the files now", "roman": "files abhi parhta hai" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "First create the location, for example a data lake folder.",
+            "roman": "Pehle jagah banayein, misal ke taur par data lake ka folder."
+          },
+          "on": ["ds"]
+        },
+        {
+          "text": { "en": "Then describe the file type, such as parquet or CSV.", "roman": "Phir file ki qism batayein, jaise parquet ya CSV." },
+          "on": ["ff"]
+        },
+        {
+          "text": {
+            "en": "The external table puts column names and types on top. No data is copied.",
+            "roman": "External table upar columns ke naam aur types rakhti hai. Koi data copy nahi hota."
+          },
+          "on": ["et"]
+        },
+        {
+          "text": {
+            "en": "Each query reads the remote files at that moment. The table is read-only: `CETAS` writes new files.",
+            "roman": "Har query usi waqt remote files parhti hai. Table read-only hai: nayi files `CETAS` likhta hai."
+          },
+          "on": ["q"]
+        }
+      ]
+    },
+    {
+      "id": "ledger-chain",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "Ledger: why a hidden change is noticed", "roman": "Ledger: chhupi hui tabdeeli kaise pakri jati hai" },
+      "summary": {
+        "en": "Every block contains the hash of the one before. Change one old row and **all later hashes stop matching**.",
+        "roman": "Har block mein pichle block ka hash hota hai. Ek purani row badlein to **baad ke sab hashes match nahi karte**."
+      },
+      "nodes": [
+        { "id": "b1", "label": { "en": "Block 1", "roman": "Block 1" }, "note": { "en": "transactions", "roman": "transactions" } },
+        {
+          "id": "b2",
+          "label": { "en": "Block 2", "roman": "Block 2" },
+          "note": { "en": "+ hash of block 1", "roman": "+ block 1 ka hash" },
+          "via": "hash"
+        },
+        {
+          "id": "b3",
+          "label": { "en": "Block 3", "roman": "Block 3" },
+          "note": { "en": "+ hash of block 2", "roman": "+ block 2 ka hash" },
+          "via": "hash"
+        },
+        {
+          "id": "dg",
+          "label": "Digest",
+          "note": { "en": "immutable storage", "roman": "immutable storage" },
+          "tone": "ok",
+          "via": { "en": "last hash", "roman": "aakhri hash" }
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Transactions are grouped into blocks. Block 2 stores the hash of block 1.",
+            "roman": "Transactions blocks mein jama hoti hain. Block 2 mein block 1 ka hash hota hai."
+          },
+          "on": ["b1", "b2"]
+        },
+        {
+          "text": {
+            "en": "Block 3 does the same with block 2, and so on: a chain.",
+            "roman": "Block 3 yahi kaam block 2 ke saath karta hai, aur isi tarah aage: ek chain."
+          },
+          "on": ["b3"]
+        },
+        {
+          "text": {
+            "en": "The latest hash, the digest, is saved outside the database where nobody can change it.",
+            "roman": "Aakhri hash, yaani digest, database ke bahar save hota hai jahan koi usay badal nahi sakta."
+          },
+          "on": ["dg"]
+        },
+        {
+          "text": {
+            "en": "An admin edits an old row behind the back of SQL Server. The hashes no longer fit.",
+            "roman": "Admin chupke se purani row badal deta hai. Ab hashes match nahi karte."
+          },
+          "on": ["b1:err", "b2:err", "b3:err"]
+        },
+        {
+          "text": {
+            "en": "`sp_verify_database_ledger` recomputes the chain, compares it with the digest and reports the tampering.",
+            "roman": "`sp_verify_database_ledger` chain dobara banata hai, digest se milata hai aur chher chhar bata deta hai."
+          },
+          "on": ["dg", "b3:err"]
+        }
+      ]
+    },
+    {
+      "id": "graph-node-edge",
+      "section": 4,
+      "kind": "graph",
+      "title": { "en": "Graph tables: nodes and edges", "roman": "Graph tables: nodes aur edges" },
+      "summary": {
+        "en": "`AS NODE` tables hold the things. `AS EDGE` tables hold the **relationships between them**.",
+        "roman": "`AS NODE` tables mein cheezein hoti hain. `AS EDGE` tables mein **un ke rishte**."
+      },
+      "height": 170,
+      "nodes": [
+        { "id": "a", "x": 55, "y": 45, "label": "Ali", "shape": "circle", "w": 52, "h": 52, "tone": "primary" },
+        { "id": "s", "x": 265, "y": 45, "label": "Sara", "shape": "circle", "w": 52, "h": 52, "tone": "primary" },
+        { "id": "p", "x": 160, "y": 120, "label": "Laptop", "shape": "circle", "w": 60, "h": 60, "tone": "accent" },
+        { "id": "ni", "x": 40, "y": 88, "label": "$node_id", "shape": "text", "w": 66 },
+        { "id": "ei", "x": 62, "y": 150, "label": "$from_id, $to_id", "shape": "text", "w": 104 }
+      ],
+      "edges": [
+        { "id": "f", "from": "a", "to": "s", "label": "FriendOf", "dy": -9 },
+        { "id": "b1", "from": "a", "to": "p", "label": "Bought", "dx": 10, "dy": -10 },
+        { "id": "b2", "from": "s", "to": "p", "label": "Bought", "dx": -10, "dy": -10 }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Person and Product are node tables. Every row gets a hidden `$node_id`.",
+            "roman": "Person aur Product node tables hain. Har row ko chhupi hui `$node_id` milti hai."
+          },
+          "on": ["a", "s", "p"]
+        },
+        {
+          "text": {
+            "en": "You never fill in `$node_id` yourself. The engine creates it.",
+            "roman": "`$node_id` aap khud nahi bharte. Engine usay banata hai."
+          },
+          "on": ["ni", "a"]
+        },
+        {
+          "text": {
+            "en": "FriendOf and Bought are edge tables. An edge row needs a `$from_id` and a `$to_id`.",
+            "roman": "FriendOf aur Bought edge tables hain. Edge row ko `$from_id` aur `$to_id` chahiye."
+          },
+          "on": ["f", "b1", "b2", "ei"]
+        },
+        {
+          "text": {
+            "en": "Now a question like \"what did my friends buy?\" is one `MATCH` along two edges.",
+            "roman": "Ab \"mere doston ne kya khareeda?\" jaisa sawal do edges par ek `MATCH` hai."
+          },
+          "on": ["f:ok", "b2:ok", "a", "s", "p"]
+        }
+      ]
+    },
+    {
+      "id": "pick-special-table",
+      "section": 5,
+      "kind": "decide",
+      "title": { "en": "Which special table?", "roman": "Kaun si special table?" },
+      "summary": {
+        "en": "Look for the **keyword in the scenario**: history, proof, files, contention or hops.",
+        "roman": "Scenario mein **keyword** dhoondein: history, proof, files, contention ya hops."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Prove to auditors that not even an admin changed it?", "roman": "Auditors ko saabit karna hai ke admin ne bhi nahi badla?" },
+          "yes": "Ledger",
+          "tone": "accent"
+        },
+        { "id": "r2", "ask": { "en": "See the row as it was on a past date?", "roman": "Row purani tareekh par kaisi thi?" }, "yes": "Temporal" },
+        { "id": "r3", "ask": { "en": "Query lake files without importing?", "roman": "Lake ki files import kiye baghair query?" }, "yes": "External" },
+        {
+          "id": "r4",
+          "ask": { "en": "Latch or lock contention, very fast OLTP?", "roman": "Latch ya lock contention, bohat tez OLTP?" },
+          "yes": { "en": "Memory-optimized", "roman": "Memory-optimized" }
+        },
+        { "id": "r5", "ask": { "en": "Follow relationships over several hops?", "roman": "Kai hops tak rishte dekhne hain?" }, "yes": "Graph" }
+      ],
+      "otherwise": { "en": "An ordinary table", "roman": "Aam table" },
+      "steps": [
+        {
+          "text": {
+            "en": "Temporal keeps history, but an admin can switch it off. Only ledger gives cryptographic proof.",
+            "roman": "Temporal history rakhta hai, lekin admin usay band kar sakta hai. Cryptographic proof sirf ledger deta hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "\"What did it look like on date X?\" is the phrase for temporal tables.",
+            "roman": "\"Date X par yeh kaisi thi?\" temporal tables ki pehchaan hai."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "The data stays outside and is read at query time.", "roman": "Data bahar rehta hai aur query ke waqt parha jata hai." },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "In-Memory OLTP has no locks or latches to wait for.", "roman": "In-Memory OLTP mein locks ya latches ka intezar nahi." },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Friends of friends, org charts, recommendations.", "roman": "Doston ke dost, org charts, recommendations." },
+          "on": ["r5"]
+        }
+      ]
+    }
+  ]
+}

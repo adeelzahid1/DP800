@@ -1,0 +1,240 @@
+{
+  "subtopic": "d1-regex-fuzzy",
+  "diagrams": [
+    {
+      "id": "regex-anatomy",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "Reading a pattern piece by piece", "roman": "Pattern ko tukron mein parhna" },
+      "summary": {
+        "en": "The pattern `^[A-Z]{2}-\\d{4,6}$` accepts AB-12345 and refuses everything longer, shorter or different.",
+        "roman": "Pattern `^[A-Z]{2}-\\d{4,6}$` AB-12345 ko qabool karta hai aur baqi har cheez ko mana."
+      },
+      "nodes": [
+        { "id": "s", "label": "^", "note": { "en": "start of the text", "roman": "text ki shuruaat" }, "tone": "accent" },
+        { "id": "l", "label": "[A-Z]{2}", "note": { "en": "two capital letters: AB", "roman": "do capital letters: AB" }, "tone": "primary" },
+        { "id": "h", "label": "-", "note": { "en": "a hyphen: -", "roman": "hyphen: -" }, "tone": "warn" },
+        { "id": "d", "label": "\\d{4,6}", "note": { "en": "4 to 6 digits: 12345", "roman": "4 se 6 digits: 12345" }, "tone": "ok" },
+        { "id": "e", "label": "$", "note": { "en": "end of the text", "roman": "text ka aakhir" }, "tone": "accent" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "`^` pins the match to the beginning. Nothing may stand before it.",
+            "roman": "`^` match ko shuruaat par rakhta hai. Is se pehle kuch nahi ho sakta."
+          },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "A class in brackets and a count: exactly two capital letters.",
+            "roman": "Brackets mein class aur tadaad: poore do capital letters."
+          },
+          "on": ["l"]
+        },
+        { "text": { "en": "An ordinary character stands for itself.", "roman": "Aam character apne aap ko hi match karta hai." }, "on": ["h"] },
+        {
+          "text": {
+            "en": "`\\d` is a digit, and `{4,6}` allows four, five or six of them.",
+            "roman": "`\\d` ek digit hai, aur `{4,6}` chaar, paanch ya chhe digits ki ijazat deta hai."
+          },
+          "on": ["d"]
+        },
+        {
+          "text": {
+            "en": "`$` pins the end. Without it, AB-12345xyz would pass too.",
+            "roman": "`$` aakhir ko rokta hai. Is ke baghair AB-12345xyz bhi guzar jata."
+          },
+          "on": ["e"]
+        }
+      ]
+    },
+    {
+      "id": "regexp-family",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Same text, same pattern, five answers", "roman": "Wahi text, wahi pattern, paanch jawab" },
+      "summary": {
+        "en": "The function decides **what comes back**: yes or no, text, position, count or rows.",
+        "roman": "Function tay karta hai ke **wapas kya aaye**: haan ya nahi, text, position, count ya rows."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "'Order 123 shipped 456', '\\d+'",
+          "columns": [{ "en": "Function", "roman": "Function" }, { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["REGEXP_LIKE", { "en": "TRUE", "roman": "TRUE" }],
+            ["REGEXP_COUNT", "2"],
+            ["REGEXP_INSTR", "7"],
+            ["REGEXP_SUBSTR", "123"],
+            ["REGEXP_REPLACE (… 'N')", "Order N shipped N"],
+            ["REGEXP_MATCHES", { "en": "2 rows: 123 and 456", "roman": "2 rows: 123 aur 456" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "LIKE answers yes or no. Use it in WHERE and in CHECK.",
+            "roman": "LIKE haan ya nahi batata hai. Isay WHERE aur CHECK mein use karein."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "COUNT gives the number of matches. INSTR gives the position of the first one, or 0.",
+            "roman": "COUNT matches ki tadaad deta hai. INSTR pehle match ki position, ya 0."
+          },
+          "on": ["t.r2", "t.r3"]
+        },
+        {
+          "text": {
+            "en": "SUBSTR returns the first match. REPLACE changes all matches unless you say otherwise.",
+            "roman": "SUBSTR pehla match deta hai. REPLACE sab matches badal deta hai jab tak aap kuch aur na kahein."
+          },
+          "on": ["t.r4", "t.r5"]
+        },
+        {
+          "text": {
+            "en": "MATCHES is a table-valued function: one row for each match, used in FROM.",
+            "roman": "MATCHES table-valued function hai: har match ki ek row, FROM mein use hota hai."
+          },
+          "on": ["t.r6:accent"]
+        }
+      ]
+    },
+    {
+      "id": "regex-sarg",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Why ^ALI can seek and ALI cannot", "roman": "^ALI seek kyun kar sakta hai aur ALI nahi" },
+      "summary": {
+        "en": "An index is sorted from the first letter. A pattern can seek only when it **fixes the beginning**.",
+        "roman": "Index pehle letter se sorted hota hai. Pattern tab hi seek karta hai jab **shuruaat tay** ho."
+      },
+      "tables": [
+        {
+          "id": "a",
+          "title": "REGEXP_LIKE(Name, '^ali')",
+          "columns": [{ "en": "Index on Name", "roman": "Name ka index" }],
+          "rows": [["adam"], ["ali"], ["alina"], ["khalid"], ["zoya ali"]]
+        },
+        {
+          "id": "c",
+          "title": "REGEXP_LIKE(Name, 'ali')",
+          "columns": [{ "en": "Index on Name", "roman": "Name ka index" }],
+          "rows": [["adam"], ["ali"], ["alina"], ["khalid"], ["zoya ali"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "With `^` all matches stand next to each other. The engine jumps to that range and stops after it.",
+            "roman": "`^` ke saath sab matches saath saath hain. Engine us range par jata hai aur us ke baad ruk jata hai."
+          },
+          "on": ["a.r2:ok", "a.r3:ok"]
+        },
+        { "text": { "en": "The rest of the index is never read.", "roman": "Baqi index parha hi nahi jata." }, "on": ["a.r1", "a.r4", "a.r5"] },
+        {
+          "text": {
+            "en": "Without `^` a match may hide anywhere, so every entry is checked: a scan.",
+            "roman": "`^` ke baghair match kahin bhi ho sakta hai, is liye har entry check hoti hai: scan."
+          },
+          "on": ["c.r1:err", "c.r2:err", "c.r3:err", "c.r4:err", "c.r5:err"]
+        }
+      ]
+    },
+    {
+      "id": "edit-distance",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "EDIT_DISTANCE: kitten to sitting", "roman": "EDIT_DISTANCE: kitten se sitting" },
+      "summary": {
+        "en": "The distance is the **smallest number of single edits**. Fewer edits means more alike.",
+        "roman": "Distance **sab se kam single edits** ki tadaad hai. Kam edits ka matlab zyada milta julta."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Edit", "roman": "Edit" }, { "en": "Text", "roman": "Text" }, { "en": "Count", "roman": "Ginti" }],
+          "rows": [
+            [{ "en": "start", "roman": "shuru" }, "kitten", "0"],
+            [{ "en": "k → s", "roman": "k → s" }, "sitten", "1"],
+            [{ "en": "e → i", "roman": "e → i" }, "sittin", "2"],
+            [{ "en": "add g", "roman": "g lagayein" }, "sitting", "3"]
+          ]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Start with the first word.", "roman": "Pehle lafz se shuru karein." }, "on": ["t.r1"] },
+        { "text": { "en": "First edit: replace a letter.", "roman": "Pehla edit: ek letter badlein." }, "on": ["t.r2"] },
+        { "text": { "en": "Second edit: replace another one.", "roman": "Doosra edit: ek aur letter badlein." }, "on": ["t.r3"] },
+        {
+          "text": {
+            "en": "Third edit: insert a letter. `EDIT_DISTANCE` returns 3. Swapping two neighbors also counts as one edit.",
+            "roman": "Teesra edit: ek letter lagayein. `EDIT_DISTANCE` 3 deta hai. Do saath wale letters ka swap bhi ek edit hai."
+          },
+          "on": ["t.r4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "string-tool",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "LIKE, regex, fuzzy, full-text or vector?", "roman": "LIKE, regex, fuzzy, full-text ya vector?" },
+      "summary": { "en": "Take the **cheapest tool** that can do the job.", "roman": "Woh **sab se sasta tool** lein jo kaam kar sake." },
+      "rows": [
+        { "id": "r1", "ask": { "en": "Starts with a fixed text?", "roman": "Fixed text se shuru hota hai?" }, "yes": "LIKE" },
+        {
+          "id": "r2",
+          "ask": { "en": "Must follow a format, or parts to extract?", "roman": "Format check ya hissa nikalna hai?" },
+          "yes": "REGEXP_*",
+          "tone": "primary"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Two strings nearly the same (typos)?", "roman": "Do strings taqreeban ek jaisi (typos)?" },
+          "yes": "EDIT_DISTANCE / JARO_WINKLER",
+          "tone": "accent"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Words in documents, with word forms?", "roman": "Documents mein alfaz, un ki shaklein bhi?" },
+          "yes": { "en": "Full-text search", "roman": "Full-text search" },
+          "tone": "warn"
+        }
+      ],
+      "otherwise": { "en": "Meaning, not words: vector search", "roman": "Alfaz nahi, matlab: vector search" },
+      "steps": [
+        { "text": { "en": "`LIKE 'ABC%'` can seek on an ordinary index.", "roman": "`LIKE 'ABC%'` aam index par seek kar sakta hai." }, "on": ["r1"] },
+        {
+          "text": {
+            "en": "Email, phone and code formats, also inside a CHECK constraint.",
+            "roman": "Email, phone aur code ke formats, CHECK constraint mein bhi."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "Micheal and Michael: no pattern describes this, a distance does.",
+            "roman": "Micheal aur Michael: koi pattern isay bayan nahi karta, distance karta hai."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Finds \"running\" for \"run\", and ranks the documents.",
+            "roman": "\"run\" par \"running\" bhi milta hai, aur documents rank hote hain."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "\"cheap laptop\" should find \"affordable notebook\".", "roman": "\"cheap laptop\" se \"affordable notebook\" milna chahiye." },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

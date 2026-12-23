@@ -1,0 +1,263 @@
+{
+  "subtopic": "d1-constraints-sequences",
+  "diagrams": [
+    {
+      "id": "unique-null",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "NULLs: UNIQUE constraint or filtered index?", "roman": "NULLs: UNIQUE constraint ya filtered index?" },
+      "summary": {
+        "en": "A UNIQUE constraint accepts **one** NULL. A filtered unique index accepts any number.",
+        "roman": "UNIQUE constraint **ek** NULL qabool karta hai. Filtered unique index jitne chahein utne."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Four INSERTs, one after another", "roman": "Chaar INSERTs, ek ke baad ek" },
+          "columns": ["Email", "UNIQUE (Email)", { "en": "Unique index\nWHERE Email IS NOT NULL", "roman": "Unique index\nWHERE Email IS NOT NULL" }],
+          "rows": [["a@x", "✓", "✓"], ["NULL", "✓", "✓"], ["NULL", "✗", "✓"], ["a@x", "✗", "✗"]]
+        }
+      ],
+      "tones": { "t.r3.c2": "err", "t.r4.c2": "err", "t.r4.c3": "err", "t.r3.c3": "ok" },
+      "steps": [
+        {
+          "text": { "en": "The first address goes in with both designs.", "roman": "Pehla address dono designs mein chala jata hai." },
+          "on": ["t.r1"]
+        },
+        { "text": { "en": "The first NULL is fine too.", "roman": "Pehla NULL bhi theek hai." }, "on": ["t.r2"] },
+        {
+          "text": {
+            "en": "The second NULL breaks the constraint, because SQL Server treats two NULLs as duplicates here. The filtered index never sees NULLs.",
+            "roman": "Doosra NULL constraint tor deta hai, kyunke SQL Server yahan do NULLs ko duplicate samajhta hai. Filtered index NULLs ko dekhta hi nahi."
+          },
+          "on": ["t.r3.c1", "t.r3.c2:err", "t.r3.c3:ok"]
+        },
+        { "text": { "en": "A real duplicate is refused by both.", "roman": "Asli duplicate ko dono mana kar dete hain." }, "on": ["t.r4:err"] }
+      ]
+    },
+    {
+      "id": "fk-actions",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Customer 7 is deleted: what happens to the orders?", "roman": "Customer 7 delete hua: orders ka kya hoga?" },
+      "summary": {
+        "en": "The `ON DELETE` action on the foreign key decides what happens to the children.",
+        "roman": "Foreign key ka `ON DELETE` action faisla karta hai ke children ka kya hoga."
+      },
+      "tables": [
+        { "id": "p", "title": "Customers", "columns": ["Id", "Name"], "rows": [["7", "Ali"]] },
+        {
+          "id": "c",
+          "title": { "en": "Orders of customer 7", "roman": "Customer 7 ke orders" },
+          "columns": ["ON DELETE", { "en": "Parent", "roman": "Parent" }, "Orders.CustomerId"],
+          "rows": [
+            ["NO ACTION", { "en": "stays", "roman": "rehta hai" }, { "en": "7 (error)", "roman": "7 (error)" }],
+            ["CASCADE", { "en": "deleted", "roman": "delete" }, { "en": "rows deleted", "roman": "rows delete" }],
+            ["SET NULL", { "en": "deleted", "roman": "delete" }, "NULL"],
+            ["SET DEFAULT", { "en": "deleted", "roman": "delete" }, { "en": "default value", "roman": "default value" }]
+          ]
+        }
+      ],
+      "arrow": "DELETE",
+      "steps": [
+        {
+          "text": {
+            "en": "Someone runs `DELETE` on customer 7, who still has orders.",
+            "roman": "Koi customer 7 par `DELETE` chalata hai, jis ke abhi orders hain."
+          },
+          "on": ["p.r1:err"]
+        },
+        {
+          "text": {
+            "en": "NO ACTION is the default: the delete fails while children exist.",
+            "roman": "NO ACTION default hai: children hon to delete fail ho jata hai."
+          },
+          "on": ["c.r1:warn"]
+        },
+        {
+          "text": {
+            "en": "CASCADE deletes the orders too. Handy, but dangerous in a long chain of tables.",
+            "roman": "CASCADE orders bhi delete kar deta hai. Asaan hai, lekin tables ki lambi chain mein khatarnak."
+          },
+          "on": ["c.r2:err"]
+        },
+        {
+          "text": {
+            "en": "SET NULL keeps the orders without a customer. The column must allow NULL.",
+            "roman": "SET NULL orders ko bina customer ke rakhta hai. Column mein NULL ki ijazat honi chahiye."
+          },
+          "on": ["c.r3"]
+        },
+        {
+          "text": {
+            "en": "SET DEFAULT points them to the default value, which must exist in the parent table.",
+            "roman": "SET DEFAULT unhein default value par bhejta hai, jo parent table mein maujood honi chahiye."
+          },
+          "on": ["c.r4"]
+        }
+      ]
+    },
+    {
+      "id": "check-unknown",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Why NULL slips through a CHECK", "roman": "NULL CHECK se kaise nikal jata hai" },
+      "summary": {
+        "en": "A CHECK rejects a row only when the result is **FALSE**. UNKNOWN passes.",
+        "roman": "CHECK sirf tab row reject karta hai jab nateeja **FALSE** ho. UNKNOWN guzar jata hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "CHECK (Qty > 0)",
+          "columns": ["Qty", "Qty > 0", { "en": "Row", "roman": "Row" }],
+          "rows": [
+            ["5", "TRUE", { "en": "✓ accepted", "roman": "✓ qabool" }],
+            ["-1", "FALSE", { "en": "✗ rejected", "roman": "✗ reject" }],
+            ["NULL", "UNKNOWN", { "en": "✓ accepted", "roman": "✓ qabool" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "5 is greater than 0: TRUE, so the row goes in.", "roman": "5, 0 se bara hai: TRUE, is liye row chali jati hai." },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "A negative quantity gives FALSE. This is the only result that a CHECK refuses.",
+            "roman": "Negative quantity FALSE deti hai. CHECK sirf isi nateeje ko mana karta hai."
+          },
+          "on": ["t.r2:err"]
+        },
+        {
+          "text": {
+            "en": "Comparing with NULL gives UNKNOWN, not FALSE, so the row is accepted. Add `NOT NULL` to stop it.",
+            "roman": "NULL se muqabla UNKNOWN deta hai, FALSE nahi, is liye row qabool ho jati hai. Rokne ke liye `NOT NULL` lagayein."
+          },
+          "on": ["t.r3:warn"]
+        }
+      ]
+    },
+    {
+      "id": "shared-sequence",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "One sequence, two tables", "roman": "Ek sequence, do tables" },
+      "summary": {
+        "en": "A sequence belongs to **no table**, so several tables can draw numbers from it. Gaps are normal.",
+        "roman": "Sequence **kisi table ki nahi hoti**, is liye kai tables us se numbers le sakti hain. Gaps aam baat hain."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "s", "x": 160, "y": 30, "label": "dbo.DocSeq", "w": 110, "h": 36, "tone": "primary", "note": "CACHE 50" },
+        { "id": "inv", "x": 70, "y": 105, "label": "Invoices", "w": 100, "h": 30 },
+        { "id": "crd", "x": 250, "y": 105, "label": "CreditNotes", "w": 100, "h": 30 },
+        { "id": "i1", "x": 45, "y": 160, "label": "1001", "w": 44, "h": 26, "tone": "ok" },
+        { "id": "i2", "x": 98, "y": 160, "label": "1003", "w": 44, "h": 26, "tone": "ok" },
+        { "id": "c1", "x": 222, "y": 160, "label": "1002", "w": 44, "h": 26, "tone": "accent" },
+        { "id": "c2", "x": 275, "y": 160, "label": "1051", "w": 44, "h": 26, "tone": "accent" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "s", "to": "inv", "label": "NEXT VALUE FOR", "dx": -28 },
+        { "id": "e2", "from": "s", "to": "crd", "label": "NEXT VALUE FOR", "dx": 28 },
+        { "id": "a1", "from": "inv", "to": "i1", "arrow": "none" },
+        { "id": "a2", "from": "inv", "to": "i2", "arrow": "none" },
+        { "id": "b1", "from": "crd", "to": "c1", "arrow": "none" },
+        { "id": "b2", "from": "crd", "to": "c2", "arrow": "none" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "An invoice asks for the next value and gets 1001.", "roman": "Invoice agli value maangti hai aur 1001 milta hai." },
+          "on": ["s", "e1", "i1"],
+          "show": ["i1"]
+        },
+        {
+          "text": {
+            "en": "A credit note asks the same sequence and gets 1002. No number appears in both tables.",
+            "roman": "Credit note usi sequence se maangta hai aur 1002 milta hai. Koi number dono tables mein nahi aata."
+          },
+          "on": ["s", "e2", "c1"],
+          "show": ["c1"]
+        },
+        { "text": { "en": "The next invoice gets 1003.", "roman": "Agli invoice ko 1003 milta hai." }, "on": ["s", "e1", "i2"], "show": ["i2"] },
+        {
+          "text": {
+            "en": "The server crashes. The cached numbers up to 1050 are lost, so the next value is 1051: a gap.",
+            "roman": "Server crash hota hai. 1050 tak ke cached numbers zaya ho jate hain, is liye agli value 1051 hai: gap."
+          },
+          "on": ["s:warn", "e2", "c2:warn"],
+          "show": ["c2"]
+        }
+      ]
+    },
+    {
+      "id": "identity-or-sequence",
+      "section": 4,
+      "kind": "decide",
+      "title": { "en": "IDENTITY or SEQUENCE?", "roman": "IDENTITY ya SEQUENCE?" },
+      "summary": {
+        "en": "Neither is gap-free. Choose SEQUENCE when the number must live **outside one table**.",
+        "roman": "Dono mein gaps ho sakte hain. SEQUENCE tab lein jab number **ek table se bahar** chahiye."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "No gaps allowed by law?", "roman": "Qanoonan gaps mana hain?" },
+          "yes": { "en": "Neither: own serialized numbering", "roman": "Koi nahi: apni serialized numbering" },
+          "tone": "err"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Need the number before the INSERT?", "roman": "INSERT se pehle number chahiye?" },
+          "yes": "SEQUENCE",
+          "tone": "accent"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "One series for several tables?", "roman": "Kai tables ke liye ek series?" },
+          "yes": "SEQUENCE",
+          "tone": "accent"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Numbers must wrap around (CYCLE)?", "roman": "Numbers wapas shuru hon (CYCLE)?" },
+          "yes": "SEQUENCE",
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "IDENTITY: a simple key for one table", "roman": "IDENTITY: ek table ki simple key" },
+      "steps": [
+        {
+          "text": {
+            "en": "Rollbacks and lost caches leave gaps in both, even with NO CACHE.",
+            "roman": "Rollbacks aur zaya cache dono mein gaps chhorte hain, NO CACHE ke saath bhi."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "NEXT VALUE FOR gives the id first, so related rows can use it at once.",
+            "roman": "NEXT VALUE FOR pehle id deta hai, is liye related rows usay foran use kar sakti hain."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "IDENTITY is bound to one column of one table. A sequence is not.",
+            "roman": "IDENTITY ek table ke ek column se bandhi hai. Sequence nahi."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "Only a sequence can start again after its maximum.", "roman": "Sirf sequence apne maximum ke baad dobara shuru ho sakti hai." },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "For an ordinary surrogate key, IDENTITY is the simplest choice.", "roman": "Aam surrogate key ke liye IDENTITY sab se asaan hai." },
+          "on": ["else"]
+        }
+      ]
+    }
+  ]
+}

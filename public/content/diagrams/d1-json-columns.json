@@ -1,0 +1,220 @@
+{
+  "subtopic": "d1-json-columns",
+  "diagrams": [
+    {
+      "id": "json-storage",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "The same document: nvarchar(max) or json", "roman": "Wahi document: nvarchar(max) ya json" },
+      "summary": {
+        "en": "Text is parsed at **every read**. The native type is parsed **once, at write**.",
+        "roman": "Text **har read** par parse hota hai. Native type **sirf ek baar, write par**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "nvarchar(max)", "json"],
+          "rows": [
+            [
+              { "en": "Write", "roman": "Write" },
+              { "en": "stores the text as it is", "roman": "text waise hi save" },
+              { "en": "parses once to binary", "roman": "ek baar parse, binary" }
+            ],
+            [
+              { "en": "Invalid JSON", "roman": "Ghalat JSON" },
+              { "en": "needs CHECK (ISJSON…)", "roman": "CHECK (ISJSON…) chahiye" },
+              { "en": "rejected by the type", "roman": "type khud reject" }
+            ],
+            [
+              { "en": "Read a value", "roman": "Value parhna" },
+              { "en": "parses the text again", "roman": "text dobara parse" },
+              { "en": "jumps to the value", "roman": "seedha value par" }
+            ],
+            [
+              { "en": "Works on", "roman": "Kahan chalta hai" },
+              { "en": "2016 and later", "roman": "2016 aur baad" },
+              { "en": "2025 and Azure SQL", "roman": "2025 aur Azure SQL" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "On write, `nvarchar(max)` just keeps the characters. The `json` type turns them into a compact binary form.",
+            "roman": "Write par `nvarchar(max)` sirf characters rakhta hai. `json` type unhein chhoti binary shakal mein badalta hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": {
+            "en": "Text accepts anything unless you add a check. The type refuses invalid JSON by itself.",
+            "roman": "Text kuch bhi le leta hai jab tak check na lagayein. Type ghalat JSON khud mana kar deta hai."
+          },
+          "on": ["t.r2.c2:warn", "t.r2.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Reading many rows is where the difference shows: no parsing for `json`.",
+            "roman": "Bohat rows parhte waqt farq nazar aata hai: `json` mein parsing nahi."
+          },
+          "on": ["t.r3.c2:err", "t.r3.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Need SQL Server 2022 or older? Then text with a check is still the answer.",
+            "roman": "SQL Server 2022 ya us se purana chahiye? To text aur check hi jawab hai."
+          },
+          "on": ["t.r4"]
+        }
+      ]
+    },
+    {
+      "id": "json-index-choice",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "How do I make a JSON filter fast?", "roman": "JSON filter ko tez kaise karun?" },
+      "summary": {
+        "en": "Without an index every document is opened. Index **the path you filter on**.",
+        "roman": "Index ke baghair har document kholna parta hai. **Jis path par filter hai** usay index karein."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "SQL Server 2022 or older?", "roman": "SQL Server 2022 ya purana?" },
+          "yes": { "en": "Computed column + B-tree index", "roman": "Computed column + B-tree index" },
+          "tone": "primary"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "One hot path only?", "roman": "Sirf ek hot path?" },
+          "yes": { "en": "Computed column + B-tree index", "roman": "Computed column + B-tree index" },
+          "tone": "primary"
+        },
+        { "id": "r3", "ask": { "en": "Several known paths?", "roman": "Kai maloom paths?" }, "yes": "JSON INDEX … FOR ('$.a', '$.b')" }
+      ],
+      "otherwise": { "en": "JSON INDEX on the whole document", "roman": "Poore document par JSON INDEX" },
+      "steps": [
+        {
+          "text": {
+            "en": "A computed column with `JSON_VALUE(Doc, '$.status')` can have a normal index on every version.",
+            "roman": "`JSON_VALUE(Doc, '$.status')` wala computed column har version par normal index le sakta hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": { "en": "For a single path that same pattern stays small and quick.", "roman": "Ek hi path ke liye yahi tareeqa chhota aur tez rehta hai." },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "A JSON index can cover chosen paths. A filter on any other path cannot use it.",
+            "roman": "JSON index chune hue paths par ban sakta hai. Kisi aur path ka filter usay use nahi kar sakta."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "No path list: all keys and values are indexed. The table needs a clustered primary key.",
+            "roman": "Path list na ho: sab keys aur values index hoti hain. Table par clustered primary key zaroori hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "hybrid-row",
+      "section": 2,
+      "kind": "nest",
+      "title": { "en": "The hybrid row: columns plus one JSON column", "roman": "Hybrid row: columns aur ek JSON column" },
+      "summary": {
+        "en": "Put in **columns** what you filter, join or constrain. Put in **JSON** what differs from row to row.",
+        "roman": "**Columns** mein woh rakhein jis par filter, join ya constraint ho. **JSON** mein woh jo har row mein alag ho."
+      },
+      "boxes": [
+        {
+          "id": "row",
+          "label": "dbo.Products",
+          "dir": "row",
+          "children": [
+            { "id": "id", "label": "Id", "note": "PK" },
+            { "id": "cat", "label": "CategoryId", "note": "FK" },
+            { "id": "price", "label": "Price", "note": "CHECK > 0" },
+            {
+              "id": "doc",
+              "label": "Attributes json",
+              "tone": "accent",
+              "dir": "col",
+              "children": [
+                { "id": "lap", "label": { "en": "Laptop", "roman": "Laptop" }, "note": "{\"ram\":\"16GB\",\"cpu\":\"i7\"}", "tone": "accent" },
+                { "id": "shirt", "label": { "en": "Shirt", "roman": "Shirt" }, "note": "{\"size\":\"M\",\"fabric\":\"cotton\"}", "tone": "accent" }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Keys, joins and rules need real columns. A foreign key cannot point into JSON.",
+            "roman": "Keys, joins aur rules ko asli columns chahiye. Foreign key JSON ke andar nahi ja sakti."
+          },
+          "on": ["id", "cat", "price"]
+        },
+        {
+          "text": {
+            "en": "A laptop and a shirt share no attributes. As columns, most of them would be NULL.",
+            "roman": "Laptop aur shirt ke attributes alag hain. Columns banayein to zyada tar NULL honge."
+          },
+          "on": ["doc", "lap", "shirt"]
+        },
+        {
+          "text": {
+            "en": "If every query starts to extract the same JSON value, promote it to a column.",
+            "roman": "Agar har query wahi JSON value nikalne lage to usay column bana dein."
+          },
+          "on": ["row"]
+        }
+      ]
+    },
+    {
+      "id": "json-modify",
+      "section": 4,
+      "kind": "table",
+      "title": { "en": "JSON_MODIFY: one change, whole document back", "roman": "JSON_MODIFY: ek tabdeeli, poora document wapas" },
+      "summary": {
+        "en": "The function **returns** the changed document. You still need `UPDATE … SET` to save it.",
+        "roman": "Function badla hua document **wapas deta** hai. Save karne ke liye `UPDATE … SET` phir bhi chahiye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": "{\"qty\":1,\"tags\":[\"new\"],\"old\":true}",
+          "columns": ["JSON_MODIFY(Doc, …)", { "en": "Result", "roman": "Nateeja" }],
+          "rows": [
+            ["'$.qty', 5", "{\"qty\":5,\"tags\":[\"new\"],\"old\":true}"],
+            ["'append $.tags', 'hot'", "{\"qty\":1,\"tags\":[\"new\",\"hot\"],\"old\":true}"],
+            ["'$.old', NULL", "{\"qty\":1,\"tags\":[\"new\"]}"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Give a path and a value: the property is updated, or added when it was missing.",
+            "roman": "Path aur value dein: property update hoti hai, ya na ho to add ho jati hai."
+          },
+          "on": ["t.r1"]
+        },
+        {
+          "text": { "en": "`append` puts a new element at the end of an array.", "roman": "`append` array ke aakhir mein naya element lagata hai." },
+          "on": ["t.r2"]
+        },
+        {
+          "text": { "en": "NULL in the default lax mode removes the property.", "roman": "Default lax mode mein NULL property ko hata deta hai." },
+          "on": ["t.r3:warn"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+{
+  "subtopic": "d2-config-concurrency",
+  "diagrams": [
+    {
+      "id": "isolation-anomalies",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "What each isolation level still lets through", "roman": "Har isolation level kya guzarne deta hai" },
+      "summary": {
+        "en": "Every step down removes **one more anomaly** and costs more blocking or more versions.",
+        "roman": "Har qadam neeche **ek aur masla** khatam karta hai aur zyada blocking ya versions maangta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "✗ = can happen", "roman": "✗ = ho sakta hai" },
+          "columns": [{ "en": "Level", "roman": "Level" }, "Dirty read", "Non-repeatable", "Phantom"],
+          "rows": [
+            ["READ UNCOMMITTED", "✗", "✗", "✗"],
+            ["READ COMMITTED", "✓", "✗", "✗"],
+            ["REPEATABLE READ", "✓", "✓", "✗"],
+            ["SERIALIZABLE", "✓", "✓", "✓"],
+            ["SNAPSHOT", "✓", "✓", "✓"]
+          ]
+        }
+      ],
+      "tones": {
+        "t.r1.c2": "err",
+        "t.r1.c3": "err",
+        "t.r1.c4": "err",
+        "t.r2.c3": "err",
+        "t.r2.c4": "err",
+        "t.r3.c4": "err",
+        "t.r2.c2": "ok",
+        "t.r3.c2": "ok",
+        "t.r3.c3": "ok",
+        "t.r4.c2": "ok",
+        "t.r4.c3": "ok",
+        "t.r4.c4": "ok",
+        "t.r5.c2": "ok",
+        "t.r5.c3": "ok",
+        "t.r5.c4": "ok"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "READ UNCOMMITTED, the same as NOLOCK, even reads changes that are rolled back later.",
+            "roman": "READ UNCOMMITTED, yaani NOLOCK, woh tabdeeliyan bhi parhta hai jo baad mein rollback ho jati hain."
+          },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": {
+            "en": "READ COMMITTED, the default, reads only committed rows. A second read may show other values.",
+            "roman": "READ COMMITTED, jo default hai, sirf committed rows parhta hai. Doosri read mein values badal sakti hain."
+          },
+          "on": ["t.r2"]
+        },
+        {
+          "text": {
+            "en": "REPEATABLE READ keeps its shared locks to the end. Rows you read stay the same, but new rows can appear.",
+            "roman": "REPEATABLE READ apne shared locks aakhir tak rakhta hai. Parhi hui rows wahi rehti hain, lekin nayi rows aa sakti hain."
+          },
+          "on": ["t.r3"]
+        },
+        {
+          "text": {
+            "en": "SERIALIZABLE also locks the gaps between keys. No phantoms, but the most blocking.",
+            "roman": "SERIALIZABLE keys ke beech ki jagah bhi lock karta hai. Phantoms nahi, lekin sab se zyada blocking."
+          },
+          "on": ["t.r4:warn"]
+        },
+        {
+          "text": {
+            "en": "SNAPSHOT gets the same three protections from row versions, without blocking readers.",
+            "roman": "SNAPSHOT yahi teen hifazatein row versions se deta hai, readers ko roke baghair."
+          },
+          "on": ["t.r5:ok"]
+        }
+      ]
+    },
+    {
+      "id": "reader-writer",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "Reader meets writer: with and without RCSI", "roman": "Reader aur writer: RCSI ke saath aur baghair" },
+      "summary": {
+        "en": "With RCSI a reader takes the **last committed version** instead of waiting.",
+        "roman": "RCSI mein reader intezar ki jagah **aakhri committed version** leta hai."
+      },
+      "actors": [
+        { "id": "w", "label": { "en": "Writer", "roman": "Writer" }, "tone": "warn" },
+        { "id": "r", "label": { "en": "Row", "roman": "Row" }, "tone": "plain" },
+        { "id": "s", "label": { "en": "Reader", "roman": "Reader" } }
+      ],
+      "events": [
+        { "id": "e1", "from": "w", "to": "r", "label": { "en": "UPDATE 100 → 120 (X lock)", "roman": "UPDATE 100 → 120 (X lock)" }, "tone": "warn" },
+        { "id": "e2", "from": "s", "to": "r", "label": { "en": "SELECT, locking", "roman": "SELECT, locking" } },
+        { "id": "e3", "at": "s", "label": { "en": "waits …", "roman": "intezar …" }, "tone": "err" },
+        { "id": "e4", "from": "s", "to": "r", "label": { "en": "SELECT, RCSI on", "roman": "SELECT, RCSI on" } },
+        {
+          "id": "e5",
+          "from": "r",
+          "to": "s",
+          "label": { "en": "100 from the version store", "roman": "version store se 100" },
+          "tone": "ok",
+          "reply": true
+        },
+        { "id": "e6", "from": "w", "to": "r", "label": "COMMIT", "tone": "warn" },
+        { "id": "e7", "from": "s", "to": "r", "label": { "en": "next SELECT: 120", "roman": "agla SELECT: 120" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A writer changes a price and has not committed yet. The row is locked.",
+            "roman": "Writer price badalta hai aur abhi commit nahi kiya. Row lock hai."
+          },
+          "on": ["e1"]
+        },
+        {
+          "text": {
+            "en": "Classic READ COMMITTED: the reader needs a shared lock and waits for the writer.",
+            "roman": "Classic READ COMMITTED: reader ko shared lock chahiye aur woh writer ka intezar karta hai."
+          },
+          "on": ["e2", "e3"]
+        },
+        {
+          "text": {
+            "en": "With RCSI the reader gets the last committed value at once. Nobody waits.",
+            "roman": "RCSI mein reader ko foran aakhri committed value milti hai. Koi intezar nahi."
+          },
+          "on": ["e4", "e5"]
+        },
+        {
+          "text": {
+            "en": "After the commit the next statement sees the new price: consistency is per statement.",
+            "roman": "Commit ke baad agla statement nayi price dekhta hai: consistency har statement ki hai."
+          },
+          "on": ["e6", "e7"]
+        }
+      ]
+    },
+    {
+      "id": "snapshot-conflict",
+      "section": 0,
+      "kind": "lanes",
+      "title": { "en": "SNAPSHOT: update conflict 3960", "roman": "SNAPSHOT: update conflict 3960" },
+      "summary": {
+        "en": "SNAPSHOT keeps the view from the start of the transaction. If someone changed the row since then, **your update fails**.",
+        "roman": "SNAPSHOT transaction ke shuru wali view rakhta hai. Agar row us ke baad badli to **aap ka update fail** hota hai."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "Transaction A (SNAPSHOT)", "roman": "Transaction A (SNAPSHOT)" } },
+        { "id": "z", "label": { "en": "Transaction B", "roman": "Transaction B" }, "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "at": "a", "label": { "en": "BEGIN, reads stock = 10", "roman": "BEGIN, stock = 10 parha" } },
+        { "id": "e2", "at": "z", "label": { "en": "stock = 7, COMMIT", "roman": "stock = 7, COMMIT" }, "tone": "accent" },
+        { "id": "e3", "at": "a", "label": { "en": "reads again: still 10", "roman": "dobara parha: ab bhi 10" }, "tone": "ok" },
+        { "id": "e4", "at": "a", "label": { "en": "UPDATE → error 3960", "roman": "UPDATE → error 3960" }, "tone": "err" },
+        { "id": "e5", "at": "a", "label": { "en": "retry the whole transaction", "roman": "poori transaction dobara" }, "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "A starts and sees a stock of 10.", "roman": "A shuru hota hai aur 10 ka stock dekhta hai." }, "on": ["e1"] },
+        { "text": { "en": "Meanwhile B changes the row and commits.", "roman": "Is dauran B row badal kar commit karta hai." }, "on": ["e2"] },
+        {
+          "text": {
+            "en": "A keeps seeing its own snapshot. That is what makes long reports consistent.",
+            "roman": "A ko apna snapshot hi nazar aata hai. Isi se lambi reports consistent rehti hain."
+          },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "When A writes, SQL Server notices the conflict. Without this error the change of B would be lost.",
+            "roman": "Jab A likhta hai to SQL Server conflict pakar leta hai. Yeh error na ho to B ki tabdeeli zaya ho jati."
+          },
+          "on": ["e4:err"]
+        },
+        {
+          "text": {
+            "en": "The application runs the transaction again with fresh data.",
+            "roman": "Application taaza data ke saath transaction dobara chalati hai."
+          },
+          "on": ["e5"]
+        }
+      ]
+    },
+    {
+      "id": "lock-escalation",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Lock escalation, and what optimized locking changes", "roman": "Lock escalation, aur optimized locking kya badalta hai" },
+      "summary": {
+        "en": "Thousands of row locks can turn into **one table lock**. Optimized locking keeps almost none.",
+        "roman": "Hazaron row locks **ek table lock** ban sakte hain. Optimized locking taqreeban koi lock nahi rakhta."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "u", "x": 60, "y": 40, "label": "UPDATE", "w": 90, "h": 34, "note": { "en": "many rows", "roman": "bohat rows" } },
+        {
+          "id": "r",
+          "x": 185,
+          "y": 40,
+          "label": { "en": "row locks", "roman": "row locks" },
+          "w": 96,
+          "h": 34,
+          "tone": "warn",
+          "note": { "en": "≈ 5,000", "roman": "≈ 5,000" }
+        },
+        { "id": "t", "x": 185, "y": 110, "label": { "en": "TABLE lock", "roman": "TABLE lock" }, "w": 96, "h": 34, "tone": "err" },
+        { "id": "o", "x": 285, "y": 110, "label": { "en": "others wait", "roman": "baqi wait" }, "w": 62, "h": 34, "tone": "err" },
+        { "id": "tid", "x": 60, "y": 160, "label": { "en": "one TID lock", "roman": "ek TID lock" }, "w": 100, "h": 34, "tone": "ok" },
+        { "id": "f", "x": 215, "y": 160, "label": { "en": "rows released at once", "roman": "rows foran azaad" }, "w": 120, "h": 34, "tone": "ok" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "u", "to": "r" },
+        { "id": "e2", "from": "r", "to": "t", "label": { "en": "escalates", "roman": "escalate" }, "tone": "err", "dx": -34 },
+        { "id": "e3", "from": "t", "to": "o", "tone": "err" },
+        { "id": "e4", "from": "u", "to": "tid", "label": { "en": "optimized", "roman": "optimized" }, "tone": "ok" },
+        { "id": "e5", "from": "tid", "to": "f", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A large update locks row after row, and every lock costs memory.",
+            "roman": "Bara update row ke baad row lock karta hai, aur har lock memory leta hai."
+          },
+          "on": ["u", "e1", "r"]
+        },
+        {
+          "text": {
+            "en": "Around 5,000 locks SQL Server swaps them for one table lock. Now everybody else waits.",
+            "roman": "5,000 ke qareeb locks par SQL Server unhein ek table lock se badal deta hai. Ab sab intezar karte hain."
+          },
+          "on": ["e2", "t", "e3", "o"]
+        },
+        {
+          "text": {
+            "en": "Optimized locking holds one lock on the transaction ID instead.",
+            "roman": "Optimized locking is ki jagah transaction ID par ek lock rakhta hai."
+          },
+          "on": ["e4", "tid"]
+        },
+        {
+          "text": {
+            "en": "Row locks are released as soon as each row is written. There is nothing left to escalate.",
+            "roman": "Har row likhte hi uska lock chhoot jata hai. Escalate hone ko kuch bachta hi nahi."
+          },
+          "on": ["e5", "f"]
+        }
+      ]
+    },
+    {
+      "id": "rowversion-update",
+      "section": 2,
+      "kind": "lanes",
+      "title": { "en": "Optimistic concurrency with rowversion", "roman": "rowversion ke saath optimistic concurrency" },
+      "summary": {
+        "en": "No lock while the user thinks. The `WHERE` clause **detects** that someone else was faster.",
+        "roman": "User ke sochne ke dauran koi lock nahi. `WHERE` clause **pakar leta** hai ke koi aur pehle aa gaya."
+      },
+      "actors": [
+        { "id": "a", "label": { "en": "User A", "roman": "User A" } },
+        { "id": "d", "label": { "en": "Database", "roman": "Database" }, "tone": "plain" },
+        { "id": "z", "label": { "en": "User B", "roman": "User B" }, "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "d", "to": "a", "label": { "en": "row, version 5", "roman": "row, version 5" }, "tone": "primary", "reply": true },
+        { "id": "e2", "from": "d", "to": "z", "label": { "en": "row, version 5", "roman": "row, version 5" }, "tone": "accent", "reply": true },
+        { "id": "e3", "from": "z", "to": "d", "label": "UPDATE … RowVer = 5", "tone": "accent" },
+        { "id": "e4", "at": "d", "label": { "en": "1 row, version is now 6", "roman": "1 row, ab version 6" }, "tone": "ok" },
+        { "id": "e5", "from": "a", "to": "d", "label": "UPDATE … RowVer = 5" },
+        { "id": "e6", "from": "d", "to": "a", "label": { "en": "0 rows affected", "roman": "0 rows affected" }, "tone": "err", "reply": true },
+        { "id": "e7", "at": "a", "label": { "en": "reload, show, retry", "roman": "reload, dikhayein, dobara" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Two people open the same record. Both get version 5.", "roman": "Do log wahi record kholte hain. Dono ko version 5 milta hai." },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "B saves first. SQL Server changes the rowversion by itself.",
+            "roman": "B pehle save karta hai. SQL Server rowversion khud badal deta hai."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "A saves with the old version. No row matches, so nothing is overwritten.",
+            "roman": "A purane version ke saath save karta hai. Koi row match nahi karti, is liye kuch overwrite nahi hota."
+          },
+          "on": ["e5", "e6"]
+        },
+        {
+          "text": {
+            "en": "Zero rows is the signal: load the new data and let the user decide.",
+            "roman": "Zero rows hi ishara hai: naya data load karein aur user ko faisla karne dein."
+          },
+          "on": ["e7"]
+        }
+      ]
+    },
+    {
+      "id": "azure-tier",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "Which Azure SQL Database option?", "roman": "Kaun sa Azure SQL Database option?" },
+      "summary": {
+        "en": "Read the scenario for **size, latency, idle time or number of databases**.",
+        "roman": "Scenario mein **size, latency, khaali waqt ya databases ki tadaad** dekhein."
+      },
+      "rows": [
+        { "id": "r1", "ask": { "en": "Used now and then, idle for hours?", "roman": "Kabhi kabhi use, ghanton khaali?" }, "yes": "Serverless" },
+        { "id": "r2", "ask": { "en": "Many databases with varying load?", "roman": "Bohat databases, badalta load?" }, "yes": "Elastic pool" },
+        { "id": "r3", "ask": { "en": "Very large, must scale fast?", "roman": "Bohat bari, tez scaling?" }, "yes": "Hyperscale", "tone": "accent" },
+        {
+          "id": "r4",
+          "ask": { "en": "Lowest IO latency, readable secondary?", "roman": "Kam se kam IO latency, readable secondary?" },
+          "yes": "Business Critical",
+          "tone": "accent"
+        }
+      ],
+      "otherwise": "General Purpose",
+      "steps": [
+        {
+          "text": {
+            "en": "It pauses by itself. The first query afterwards has to wake it up.",
+            "roman": "Yeh khud pause ho jata hai. Us ke baad pehli query isay jagati hai."
+          },
+          "on": ["r1"]
+        },
+        { "text": { "en": "The databases share one budget of vCores.", "roman": "Databases vCores ka ek budget share karti hain." }, "on": ["r2"] },
+        {
+          "text": {
+            "en": "Built for large databases, named replicas and high log throughput.",
+            "roman": "Bari databases, named replicas aur zyada log throughput ke liye."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Data lies on local SSD, and one replica can serve reports for free.",
+            "roman": "Data local SSD par hota hai, aur ek replica reports muft chala sakti hai."
+          },
+          "on": ["r4"]
+        },
+        { "text": { "en": "The sensible default for most workloads.", "roman": "Zyada tar workloads ke liye munasib default." }, "on": ["else"] }
+      ]
+    }
+  ]
+}

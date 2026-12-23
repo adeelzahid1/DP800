@@ -1,0 +1,337 @@
+{
+  "subtopic": "d3-hybrid-rrf",
+  "diagrams": [
+    {
+      "id": "rrf-by-hand",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "RRF by hand, with k = 60", "roman": "RRF haath se, k = 60 ke saath" },
+      "summary": {
+        "en": "An item in **both lists** beats an item that is first in only one.",
+        "roman": "**Dono lists** ka item us item se aage hai jo sirf ek mein pehla hai."
+      },
+      "tables": [
+        { "id": "k", "title": { "en": "Keyword", "roman": "Keyword" }, "columns": ["#", "Item"], "rows": [["1", "A"], ["2", "C"]] },
+        { "id": "v", "title": "Vector", "columns": ["#", "Item"], "rows": [["1", "B"], ["2", "D"], ["3", "A"]] },
+        {
+          "id": "r",
+          "title": { "en": "Fused", "roman": "Milakar" },
+          "columns": ["Item", "RRF"],
+          "rows": [["A", "1/61 + 1/63 = 0.0323"], ["B", "1/61 = 0.0164"], ["C", "1/62 = 0.0161"], ["D", "1/62 = 0.0161"]]
+        }
+      ],
+      "arrow": "RRF",
+      "steps": [
+        { "text": { "en": "Two ranked lists. A is in both of them.", "roman": "Do ranked lists. A dono mein hai." }, "on": ["k", "v"] },
+        {
+          "text": { "en": "A: position 1 and position 3. Two contributions are added.", "roman": "A: position 1 aur position 3. Do hisse jama hote hain." },
+          "on": ["k.r1:ok", "v.r3:ok", "r.r1:ok"],
+          "show": ["r.r1"]
+        },
+        {
+          "text": {
+            "en": "B is the best vector hit, but it has only one contribution.",
+            "roman": "B vector ka sab se acha hit hai, lekin uska ek hi hissa hai."
+          },
+          "on": ["v.r1", "r.r2"],
+          "show": ["r.r2"]
+        },
+        {
+          "text": {
+            "en": "C and D have the same score. Add a second sort column, or the order is random.",
+            "roman": "C aur D ka score barabar hai. Doosra sort column lagayein, warna tarteeb ka bharosa nahi."
+          },
+          "on": ["k.r2", "v.r2", "r.r3:warn", "r.r4:warn"],
+          "show": ["r.r3", "r.r4"]
+        }
+      ]
+    },
+    {
+      "id": "raw-scores-dont-add",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Why the raw scores cannot be added", "roman": "Raw scores kyun jama nahi ho sakte" },
+      "summary": {
+        "en": "RANK goes **up to 1000**, distance **down to 0**. Only the positions are comparable.",
+        "roman": "RANK **1000 tak upar** jata hai, distance **0 tak neeche**. Sirf positions ka muqabla mumkin hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": ["", "RANK", { "en": "Distance", "roman": "Distance" }, { "en": "Position", "roman": "Position" }],
+          "rows": [
+            [{ "en": "Best keyword hit", "roman": "Sab se acha keyword" }, "900", "–", "1"],
+            [{ "en": "Second keyword hit", "roman": "Doosra keyword" }, "450", "–", "2"],
+            [{ "en": "Best vector hit", "roman": "Sab se acha vector" }, "–", "0.12", "1"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Full-text: bigger is better, and only within this one query.",
+            "roman": "Full-text: bara behtar hai, aur sirf isi query ke andar."
+          },
+          "on": ["t.c2"]
+        },
+        {
+          "text": { "en": "Vector: smaller is better, usually between 0 and 1.", "roman": "Vector: chhota behtar hai, aam taur par 0 aur 1 ke beech." },
+          "on": ["t.c3"]
+        },
+        {
+          "text": { "en": "900 + 0.12: the vector would have no say at all.", "roman": "900 + 0.12: vector ki koi hesiyat hi nahi rehti." },
+          "on": ["t.r1:err", "t.r3:err"]
+        },
+        {
+          "text": {
+            "en": "Position 1 is position 1 in every list. RRF uses only that; the gap from 900 to 450 plays no role.",
+            "roman": "Position 1 har list mein position 1 hai. RRF sirf yahi use karta hai; 900 se 450 ka farq koi matlab nahi rakhta."
+          },
+          "on": ["t.c4:ok"]
+        }
+      ]
+    },
+    {
+      "id": "effect-of-k",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "What k changes", "roman": "k kya badalta hai" },
+      "summary": {
+        "en": "A **small k** rewards the top places. A **large k** makes the list flatter.",
+        "roman": "**Chhota k** upar ki jagahon ko inaam deta hai. **Bara k** list ko barabar karta hai."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Position", "roman": "Position" }, "k = 5", "k = 60"],
+          "rows": [
+            ["1", "1/6 = 0.167", "1/61 = 0.0164"],
+            ["10", "1/15 = 0.067", "1/70 = 0.0143"],
+            [{ "en": "Factor", "roman": "Kitna guna" }, "2.5 ×", "1.15 ×"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "k = 5: first place is worth 2.5 times as much as tenth.", "roman": "k = 5: pehli jagah dasvi se 2.5 guna qeemti hai." },
+          "on": ["t.c2:warn"]
+        },
+        {
+          "text": {
+            "en": "k = 60: only 1.15 times. Being in both lists matters more than being first.",
+            "roman": "k = 60: sirf 1.15 guna. Pehla hone se zyada ahem dono lists mein hona hai."
+          },
+          "on": ["t.c3:ok"]
+        },
+        {
+          "text": { "en": "60 is the usual start. Change it only when tests say so.", "roman": "60 aam shuruaat hai. Sirf tab badlein jab tests kahein." },
+          "on": ["t.c3"]
+        }
+      ]
+    },
+    {
+      "id": "hybrid-pipeline",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "Hybrid search: two lists become one", "roman": "Hybrid search: do lists se ek" },
+      "summary": {
+        "en": "Both branches run separately. **FULL OUTER JOIN** keeps what either of them found.",
+        "roman": "Dono branches alag chalti hain. **FULL OUTER JOIN** jo kisi ne bhi paya woh rakhta hai."
+      },
+      "height": 265,
+      "nodes": [
+        { "id": "q", "x": 160, "y": 22, "label": { "en": "\"XR-500 portable cooler\"", "roman": "\"XR-500 portable cooler\"" }, "w": 170, "h": 28 },
+        {
+          "id": "k",
+          "x": 78,
+          "y": 88,
+          "label": "FREETEXTTABLE",
+          "w": 122,
+          "h": 38,
+          "tone": "primary",
+          "note": { "en": "by words", "roman": "alfaz se" }
+        },
+        {
+          "id": "v",
+          "x": 242,
+          "y": 88,
+          "label": "VECTOR_SEARCH",
+          "w": 122,
+          "h": 38,
+          "tone": "accent",
+          "note": { "en": "by meaning", "roman": "matlab se" }
+        },
+        {
+          "id": "j",
+          "x": 160,
+          "y": 160,
+          "label": "FULL OUTER JOIN",
+          "w": 140,
+          "h": 34,
+          "tone": "warn",
+          "note": { "en": "on the key", "roman": "key par" }
+        },
+        { "id": "r", "x": 160, "y": 206, "label": "RRF", "w": 140, "h": 28, "tone": "warn" },
+        { "id": "t", "x": 160, "y": 246, "label": "TOP 10", "w": 140, "h": 28, "tone": "ok" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "q", "to": "k" },
+        { "id": "e2", "from": "q", "to": "v" },
+        { "id": "e3", "from": "k", "to": "j", "label": { "en": "1 … 50", "roman": "1 … 50" }, "dx": -18 },
+        { "id": "e4", "from": "v", "to": "j", "label": { "en": "1 … 50", "roman": "1 … 50" }, "dx": 18 },
+        { "id": "e5", "from": "j", "to": "r" },
+        { "id": "e6", "from": "r", "to": "t" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The same question goes to both searches. It is embedded only once.",
+            "roman": "Wahi sawal dono searches ko jata hai. Embedding sirf ek baar banti hai."
+          },
+          "on": ["q", "e1", "e2", "k", "v"]
+        },
+        {
+          "text": {
+            "en": "Each branch numbers its candidates from 1, best first.",
+            "roman": "Har branch apne candidates ko 1 se number deti hai, sab se acha pehle."
+          },
+          "on": ["e3", "e4", "k", "v"]
+        },
+        {
+          "text": {
+            "en": "An INNER JOIN would lose everything that only one search found.",
+            "roman": "INNER JOIN woh sab kho deta jo sirf ek search ne paya."
+          },
+          "on": ["j"]
+        },
+        {
+          "text": {
+            "en": "RRF adds the scores. A missing rank counts as 0, thanks to `COALESCE`.",
+            "roman": "RRF scores jama karta hai. Jo rank nahi woh `COALESCE` se 0."
+          },
+          "on": ["e5", "r"]
+        },
+        {
+          "text": { "en": "Sort, take the first ten, join the details.", "roman": "Sort karein, pehle das lein, details join karein." },
+          "on": ["e6", "t"]
+        }
+      ]
+    },
+    {
+      "id": "filter-before-fusion",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Filter inside the branches", "roman": "Filter branches ke andar" },
+      "summary": {
+        "en": "A filter **after** the fusion can leave a half-empty page.",
+        "roman": "Fusion ke **baad** filter page ko aadha khaali chhor sakta hai."
+      },
+      "tables": [
+        {
+          "id": "a",
+          "title": { "en": "Filter after RRF", "roman": "RRF ke baad filter" },
+          "columns": [{ "en": "Top 5", "roman": "Top 5" }, "InStock"],
+          "rows": [["A", "0"], ["B", "1"], ["C", "0"], ["D", "0"], ["E", "1"]]
+        },
+        {
+          "id": "i",
+          "title": { "en": "Filter in both branches", "roman": "Dono branches mein filter" },
+          "columns": [{ "en": "Top 5", "roman": "Top 5" }, "InStock"],
+          "rows": [["B", "1"], ["E", "1"], ["F", "1"], ["H", "1"], ["K", "1"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "First fuse and take the top 5, then look at the stock.", "roman": "Pehle fusion aur top 5, phir stock dekhein." },
+          "on": ["a"]
+        },
+        {
+          "text": { "en": "Three are sold out. The customer sees two products.", "roman": "Teen khatam hain. Customer ko do products nazar aate hain." },
+          "on": ["a.r1:err", "a.r3:err", "a.r4:err"]
+        },
+        {
+          "text": {
+            "en": "With `InStock = 1` in both branches every candidate can be sold, and the page is full.",
+            "roman": "Dono branches mein `InStock = 1` ho to har candidate bik sakta hai, aur page bhara hua hai."
+          },
+          "on": ["i:ok"]
+        }
+      ]
+    },
+    {
+      "id": "mrr-by-hand",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "MRR by hand", "roman": "MRR haath se" },
+      "summary": { "en": "Only the **first right hit** of each query counts.", "roman": "Har query ka sirf **pehla sahi hit** ginta hai." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Query", "roman": "Query" }, { "en": "Results", "roman": "Nateeje" }, "1 / position"],
+          "rows": [["Q1", "✓ ✗ ✗ ✗", "1/1 = 1.00"], ["Q2", "✗ ✓ ✗ ✓", "1/2 = 0.50"], ["Q3", "✗ ✗ ✗ ✓", "1/4 = 0.25"], ["MRR", "", "1.75 / 3 = 0.583"]]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "Right at the top: the full point.", "roman": "Sab se upar: poora point." }, "on": ["t.r1:ok"] },
+        {
+          "text": {
+            "en": "Second place gives a half. The other hit further down does not count.",
+            "roman": "Doosri jagah aadha deti hai. Neeche wala doosra hit nahi ginta."
+          },
+          "on": ["t.r2"]
+        },
+        { "text": { "en": "Fourth place gives a quarter.", "roman": "Chauthi jagah chauthai deti hai." }, "on": ["t.r3"] },
+        {
+          "text": {
+            "en": "The average is the MRR. The closer to 1, the earlier users find something useful.",
+            "roman": "Average hi MRR hai. 1 ke jitna qareeb, users ko utni jaldi kaam ki cheez milti hai."
+          },
+          "on": ["t.r4:accent"]
+        }
+      ]
+    },
+    {
+      "id": "latency-breakdown",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "Where do 450 ms go?", "roman": "450 ms kahan jate hain?" },
+      "summary": {
+        "en": "Measure **each part**. Often it is not SQL at all, but the call to the model.",
+        "roman": "**Har hissa** naapein. Aksar SQL nahi, model ki call hoti hai."
+      },
+      "nodes": [
+        { "id": "e", "label": { "en": "Embed the query", "roman": "Query embed" }, "note": "390 ms", "tone": "err" },
+        { "id": "k", "label": { "en": "Keyword branch", "roman": "Keyword branch" }, "note": "20 ms", "tone": "ok" },
+        { "id": "v", "label": { "en": "Vector branch", "roman": "Vector branch" }, "note": "40 ms", "tone": "ok" },
+        { "id": "f", "label": { "en": "Fusion", "roman": "Fusion" }, "note": "< 1 ms", "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Both SQL branches together need only 60 ms. Tuning them would gain little.",
+            "roman": "Dono SQL branches milakar sirf 60 ms leti hain. Un ki tuning se kam faida."
+          },
+          "on": ["k", "v", "f"]
+        },
+        {
+          "text": { "en": "The embedding call goes over the network to the model.", "roman": "Embedding call network se model tak jati hai." },
+          "on": ["e"]
+        },
+        {
+          "text": {
+            "en": "Cache vectors of frequent questions, and keep the model in the same region.",
+            "roman": "Aam sawalon ke vectors cache karein, aur model ko usi region mein rakhein."
+          },
+          "on": ["e:ok"]
+        },
+        {
+          "text": {
+            "en": "If a branch does become slow, look at the plan: vector index or kNN scan?",
+            "roman": "Koi branch slow ho jaye to plan dekhein: vector index ya kNN scan?"
+          },
+          "on": ["v:warn"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,363 @@
+{
+  "subtopic": "d3-embedding-maintenance",
+  "diagrams": [
+    {
+      "id": "text-hash",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Did the text really change?", "roman": "Kya text waqai badla?" },
+      "summary": {
+        "en": "Compare a **hash of the embedded text**. Equal hash, no model call.",
+        "roman": "**Embed kiye text ka hash** milayein. Hash barabar, to model call nahi."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Three updates in dbo.Products", "roman": "dbo.Products mein teen updates" },
+          "columns": [
+            { "en": "Update", "roman": "Update" },
+            { "en": "Stored hash", "roman": "Save hash" },
+            { "en": "New hash", "roman": "Naya hash" },
+            { "en": "Action", "roman": "Kaam" }
+          ],
+          "rows": [
+            [{ "en": "Price 20 → 18", "roman": "Price 20 → 18" }, "A7F3", "A7F3", { "en": "skip", "roman": "chhorein" }],
+            [{ "en": "Description", "roman": "Description" }, "A7F3", "19C0", { "en": "re-embed", "roman": "re-embed" }],
+            [{ "en": "Stock 5 → 4", "roman": "Stock 5 → 4" }, "19C0", "19C0", { "en": "skip", "roman": "chhorein" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The price is not part of the embedded text, so the hash is the same.",
+            "roman": "Price embed kiye text ka hissa nahi, is liye hash wahi hai."
+          },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "The description changed: the old vector describes the old text. Embed again and store the new hash.",
+            "roman": "Description badli: purana vector purane text ka hai. Dobara embed karein aur naya hash save karein."
+          },
+          "on": ["t.r2:warn"]
+        },
+        {
+          "text": {
+            "en": "Stock changes all day. The hash saves a paid call every time.",
+            "roman": "Stock din bhar badalta hai. Hash har baar ek paid call bachata hai."
+          },
+          "on": ["t.r3:ok"]
+        },
+        {
+          "text": {
+            "en": "`HASHBYTES('SHA2_256', text)` is enough. Keep the model version next to it.",
+            "roman": "`HASHBYTES('SHA2_256', text)` kaafi hai. Saath model version bhi rakhein."
+          },
+          "on": ["t.c2", "t.c3"]
+        }
+      ]
+    },
+    {
+      "id": "batched-backfill",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "Backfill: small steps instead of one giant leap", "roman": "Backfill: ek bari chhalang nahi, chhote qadam" },
+      "summary": {
+        "en": "Every batch **commits on its own**. A failed call costs one batch, not the whole night.",
+        "roman": "Har batch **khud commit** hota hai. Fail call ek batch leti hai, poori raat nahi."
+      },
+      "nodes": [
+        { "id": "s", "label": { "en": "Next 200 rows", "roman": "Agli 200 rows" }, "note": "WHERE Embedding IS NULL", "tone": "primary" },
+        {
+          "id": "e",
+          "label": { "en": "Embed", "roman": "Embed" },
+          "note": { "en": "with retry_count", "roman": "retry_count ke saath" },
+          "tone": "accent"
+        },
+        { "id": "c", "label": "COMMIT", "note": { "en": "locks released", "roman": "locks azaad" }, "tone": "ok" },
+        {
+          "id": "p",
+          "label": { "en": "Short pause", "roman": "Thora waqfa" },
+          "note": { "en": "stay in the quota", "roman": "quota mein rahein" },
+          "tone": "warn"
+        }
+      ],
+      "loop": { "en": "until 0 rows", "roman": "0 rows tak" },
+      "steps": [
+        {
+          "text": {
+            "en": "Take only rows that have no vector yet. After a crash it continues where it stopped.",
+            "roman": "Sirf woh rows jin ka vector nahi. Crash ke baad wahin se aage chalta hai."
+          },
+          "on": ["s"]
+        },
+        { "text": { "en": "A few hundred calls. HTTP 429 is retried.", "roman": "Chand sau calls. HTTP 429 par dobara koshish." }, "on": ["e"] },
+        {
+          "text": {
+            "en": "Short transactions keep the log small and other users working.",
+            "roman": "Chhoti transactions se log chhota rehta hai aur baqi users kaam karte hain."
+          },
+          "on": ["c"]
+        },
+        { "text": { "en": "Give the endpoint room to breathe.", "roman": "Endpoint ko saans lene dein." }, "on": ["p"] },
+        { "text": { "en": "Repeat until no row is left.", "roman": "Dohrayein jab tak koi row na bache." }, "on": ["loop"] }
+      ]
+    },
+    {
+      "id": "trigger-call-or-mark",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "Two triggers: call the model or mark the row", "roman": "Do triggers: model ko call ya row par nishan" },
+      "summary": {
+        "en": "A trigger that calls the model makes **the user wait**. One that marks the row does not.",
+        "roman": "Model ko call karne wala trigger **user ko intezar** karwata hai. Nishan lagane wala nahi."
+      },
+      "actors": [
+        { "id": "u", "label": { "en": "User", "roman": "User" }, "tone": "plain" },
+        { "id": "t", "label": { "en": "Table + trigger", "roman": "Table + trigger" } },
+        { "id": "j", "label": { "en": "Job", "roman": "Job" }, "tone": "ok" },
+        { "id": "m", "label": { "en": "Model", "roman": "Model" }, "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "u", "to": "t", "label": { "en": "UPDATE (A)", "roman": "UPDATE (A)" } },
+        { "id": "e2", "from": "t", "to": "m", "label": { "en": "call, locks held", "roman": "call, locks lage hue" }, "tone": "err" },
+        { "id": "e3", "from": "m", "to": "t", "label": { "en": "slow answer", "roman": "slow jawab" }, "tone": "err", "reply": true },
+        { "id": "e4", "from": "t", "to": "u", "label": { "en": "done, late", "roman": "ho gaya, der se" }, "tone": "warn", "reply": true },
+        { "id": "e5", "from": "u", "to": "t", "label": { "en": "UPDATE (B)", "roman": "UPDATE (B)" } },
+        { "id": "e6", "at": "t", "label": { "en": "put id in the queue", "roman": "id queue mein" }, "tone": "ok" },
+        { "id": "e7", "from": "t", "to": "u", "label": { "en": "done at once", "roman": "foran ho gaya" }, "tone": "ok", "reply": true },
+        { "id": "e8", "from": "j", "to": "t", "label": { "en": "read the queue", "roman": "queue parhein" } },
+        { "id": "e9", "from": "j", "to": "m", "label": { "en": "embed", "roman": "embed" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Version A: the trigger calls the model inside the transaction of the user.",
+            "roman": "Version A: trigger user ki transaction ke andar model ko call karta hai."
+          },
+          "on": ["e1", "e2"]
+        },
+        {
+          "text": {
+            "en": "If the endpoint is slow, the update is slow. If it is down, the update fails.",
+            "roman": "Endpoint slow to update slow. Endpoint band to update fail."
+          },
+          "on": ["e3", "e4"]
+        },
+        {
+          "text": {
+            "en": "Version B: the trigger writes one small row into a queue. The user is free at once.",
+            "roman": "Version B: trigger queue mein ek chhoti row likhta hai. User foran azaad."
+          },
+          "on": ["e5", "e6", "e7"]
+        },
+        {
+          "text": {
+            "en": "A job embeds in batches a little later. The queue also survives an outage of the model.",
+            "roman": "Job thori der baad batches mein embed karti hai. Model band ho to bhi queue bachi rehti hai."
+          },
+          "on": ["e8", "e9"]
+        }
+      ]
+    },
+    {
+      "id": "function-loop",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "A function that triggers itself", "roman": "Function jo khud ko trigger karta hai" },
+      "summary": {
+        "en": "Writing the vector back into the **tracked table** is a change too, and the loop never ends.",
+        "roman": "Vector ko **tracked table** mein likhna bhi change hai, aur loop khatam nahi hota."
+      },
+      "height": 180,
+      "nodes": [
+        {
+          "id": "p",
+          "x": 65,
+          "y": 48,
+          "label": "Products",
+          "shape": "db",
+          "w": 92,
+          "h": 48,
+          "tone": "primary",
+          "note": { "en": "tracked", "roman": "tracked" }
+        },
+        { "id": "f", "x": 240, "y": 48, "label": "Azure Function", "w": 108, "h": 40, "tone": "accent" },
+        {
+          "id": "e",
+          "x": 240,
+          "y": 140,
+          "label": "ProductEmbeddings",
+          "shape": "db",
+          "w": 130,
+          "h": 46,
+          "tone": "ok",
+          "note": { "en": "not tracked", "roman": "tracked nahi" }
+        }
+      ],
+      "edges": [
+        { "id": "c", "from": "p", "to": "f", "label": { "en": "change", "roman": "change" }, "bend": -22 },
+        { "id": "w", "from": "f", "to": "p", "label": { "en": "writes vector", "roman": "vector likha" }, "bend": -22, "tone": "err" },
+        { "id": "g", "from": "f", "to": "e", "label": { "en": "writes vector", "roman": "vector likha" }, "tone": "ok", "dx": 8, "dy": 10 }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "A description changes. The SQL trigger binding calls the function.",
+            "roman": "Description badalti hai. SQL trigger binding function ko bulata hai."
+          },
+          "on": ["p", "c", "f"]
+        },
+        {
+          "text": {
+            "en": "It writes the vector into the same table: the next change, the next call, and so on.",
+            "roman": "Woh vector usi table mein likhta hai: phir change, phir call, aur isi tarah."
+          },
+          "on": ["w", "p"]
+        },
+        {
+          "text": {
+            "en": "CPU and model costs climb although nobody edits anything.",
+            "roman": "CPU aur model ka kharcha barhta hai, halanke koi kuch edit nahi kar raha."
+          },
+          "on": ["c:err", "w:err", "p", "f"]
+        },
+        {
+          "text": {
+            "en": "Way out: write to another table, or stop when the text hash has not changed.",
+            "roman": "Hal: doosri table mein likhein, ya text hash na badla ho to ruk jayein."
+          },
+          "on": ["g", "e", "f"]
+        }
+      ]
+    },
+    {
+      "id": "maintenance-method",
+      "section": 3,
+      "kind": "decide",
+      "title": { "en": "How to keep embeddings fresh", "roman": "Embeddings ko taaza kaise rakhein" },
+      "summary": {
+        "en": "Look for **volume, freshness, team skills and number of consumers**.",
+        "roman": "**Volume, taazgi, team ki skills aur consumers ki tadaad** dekhein."
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Few edits, must be instant?", "roman": "Kam edits, foran chahiye?" },
+          "yes": { "en": "Table trigger", "roman": "Table trigger" }
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Several systems need the changes?", "roman": "Kai systems ko changes chahiye?" },
+          "yes": { "en": "Change event streaming", "roman": "Change event streaming" },
+          "tone": "accent"
+        },
+        { "id": "r3", "ask": { "en": "High volume, old and new text needed?", "roman": "Zyada volume, purana aur naya text?" }, "yes": "CDC" },
+        {
+          "id": "r4",
+          "ask": { "en": "C# team, compute outside SQL?", "roman": "C# team, compute SQL se bahar?" },
+          "yes": "Azure Functions",
+          "tone": "primary"
+        },
+        { "id": "r5", "ask": { "en": "Low code, approvals, Teams?", "roman": "Low code, approvals, Teams?" }, "yes": "Logic Apps", "tone": "primary" }
+      ],
+      "otherwise": { "en": "T-SQL team, minutes of delay: Change Tracking job", "roman": "T-SQL team, minutes ki der: Change Tracking job" },
+      "steps": [
+        {
+          "text": {
+            "en": "Twenty edits a day do not hurt. Marking the row is still safer.",
+            "roman": "Din mein bees edits se farq nahi parta. Row par nishan phir bhi mehfooz hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "One stream into Event Hubs, and every team reads its own copy.",
+            "roman": "Event Hubs mein ek stream, aur har team apni copy parhti hai."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "Compare before and after, and embed only when the text differs.",
+            "roman": "Pehle aur baad ka text milayein, aur farq ho to hi embed karein."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "The SQL trigger binding is built on Change Tracking and scales by itself.",
+            "roman": "SQL trigger binding Change Tracking par bani hai aur khud scale hoti hai."
+          },
+          "on": ["r4"]
+        },
+        { "text": { "en": "A workflow you click together.", "roman": "Workflow jo clicks se banta hai." }, "on": ["r5"] },
+        {
+          "text": {
+            "en": "A scheduled job reads the changed keys and embeds them in batches.",
+            "roman": "Scheduled job badli hui keys parhti aur batches mein embed karti hai."
+          },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "switch-model",
+      "section": 3,
+      "kind": "flow",
+      "title": { "en": "Change the model while search stays online", "roman": "Search chalti rahe aur model badal jaye" },
+      "summary": {
+        "en": "Old and new vectors live **side by side** until the switch.",
+        "roman": "Purane aur naye vectors switch tak **saath saath** rehte hain."
+      },
+      "nodes": [
+        { "id": "a", "label": { "en": "Add column", "roman": "Column add" }, "note": "EmbeddingV2", "tone": "primary" },
+        {
+          "id": "f",
+          "label": { "en": "Backfill", "roman": "Backfill" },
+          "note": { "en": "in batches, new model", "roman": "batches mein, naya model" },
+          "tone": "accent"
+        },
+        { "id": "i", "label": { "en": "New index", "roman": "Naya index" }, "note": "CREATE VECTOR INDEX", "tone": "primary" },
+        {
+          "id": "s",
+          "label": { "en": "Test and switch", "roman": "Test aur switch" },
+          "note": { "en": "query and column together", "roman": "query aur column saath" },
+          "tone": "warn"
+        },
+        {
+          "id": "d",
+          "label": { "en": "Drop the old one", "roman": "Purana hatayein" },
+          "note": { "en": "after a while", "roman": "kuch der baad" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        { "text": { "en": "The old column keeps serving all searches.", "roman": "Purana column sab searches chalata rehta hai." }, "on": ["a"] },
+        {
+          "text": {
+            "en": "Every row is embedded again. Rows edited meanwhile need both vectors.",
+            "roman": "Har row dobara embed hoti hai. Is dauran edit hui rows ko dono vectors chahiye."
+          },
+          "on": ["f"]
+        },
+        {
+          "text": {
+            "en": "Build the index when nearly all vectors are there, so that it fits the data.",
+            "roman": "Index tab banayein jab taqreeban sab vectors hon, taake data par fit ho."
+          },
+          "on": ["i"]
+        },
+        {
+          "text": { "en": "Query model and column must change in the same moment.", "roman": "Query ka model aur column ek hi lamhe mein badalne chahiye." },
+          "on": ["s"]
+        },
+        {
+          "text": { "en": "First be sure that nobody needs to go back.", "roman": "Pehle yaqeen karein ke wapas jane ki zaroorat nahi." },
+          "on": ["d"]
+        }
+      ]
+    }
+  ]
+}

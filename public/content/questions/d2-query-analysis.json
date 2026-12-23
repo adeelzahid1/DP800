@@ -23,15 +23,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An actual plan shows Estimated Rows = 12 and Actual Rows = 1,800,000 on a seek feeding a nested loops join. What is the most likely root cause?" },
       "options": [
-        { "id": "a", "text": { "en": "Inaccurate cardinality estimation — stale/missing statistics or parameter sniffing" } },
-        { "id": "b", "text": { "en": "TDE is enabled" } },
-        { "id": "c", "text": { "en": "The server has too much memory" } },
-        { "id": "d", "text": { "en": "Query Store is on" } }
+        { "id": "a", "text": { "en": "Old statistics or a parameter misled the optimizer" } },
+        { "id": "b", "text": { "en": "A fragmented index returned the same rows again" } },
+        { "id": "c", "text": { "en": "A lack of memory made the server read rows twice" } },
+        { "id": "d", "text": { "en": "A long lock made the number of rows grow" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Huge estimate-vs-actual gaps mean the optimizer chose a plan (nested loops) appropriate for a few rows. Update statistics or address sniffing. TDE, memory and Query Store don't cause misestimates." },
+      "explanation": { "en": "It planned for 12 rows and chose nested loops, which are slow for 1.8 million. Update the statistics, or look for parameter sniffing. Fragmentation ([[b]]), memory ([[c]]) and locks ([[d]]) can make a query slow, but they don't change how many rows are estimated." },
       "example": { "en": "UPDATE STATISTICS dbo.Orders WITH FULLSCAN; then compare the plan again." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/statistics/statistics"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/statistics/statistics"],
+      "diagram": "d2-query-analysis/read-a-plan"
     },
     {
       "id": "d2-qa-0003",
@@ -39,13 +40,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A plan shows a warning on an index scan: 'Type conversion in expression (CONVERT_IMPLICIT(nvarchar, [AccountNo])) may affect seek plan'. AccountNo is VARCHAR and the parameter is NVARCHAR. Best fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Pass the parameter as VARCHAR matching the column type" } },
-        { "id": "b", "text": { "en": "Add NOLOCK" } },
-        { "id": "c", "text": { "en": "Increase MAXDOP" } },
-        { "id": "d", "text": { "en": "Rebuild the index" } }
+        { "id": "a", "text": { "en": "Send the parameter as VARCHAR" } },
+        { "id": "b", "text": { "en": "Send the parameter as NVARCHAR(MAX)" } },
+        { "id": "c", "text": { "en": "Rebuild the index on the column" } },
+        { "id": "d", "text": { "en": "Add an index hint to the query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Data type precedence converts the VARCHAR column to NVARCHAR, preventing a seek. Matching the parameter type restores seekability. .NET strings default to NVARCHAR — set SqlDbType.VarChar explicitly." },
+      "explanation": { "en": "The column is converted to NVARCHAR because that type has the higher precedence, and then a seek is difficult. In .NET, set SqlDbType.VarChar. A longer NVARCHAR ([[b]]) has the same problem, and neither a rebuild ([[c]]) nor a hint ([[d]]) removes the conversion." },
       "example": { "en": "cmd.Parameters.Add(\"@acct\", SqlDbType.VarChar, 20).Value = acct;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql"]
     },
@@ -71,15 +72,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "After a statistics update, a critical query regressed because it picked a new plan. You need an immediate, reversible fix without code changes. What do you do?" },
       "options": [
-        { "id": "a", "text": { "en": "Force the previous good plan with Query Store (sp_query_store_force_plan)" } },
-        { "id": "b", "text": { "en": "Drop all statistics" } },
-        { "id": "c", "text": { "en": "Restart the server" } },
-        { "id": "d", "text": { "en": "Rewrite the application" } }
+        { "id": "a", "text": { "en": "Force the earlier plan in the Query Store" } },
+        { "id": "b", "text": { "en": "Force the current plan in the Query Store" } },
+        { "id": "c", "text": { "en": "Clear the plan cache of the whole server" } },
+        { "id": "d", "text": { "en": "Restore the statistics from the last backup" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Plan forcing pins a known-good plan and can be removed later with sp_query_store_unforce_plan. Dropping statistics or restarting are drastic; rewriting the app isn't immediate." },
+      "explanation": { "en": "Use sp_query_store_force_plan, and take it back later with sp_query_store_unforce_plan. The current plan ([[b]]) is the slow one, an empty cache ([[c]]) hurts all queries and can produce the same plan again, and statistics can't be restored alone ([[d]])." },
       "example": { "en": "EXEC sp_query_store_force_plan @query_id = 42, @plan_id = 7;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-query-store-force-plan-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-query-store-force-plan-transact-sql"],
+      "diagram": "d2-query-analysis/plan-regression"
     },
     {
       "id": "d2-qa-0006",
@@ -87,13 +89,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A vendor application's query needs OPTION (RECOMPILE), but you can't change the vendor's code. What's the supported approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Apply a Query Store hint with sp_query_store_set_hints" } },
-        { "id": "b", "text": { "en": "Edit the vendor's DLL" } },
-        { "id": "c", "text": { "en": "Clear the plan cache every minute" } },
-        { "id": "d", "text": { "en": "Disable Query Store" } }
+        { "id": "a", "text": { "en": "Add a Query Store hint to the query" } },
+        { "id": "b", "text": { "en": "Change the query in the files of the vendor" } },
+        { "id": "c", "text": { "en": "Clear the plan cache with a job each minute" } },
+        { "id": "d", "text": { "en": "Turn on automatic updates of the statistics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Query Store hints attach query hints to a query_id without code changes and persist across restarts. Editing binaries is unsupported; clearing the cache constantly hurts everything." },
+      "explanation": { "en": "sp_query_store_set_hints adds hints to a query without a change in the code, and they survive a restart. Changing the vendor's files ([[b]]) isn't supported, an empty cache ([[c]]) makes all queries compile again, and statistics ([[d]]) don't add a hint." },
       "example": { "en": "EXEC sp_query_store_set_hints @query_id = 39, @query_hints = N'OPTION(RECOMPILE)';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints"]
     },
@@ -164,7 +166,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Live state → dm_exec_requests; history/regressions → Query Store; per-statement IO → STATISTICS IO; resource consumption vs limits in Azure SQL Database → dm_db_resource_stats." },
       "example": { "en": "Pick the tool by time horizon: now, history, single run, resource limits." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-with-dmvs"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-with-dmvs"],
+      "diagram": "d2-query-analysis/which-dmv"
     },
     {
       "id": "d2-qa-0011",
@@ -172,13 +175,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A Sort operator shows a warning 'Operator used tempdb to spill data'. What does it indicate?" },
       "options": [
-        { "id": "a", "text": { "en": "The memory grant was too small (often due to underestimation), so the sort wrote to tempdb" } },
-        { "id": "b", "text": { "en": "The query used too little CPU" } },
-        { "id": "c", "text": { "en": "The index is fragmented" } },
-        { "id": "d", "text": { "en": "The table is encrypted" } }
+        { "id": "a", "text": { "en": "The memory grant was too small for the sort" } },
+        { "id": "b", "text": { "en": "The order of the sort matched none of the indexes" } },
+        { "id": "c", "text": { "en": "The tempdb database was almost full" } },
+        { "id": "d", "text": { "en": "The result was kept for the next query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Spills happen when the granted memory isn't enough. Fix estimates (statistics), reduce rows sorted, or support the ORDER BY with an index. Memory grant feedback can also adjust grants over executions." },
+      "explanation": { "en": "The rest of the rows was written to tempdb, often because the estimate was too low. Better statistics or an index with the right order help. A missing index ([[b]]) explains the sort but not the spill, a full tempdb ([[c]]) causes errors, and results aren't kept ([[d]])." },
       "example": { "en": "An index on (CustomerId, OrderDate) can remove the sort for ORDER BY OrderDate within a customer." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-memory-grant-feedback"]
     },
@@ -188,15 +191,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "In an execution plan, a Key Lookup executes 50,000 times after an index seek. What's the typical fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Add the looked-up columns as INCLUDE columns to make the index covering" } },
-        { "id": "b", "text": { "en": "Drop the index" } },
-        { "id": "c", "text": { "en": "Use NOLOCK" } },
-        { "id": "d", "text": { "en": "Disable parallelism" } }
+        { "id": "a", "text": { "en": "Include the missing columns in the index" } },
+        { "id": "b", "text": { "en": "Remove the index, so the table is scanned" } },
+        { "id": "c", "text": { "en": "Rebuild the index with a lower fill factor" } },
+        { "id": "d", "text": { "en": "Create one index for each missing column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A covering index returns all needed columns from the nonclustered index, removing the lookups." },
+      "explanation": { "en": "The index then covers the query, and the lookups are gone. A scan of the table ([[b]]) is usually slower, a fill factor ([[c]]) only leaves space on the pages, and separate indexes ([[d]]) still don't contain all columns together." },
       "example": { "en": "CREATE INDEX IX ON dbo.Orders(CustomerId) INCLUDE (OrderDate, Total) WITH (DROP_EXISTING = ON);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns"],
+      "diagram": "d2-query-analysis/read-a-plan"
     },
     {
       "id": "d2-qa-0013",
@@ -241,7 +245,8 @@
       "answer": ["a"],
       "explanation": { "en": "sys.dm_db_wait_stats is database-scoped in Azure SQL Database; dm_os_wait_stats is instance-level (SQL Server/Managed Instance). Sessions and partition stats are unrelated." },
       "example": { "en": "SELECT TOP (10) wait_type, wait_time_ms FROM sys.dm_db_wait_stats ORDER BY wait_time_ms DESC;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-wait-stats-azure-sql-database"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-wait-stats-azure-sql-database"],
+      "diagram": "d2-query-analysis/which-dmv"
     },
     {
       "id": "d2-qa-0015",
@@ -249,14 +254,14 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 3,
       "text": { "en": "Which three are valid uses of Query Store? (Select 3)" },
       "options": [
-        { "id": "a", "text": { "en": "Identify regressed queries after a deployment" } },
-        { "id": "b", "text": { "en": "Force a previously good plan" } },
-        { "id": "c", "text": { "en": "Review per-query wait statistics" } },
-        { "id": "d", "text": { "en": "Encrypt query text" } },
-        { "id": "e", "text": { "en": "Replace the need for indexes" } }
+        { "id": "a", "text": { "en": "Find queries that became slower" } },
+        { "id": "b", "text": { "en": "Force a plan that worked well before" } },
+        { "id": "c", "text": { "en": "See what single queries waited for" } },
+        { "id": "d", "text": { "en": "Encrypt the text of the queries" } },
+        { "id": "e", "text": { "en": "Create missing indexes by itself" } }
       ],
       "answer": ["a", "b", "c"],
-      "explanation": { "en": "Query Store tracks history, supports plan forcing and records waits per query. It doesn't encrypt or substitute for proper indexing." },
+      "explanation": { "en": "It keeps the plans, the run times and the waits of queries over time. It doesn't encrypt anything ([[d]]), and it creates no indexes ([[e]]); in Azure SQL Database that's an option of automatic tuning." },
       "example": { "en": "sys.query_store_wait_stats groups waits into categories like Lock, CPU, Buffer IO." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"]
     },
@@ -266,13 +271,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why are logical reads often a better metric than elapsed time when comparing two versions of a query?" },
       "options": [
-        { "id": "a", "text": { "en": "Logical reads measure work done and are stable across runs, while elapsed time varies with load, caching and blocking" } },
-        { "id": "b", "text": { "en": "Elapsed time is never reported" } },
-        { "id": "c", "text": { "en": "Logical reads include network time" } },
-        { "id": "d", "text": { "en": "Logical reads are always zero for fast queries" } }
+        { "id": "a", "text": { "en": "They do not depend on the load of the server" } },
+        { "id": "b", "text": { "en": "They include the time that a query waits" } },
+        { "id": "c", "text": { "en": "They are lower when the pages are in memory" } },
+        { "id": "d", "text": { "en": "They show how much CPU time a query needs" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Pages read from the buffer pool reflect the plan's efficiency; elapsed time is noisy. Both are useful, but logical reads compare plans fairly." },
+      "explanation": { "en": "They count the pages that a query works with. The elapsed time changes with other users, the cache and locks. Waiting ([[b]]) is a part of the elapsed time, pages count the same from memory or disk ([[c]]), and the CPU time ([[d]]) is a value of its own." },
       "example": { "en": "Index change reduced logical reads from 120,000 to 6 — a clear win regardless of cache state." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-statistics-io-transact-sql"]
     },
@@ -297,13 +302,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "dm_exec_query_stats shows one query text with thousands of different plan_handles, each executed once. What's the likely cause and fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Non-parameterized ad-hoc SQL (literals in the text); parameterize the app's queries or consider forced parameterization" } },
-        { "id": "b", "text": { "en": "Too many indexes" } },
-        { "id": "c", "text": { "en": "TDE overhead" } },
-        { "id": "d", "text": { "en": "RCSI version store" } }
+        { "id": "a", "text": { "en": "Values are in the text; send them as parameters" } },
+        { "id": "b", "text": { "en": "Statistics are old; update them each hour" } },
+        { "id": "c", "text": { "en": "The cache is too small; give it more memory" } },
+        { "id": "d", "text": { "en": "The queries are too long; use fewer joins" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Literal values make each statement unique, causing compilation storms and plan cache bloat. Parameterized commands (sp_executesql / SqlParameter) reuse plans; PARAMETERIZATION FORCED or OPTIMIZE_FOR_AD_HOC_WORKLOADS can mitigate." },
+      "explanation": { "en": "Each value makes a new text, so each one is compiled again. If you can't change the code, PARAMETERIZATION FORCED can help. Statistics ([[b]]), memory ([[c]]) and the length of a query ([[d]]) don't create a new plan for each call." },
       "example": { "en": "Group by query_hash to find the same query shape with different literals." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide"]
     },
@@ -337,7 +342,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Find the offenders in history, understand the plan change, mitigate, then measure. Jumping to fixes without evidence risks changing the wrong thing." },
       "example": { "en": "Regressed Queries report highlights plan changes with performance deltas." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"],
+      "diagram": "d2-query-analysis/diagnose-slow"
     },
     {
       "id": "d2-qa-0021",
@@ -362,12 +368,12 @@
       "text": { "en": "Which statement enables per-statement IO and time statistics in the Messages tab?" },
       "options": [
         { "id": "a", "text": { "en": "SET STATISTICS IO, TIME ON;" } },
-        { "id": "b", "text": { "en": "SET SHOWPLAN_XML ON;" } },
-        { "id": "c", "text": { "en": "SET NOCOUNT ON;" } },
+        { "id": "b", "text": { "en": "SET STATISTICS PROFILE ON;" } },
+        { "id": "c", "text": { "en": "SET SHOWPLAN_XML ON;" } },
         { "id": "d", "text": { "en": "DBCC SHOW_STATISTICS;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "STATISTICS IO and TIME report reads and CPU/elapsed time. SHOWPLAN_XML returns an estimated plan without executing; NOCOUNT suppresses row counts; SHOW_STATISTICS displays a statistics histogram." },
+      "explanation": { "en": "You see the reads, the CPU time and the elapsed time for each statement. PROFILE ([[b]]) returns the plan as rows, SHOWPLAN_XML ([[c]]) returns an estimated plan and doesn't run the query, and SHOW_STATISTICS ([[d]]) shows how values are distributed." },
       "example": { "en": "Table 'Orders'. Scan count 1, logical reads 3, physical reads 0 …" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-statistics-io-transact-sql"]
     },
@@ -377,13 +383,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which tool shows the histogram the optimizer uses to estimate rows for a column?" },
       "options": [
-        { "id": "a", "text": { "en": "DBCC SHOW_STATISTICS (or sys.dm_db_stats_histogram)" } },
-        { "id": "b", "text": { "en": "sys.dm_exec_requests" } },
-        { "id": "c", "text": { "en": "sp_who2" } },
-        { "id": "d", "text": { "en": "Query Performance Insight" } }
+        { "id": "a", "text": { "en": "DBCC SHOW_STATISTICS" } },
+        { "id": "b", "text": { "en": "DBCC SHOWCONTIG" } },
+        { "id": "c", "text": { "en": "SET STATISTICS IO ON" } },
+        { "id": "d", "text": { "en": "sys.dm_db_index_usage_stats" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DBCC SHOW_STATISTICS and sys.dm_db_stats_histogram display the steps (up to 200) and densities behind estimates. The others show sessions or query summaries." },
+      "explanation": { "en": "The histogram has up to 200 steps; sys.dm_db_stats_histogram shows it too. SHOWCONTIG ([[b]]) is an old command for fragmentation, STATISTICS IO ([[c]]) shows the reads of a query, and the last view ([[d]]) shows how often an index is used." },
       "example": { "en": "SELECT * FROM sys.dm_db_stats_histogram(OBJECT_ID('dbo.Orders'), 2);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-show-statistics-transact-sql"]
     },
@@ -416,7 +422,8 @@
       "answer": ["a"],
       "explanation": { "en": "sys.dm_db_resource_stats keeps about an hour of 15-second samples in the user database. sys.resource_stats in master keeps longer history at 5-minute granularity. Performance counters and connections are different data." },
       "example": { "en": "SELECT TOP (20) end_time, avg_cpu_percent, avg_data_io_percent, avg_log_write_percent FROM sys.dm_db_resource_stats ORDER BY end_time DESC;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-resource-stats-azure-sql-database"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-resource-stats-azure-sql-database"],
+      "diagram": "d2-query-analysis/which-dmv"
     },
     {
       "id": "d2-qa-0026",
@@ -424,15 +431,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does automatic plan correction (FORCE_LAST_GOOD_PLAN) do?" },
       "options": [
-        { "id": "a", "text": { "en": "Detects plan-choice regressions via Query Store and automatically forces the last known good plan, verifying the result" } },
-        { "id": "b", "text": { "en": "Rebuilds all indexes nightly" } },
-        { "id": "c", "text": { "en": "Deletes old statistics" } },
-        { "id": "d", "text": { "en": "Turns off parallelism" } }
+        { "id": "a", "text": { "en": "It forces the last good plan after a regression" } },
+        { "id": "b", "text": { "en": "It updates the statistics after a large change" } },
+        { "id": "c", "text": { "en": "It creates a missing index after a slow query" } },
+        { "id": "d", "text": { "en": "It adds a hint to queries that need much memory" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Automatic tuning watches for regressions and forces the previous better plan, unforcing if it doesn't help. It's on by default in Azure SQL Database and available in SQL Server 2017+." },
+      "explanation": { "en": "It checks the result with the Query Store and stops forcing if the plan doesn't help. Statistics are updated by another option ([[b]]), creating indexes ([[c]]) is a separate setting of automatic tuning in Azure SQL Database, and hints ([[d]]) are something you add yourself." },
       "example": { "en": "View recommendations: SELECT * FROM sys.dm_db_tuning_recommendations;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/automatic-tuning/automatic-tuning"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/automatic-tuning/automatic-tuning"],
+      "diagram": "d2-query-analysis/plan-regression"
     },
     {
       "id": "d2-qa-0027",
@@ -454,7 +462,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Four common plan patterns and their usual remedies." },
       "example": { "en": "Diagnose with the actual plan before applying any fix." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/execution-plans"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/execution-plans"],
+      "diagram": "d2-query-analysis/read-a-plan"
     },
     {
       "id": "d2-qa-0028",
@@ -462,13 +471,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which permission allows a user to read database-scoped DMVs in Azure SQL Database without being an admin?" },
       "options": [
-        { "id": "a", "text": { "en": "VIEW DATABASE STATE (or VIEW DATABASE PERFORMANCE STATE)" } },
-        { "id": "b", "text": { "en": "ALTER ANY USER" } },
-        { "id": "c", "text": { "en": "UNMASK" } },
-        { "id": "d", "text": { "en": "CREATE TABLE" } }
+        { "id": "a", "text": { "en": "VIEW DATABASE STATE" } },
+        { "id": "b", "text": { "en": "VIEW ANY DEFINITION" } },
+        { "id": "c", "text": { "en": "SHOWPLAN" } },
+        { "id": "d", "text": { "en": "ALTER ANY USER" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "DMV access requires VIEW DATABASE STATE (newer granular permission: VIEW DATABASE PERFORMANCE STATE). The others are unrelated." },
+      "explanation": { "en": "Newer versions also have the smaller VIEW DATABASE PERFORMANCE STATE. VIEW ANY DEFINITION ([[b]]) shows the code of objects, SHOWPLAN ([[c]]) allows you to see plans of your queries, and ALTER ANY USER ([[d]]) manages users." },
       "example": { "en": "GRANT VIEW DATABASE PERFORMANCE STATE TO PerfTeam;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/monitoring-with-dmvs"]
     },
@@ -478,13 +487,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You want to see the plan of a query that is running right now and hasn't finished. Which option helps?" },
       "options": [
-        { "id": "a", "text": { "en": "sys.dm_exec_query_statistics_xml / Live Query Statistics (lightweight profiling)" } },
-        { "id": "b", "text": { "en": "Wait until it finishes and use sys.dm_exec_query_stats" } },
-        { "id": "c", "text": { "en": "DBCC CHECKDB" } },
-        { "id": "d", "text": { "en": "sp_helpindex" } }
+        { "id": "a", "text": { "en": "sys.dm_exec_query_statistics_xml" } },
+        { "id": "b", "text": { "en": "sys.dm_exec_query_stats" } },
+        { "id": "c", "text": { "en": "sys.query_store_runtime_stats" } },
+        { "id": "d", "text": { "en": "sys.dm_db_missing_index_details" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The lightweight query profiling infrastructure exposes in-flight plans with live row counts via dm_exec_query_statistics_xml and SSMS Live Query Statistics." },
+      "explanation": { "en": "It shows the plan with the rows that were counted so far; Live Query Statistics in SSMS uses the same data. The query statistics ([[b]]) and the Query Store ([[c]]) have numbers of finished runs, and the last view ([[d]]) lists suggestions for indexes." },
       "example": { "en": "SELECT * FROM sys.dm_exec_query_statistics_xml(@session_id);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/live-query-statistics"]
     },
@@ -494,13 +503,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Query Store shows query 42 has two plans: plan 5 (avg 40 ms) and plan 9 (avg 4,000 ms), switching depending on which parameter compiled first. Which long-term fix is best on SQL Server 2022 with compat level 160?" },
       "options": [
-        { "id": "a", "text": { "en": "Rely on Parameter Sensitive Plan optimization or apply a targeted hint/force plan 5 if one plan suits all values" } },
-        { "id": "b", "text": { "en": "Disable Query Store" } },
-        { "id": "c", "text": { "en": "Drop the index used by plan 5" } },
-        { "id": "d", "text": { "en": "Use READ UNCOMMITTED" } }
+        { "id": "a", "text": { "en": "PSP optimization or a forced plan" } },
+        { "id": "b", "text": { "en": "A NOLOCK hint or READ UNCOMMITTED" } },
+        { "id": "c", "text": { "en": "A second index for the slow plan" } },
+        { "id": "d", "text": { "en": "A restart of the server each night" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "This is parameter sniffing. PSP optimization (compat 160) can keep plan variants; otherwise force a plan that works well broadly or use a hint like RECOMPILE/OPTIMIZE FOR via Query Store hints. The other options don't address sniffing." },
+      "explanation": { "en": "This is parameter sniffing. PSP keeps a plan for each group of values, and if plan 5 is good for all values, you can force it. NOLOCK ([[b]]) changes the locks, not the plan, another index ([[c]]) doesn't stop the switching, and a restart ([[d]]) lets chance decide again." },
       "example": { "en": "Check sys.query_store_query_variant to see PSP dispatcher variants." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/parameter-sensitive-plan-optimization"]
     },
@@ -510,13 +519,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two views or functions together return the SQL text and plan of cached queries? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "sys.dm_exec_sql_text(sql_handle)" } },
-        { "id": "b", "text": { "en": "sys.dm_exec_query_plan(plan_handle)" } },
-        { "id": "c", "text": { "en": "sys.masked_columns" } },
-        { "id": "d", "text": { "en": "sys.security_policies" } }
+        { "id": "a", "text": { "en": "sys.dm_exec_sql_text" } },
+        { "id": "b", "text": { "en": "sys.dm_exec_query_plan" } },
+        { "id": "c", "text": { "en": "sys.dm_exec_sessions" } },
+        { "id": "d", "text": { "en": "sys.dm_exec_cursors" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Both functions are used with CROSS APPLY from dm_exec_query_stats or dm_exec_requests. The other views are security metadata." },
+      "explanation": { "en": "Both are used with CROSS APPLY and a handle from sys.dm_exec_query_stats. The sessions view ([[c]]) shows who is connected, and the cursors function ([[d]]) shows open cursors." },
       "example": { "en": "… CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) st CROSS APPLY sys.dm_exec_query_plan(qs.plan_handle) qp" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-plan-transact-sql"]
     },
@@ -526,13 +535,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the difference between Hash Match and Nested Loops joins in terms of when the optimizer prefers them?" },
       "options": [
-        { "id": "a", "text": { "en": "Nested Loops suits small outer inputs with an indexed inner side; Hash Match suits large, unsorted inputs" } },
-        { "id": "b", "text": { "en": "Hash Match is always better" } },
-        { "id": "c", "text": { "en": "Nested Loops requires sorted inputs" } },
-        { "id": "d", "text": { "en": "They're identical internally" } }
+        { "id": "a", "text": { "en": "Loops suit few rows and an index, hash suits many rows" } },
+        { "id": "b", "text": { "en": "Loops suit many rows, hash suits few rows and an index" } },
+        { "id": "c", "text": { "en": "Loops need sorted rows, hash needs an index on both sides" } },
+        { "id": "d", "text": { "en": "Loops need much memory, hash needs no memory at all" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Nested Loops performs a lookup per outer row (great for few rows); Hash Match builds a hash table (good for big inputs, needs memory). Merge Join is the one requiring sorted inputs." },
+      "explanation": { "en": "Nested loops search the inner side once per outer row, and a hash join builds a table in memory. The second option ([[b]]) swaps them, sorted rows ([[c]]) are needed by a merge join, and the memory is needed by the hash join ([[d]])." },
       "example": { "en": "A nested loops join over 2M underestimated outer rows is a classic slow plan." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/joins"]
     },
@@ -542,13 +551,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does Query Performance Insight require to show data?" },
       "options": [
-        { "id": "a", "text": { "en": "Query Store active on the database" } },
-        { "id": "b", "text": { "en": "Always Encrypted" } },
-        { "id": "c", "text": { "en": "A Business Critical tier" } },
-        { "id": "d", "text": { "en": "Change Data Capture" } }
+        { "id": "a", "text": { "en": "An active Query Store" } },
+        { "id": "b", "text": { "en": "A Business Critical tier" } },
+        { "id": "c", "text": { "en": "An Extended Events session" } },
+        { "id": "d", "text": { "en": "A Log Analytics workspace" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Query Performance Insight reads Query Store data. It works in all tiers; encryption and CDC aren't involved." },
+      "explanation": { "en": "All its charts come from the Query Store of the database. It works in each service tier ([[b]]), and it needs neither a session of your own ([[c]]) nor a workspace ([[d]])." },
       "example": { "en": "If QPI is empty, check Query Store state first." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/query-performance-insight-use"]
     },
@@ -587,13 +596,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about missing index DMVs (sys.dm_db_missing_index_*) is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "They suggest indexes based on optimizer observations, but suggestions should be reviewed and consolidated, not created blindly" } },
-        { "id": "b", "text": { "en": "Every suggestion should be created immediately" } },
-        { "id": "c", "text": { "en": "They persist forever" } },
-        { "id": "d", "text": { "en": "They account for write overhead" } }
+        { "id": "a", "text": { "en": "They ignore existing indexes and the cost of writes" } },
+        { "id": "b", "text": { "en": "They include the cost of writes for each index" } },
+        { "id": "c", "text": { "en": "They stay in the views after the server restarts" } },
+        { "id": "d", "text": { "en": "They are created by the server after one day" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Missing index suggestions don't consider write costs or overlap with existing indexes and reset on restart. Consolidate them with existing indexes." },
+      "explanation": { "en": "So read them as ideas and combine those that are similar. Only the benefit for reads is estimated ([[b]]), the views are empty after a restart ([[c]]), and creating the index is your job ([[d]])." },
       "example": { "en": "Three suggestions on (CustomerId) with different INCLUDEs → one index with merged INCLUDEs." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/tune-nonclustered-missing-index-suggestions"]
     },
@@ -618,13 +627,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which Query Store setting controls how long query history is retained?" },
       "options": [
-        { "id": "a", "text": { "en": "CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = n)" } },
-        { "id": "b", "text": { "en": "MAXDOP" } },
-        { "id": "c", "text": { "en": "FILLFACTOR" } },
-        { "id": "d", "text": { "en": "READ_COMMITTED_SNAPSHOT" } }
+        { "id": "a", "text": { "en": "STALE_QUERY_THRESHOLD_DAYS" } },
+        { "id": "b", "text": { "en": "DATA_FLUSH_INTERVAL_SECONDS" } },
+        { "id": "c", "text": { "en": "INTERVAL_LENGTH_MINUTES" } },
+        { "id": "d", "text": { "en": "QUERY_CAPTURE_MODE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The stale query threshold defines retention; size-based cleanup removes the oldest data when nearing the size limit. The other settings are unrelated." },
+      "explanation": { "en": "It's a part of CLEANUP_POLICY. The flush interval ([[b]]) says how often data is written to disk, the interval length ([[c]]) how times are grouped, and the capture mode ([[d]]) which queries are recorded." },
       "example": { "en": "ALTER DATABASE CURRENT SET QUERY_STORE (CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30));" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-set-options"]
     },
@@ -634,13 +643,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A query is slow only from the application but fast in SSMS with the same parameter values. What's a frequent explanation?" },
       "options": [
-        { "id": "a", "text": { "en": "Different SET options (e.g. ARITHABORT) produce separate cached plans; the app's plan was compiled for different parameters (sniffing)" } },
-        { "id": "b", "text": { "en": "SSMS uses a faster network protocol" } },
-        { "id": "c", "text": { "en": "The app uses TDE" } },
-        { "id": "d", "text": { "en": "SSMS bypasses indexes" } }
+        { "id": "a", "text": { "en": "The app has another plan, because its SET options differ" } },
+        { "id": "b", "text": { "en": "The app reads other rows, because its isolation is stricter" } },
+        { "id": "c", "text": { "en": "The app uses no index, because its driver does not see it" } },
+        { "id": "d", "text": { "en": "The app has no plan, because its queries are not cached" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SSMS sets ARITHABORT ON by default while many drivers don't, so they use different plan cache entries. The app's entry may have been compiled with atypical parameters. Compare plans from the cache/Query Store rather than recompiling in SSMS." },
+      "explanation": { "en": "SSMS turns ARITHABORT on, and many drivers don't, so there are two plans in the cache. The one of the app may have been made for unusual values. Another isolation level ([[b]]) isn't a common reason, drivers don't choose indexes ([[c]]), and queries of apps are cached too ([[d]])." },
       "example": { "en": "Check plan attributes: sys.dm_exec_plan_attributes(plan_handle) → set_options." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide"]
     },
@@ -658,7 +667,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Text → query (query_text_id) → plan (query_id) → runtime stats (plan_id). This hierarchy mirrors one text, many queries/contexts, many plans, many interval stats." },
       "example": { "en": "FROM query_store_query_text qt JOIN query_store_query q ON q.query_text_id = qt.query_text_id JOIN query_store_plan p ON p.query_id = q.query_id JOIN query_store_runtime_stats rs ON rs.plan_id = p.plan_id" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/how-query-store-collects-data"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/how-query-store-collects-data"],
+      "diagram": "d2-query-analysis/diagnose-slow"
     },
     {
       "id": "d2-qa-0040",
@@ -666,13 +676,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about Query Store hints vs plan forcing is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "Hints influence compilation (e.g. MAXDOP, RECOMPILE) and still let the optimizer choose; forcing pins a specific existing plan" } },
-        { "id": "b", "text": { "en": "They're identical" } },
-        { "id": "c", "text": { "en": "Hints require code changes" } },
-        { "id": "d", "text": { "en": "Forcing works only on SQL Server 2008" } }
+        { "id": "a", "text": { "en": "A hint guides the optimizer, forcing fixes one plan" } },
+        { "id": "b", "text": { "en": "A hint fixes one plan, forcing guides the optimizer" } },
+        { "id": "c", "text": { "en": "A hint needs a change in the code, forcing does not" } },
+        { "id": "d", "text": { "en": "A hint is lost after a restart, forcing is not" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hints shape how a plan is compiled; forcing reuses an exact plan. Both avoid code changes; both are modern features." },
+      "explanation": { "en": "With a hint such as MAXDOP the optimizer still chooses the plan. The second option ([[b]]) swaps the two, and both work without a change in the code ([[c]]) and stay after a restart ([[d]])." },
       "example": { "en": "Use hints when no single good plan exists for all parameter values." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints"]
     },
@@ -698,13 +708,13 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "A query's elapsed time is far larger than its CPU time. Which two causes are most plausible? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Waiting on locks (blocking)" } },
-        { "id": "b", "text": { "en": "Waiting on IO (PAGEIOLATCH) or external calls" } },
-        { "id": "c", "text": { "en": "Too much CPU use" } },
-        { "id": "d", "text": { "en": "A perfectly efficient plan" } }
+        { "id": "a", "text": { "en": "It waited for locks of other sessions" } },
+        { "id": "b", "text": { "en": "It waited for pages from the disk" } },
+        { "id": "c", "text": { "en": "It used all processors at the same time" } },
+        { "id": "d", "text": { "en": "It used the result of an earlier query" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Elapsed >> CPU means the query spent time waiting — on locks, IO, network or external endpoints. CPU-bound queries have elapsed ≈ CPU." },
+      "explanation": { "en": "The difference between the two times is waiting. With many processors ([[c]]) the CPU time is larger than the elapsed time, and results of earlier queries aren't used again ([[d]])." },
       "example": { "en": "Check waits in Query Store (sys.query_store_wait_stats) for the query." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"]
     },
@@ -715,12 +725,12 @@
       "text": { "en": "Which wait type appears while sp_invoke_external_rest_endpoint waits for the remote service?" },
       "options": [
         { "id": "a", "text": { "en": "HTTP_EXTERNAL_CONNECTION" } },
-        { "id": "b", "text": { "en": "LCK_M_X" } },
+        { "id": "b", "text": { "en": "ASYNC_NETWORK_IO" } },
         { "id": "c", "text": { "en": "PAGEIOLATCH_SH" } },
-        { "id": "d", "text": { "en": "CXPACKET" } }
+        { "id": "d", "text": { "en": "WAIT_ON_SYNC_STATISTICS_REFRESH" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The documented wait type is HTTP_EXTERNAL_CONNECTION. LCK_M_X is a lock wait, PAGEIOLATCH is disk IO, CXPACKET is parallelism." },
+      "explanation": { "en": "ASYNC_NETWORK_IO ([[b]]) means that the client reads its results slowly, PAGEIOLATCH_SH ([[c]]) is waiting for the disk, and the last one ([[d]]) is waiting for new statistics." },
       "example": { "en": "High HTTP_EXTERNAL_CONNECTION waits in RAG queries point at model endpoint latency." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -752,13 +762,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A developer clears the plan cache with DBCC FREEPROCCACHE on production to 'fix' a slow query. What's the main downside?" },
       "options": [
-        { "id": "a", "text": { "en": "Every query must recompile, causing a CPU spike, and the fix may be temporary if the same bad plan is compiled again" } },
-        { "id": "b", "text": { "en": "It deletes data" } },
-        { "id": "c", "text": { "en": "It disables Query Store permanently" } },
-        { "id": "d", "text": { "en": "It drops indexes" } }
+        { "id": "a", "text": { "en": "All queries compile again, and the problem can return" } },
+        { "id": "b", "text": { "en": "All statistics are deleted, and the estimates get worse" } },
+        { "id": "c", "text": { "en": "All forced plans are deleted from the Query Store" } },
+        { "id": "d", "text": { "en": "All open transactions are rolled back at once" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Flushing the cache affects all queries and doesn't address the cause. Prefer targeted actions: sp_recompile, removing one plan handle, Query Store forcing or hints." },
+      "explanation": { "en": "The CPU load goes up, and the same bad plan may be made again. It's better to act on this one query. The command doesn't touch statistics ([[b]]), forced plans ([[c]]) or transactions ([[d]])." },
       "example": { "en": "DBCC FREEPROCCACHE (plan_handle) removes a single plan." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-freeproccache-transact-sql"]
     },
@@ -791,7 +801,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "The report compares intervals to surface regressions and offers a Force Plan button. It works on any platform with Query Store (SQL Server, MI, Azure SQL DB)." },
       "example": { "en": "SSMS → Database → Query Store → Regressed Queries." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"],
+      "diagram": "d2-query-analysis/plan-regression"
     },
     {
       "id": "d2-qa-0048",
@@ -799,13 +810,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which approach correctly finds the slowest statements by average duration over the last 24 hours using Query Store?" },
       "options": [
-        { "id": "a", "text": { "en": "Join query, plan and runtime_stats, filter runtime_stats_interval by start_time in the last day, and order by avg_duration" } },
-        { "id": "b", "text": { "en": "Query sys.dm_exec_sessions" } },
-        { "id": "c", "text": { "en": "Use sp_who2" } },
-        { "id": "d", "text": { "en": "Read the error log" } }
+        { "id": "a", "text": { "en": "Filter the runtime statistics by time, sort by avg_duration" } },
+        { "id": "b", "text": { "en": "Filter the runtime statistics by time, sort by count_executions" } },
+        { "id": "c", "text": { "en": "Filter the wait statistics by time, sort by the wait category" } },
+        { "id": "d", "text": { "en": "Filter the plans by compile time, sort by the size of the plan" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Query Store's interval-based runtime stats support time-window analysis. Sessions, sp_who2 and the error log don't hold per-query duration history." },
+      "explanation": { "en": "The table sys.query_store_runtime_stats_interval has the times. The number of runs ([[b]]) shows frequent queries, waits ([[c]]) show why a query is slow, and the compile time of a plan ([[d]]) says nothing about how long it ran." },
       "example": { "en": "WHERE rsi.start_time >= DATEADD(day, -1, SYSUTCDATETIME()) ORDER BY rs.avg_duration DESC" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-runtime-stats-interval-transact-sql"]
     },
@@ -815,13 +826,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A forced plan in Query Store becomes invalid after an index it uses is dropped. What happens?" },
       "options": [
-        { "id": "a", "text": { "en": "Forcing fails; the optimizer compiles a new plan and the failure is recorded (force_failure_count, last_force_failure_reason)" } },
-        { "id": "b", "text": { "en": "The query fails with an error every time" } },
-        { "id": "c", "text": { "en": "The index is recreated automatically" } },
-        { "id": "d", "text": { "en": "Query Store is disabled" } }
+        { "id": "a", "text": { "en": "The query gets a new plan, and the failure is recorded" } },
+        { "id": "b", "text": { "en": "The query ends with an error until the plan is released" } },
+        { "id": "c", "text": { "en": "The index is created again, because the plan needs it" } },
+        { "id": "d", "text": { "en": "The Query Store changes to the read-only mode" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "If a forced plan can't be used, the query still runs with a newly compiled plan, and Query Store records the forcing failure. Review forced plans after schema changes." },
+      "explanation": { "en": "You see it in force_failure_count and last_force_failure_reason, so check forced plans after a change of the schema. The query still works ([[b]]), the server doesn't create the index again ([[c]]), and read-only ([[d]]) happens when the space is full." },
       "example": { "en": "SELECT plan_id, force_failure_count, last_force_failure_reason_desc FROM sys.query_store_plan WHERE is_forced_plan = 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-plan-transact-sql"]
     },
@@ -845,7 +856,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Hints for unchangeable code, forcing for regressions, QPI for portal-based top-N analysis, Query Store wait stats for historical waits per query." },
       "example": { "en": "All four rely on Query Store being enabled." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"],
+      "diagram": "d2-query-analysis/diagnose-slow"
     }
   ]
 }

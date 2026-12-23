@@ -16,15 +16,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Why isn't generating embeddings a one-time task?" },
       "options": [
-        { "id": "a", "text": { "en": "When source text is inserted, updated or deleted, or the model changes, stored vectors stop reflecting the current data" } },
-        { "id": "b", "text": { "en": "Vectors expire automatically after 24 hours" } },
-        { "id": "c", "text": { "en": "The vector type loses precision over time" } },
-        { "id": "d", "text": { "en": "Vector indexes delete old vectors" } }
+        { "id": "a", "text": { "en": "Stored vectors stop matching the data when the text or the model changes" } },
+        { "id": "b", "text": { "en": "Stored vectors lose their precision when they are read by many queries" } },
+        { "id": "c", "text": { "en": "Stored vectors expire when the model endpoint issues a new access token" } },
+        { "id": "d", "text": { "en": "Stored vectors move to another space when the vector index is rebuilt" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Embeddings are snapshots of text; data and model changes make them stale. Vectors don't expire, lose precision or get deleted by indexes." },
+      "explanation": { "en": "An embedding is a snapshot of the text by one model; inserts, updates, deletes and a new model make it stale. Reading ([[b]]), access tokens ([[c]]) and index rebuilds ([[d]]) don't change stored vectors." },
       "example": { "en": "A product renamed from 'trail shoe' to 'hiking boot' keeps matching 'trail shoe' until re-embedded." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/text-hash"
     },
     {
       "id": "d3-em-0002",
@@ -32,15 +33,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You must generate embeddings for 3 million existing rows. Which approach is best?" },
       "options": [
-        { "id": "a", "text": { "en": "Loop over small batches (e.g., UPDATE TOP (500) … WHERE Embedding IS NULL) committing each batch, with retries and pacing" } },
-        { "id": "b", "text": { "en": "One UPDATE of all 3 million rows inside a single explicit transaction" } },
-        { "id": "c", "text": { "en": "A trigger that fires when you SELECT the rows" } },
-        { "id": "d", "text": { "en": "Wait for users to edit each row" } }
+        { "id": "a", "text": { "en": "A loop that updates small batches of rows without an embedding and commits each one" } },
+        { "id": "b", "text": { "en": "A single UPDATE of all rows in one transaction, so that it succeeds or fails as a whole" } },
+        { "id": "c", "text": { "en": "A trigger that creates the embedding when a user reads the row for the first time" } },
+        { "id": "d", "text": { "en": "A computed column that calls the model, so that each row gets its embedding by itself" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Batching keeps transactions short, limits lock and log impact, survives throttling and can resume. One huge transaction risks long blocking, log growth and total rollback on a single failure. Triggers don't fire on SELECT, and waiting for edits never finishes." },
+      "explanation": { "en": "Batches such as UPDATE TOP (500) … WHERE Embedding IS NULL keep transactions short, survive throttling and can resume. One huge transaction ([[b]]) risks long blocking, log growth and a full rollback. Triggers don't fire on SELECT ([[c]]), and a computed column isn't the way to call an external model ([[d]])." },
       "example": { "en": "WHILE 1=1 BEGIN UPDATE TOP (500) …; IF @@ROWCOUNT = 0 BREAK; END" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-embedding-maintenance/batched-backfill"
     },
     {
       "id": "d3-em-0003",
@@ -48,15 +50,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the main trade-off of using table triggers to maintain embeddings?" },
       "options": [
-        { "id": "a", "text": { "en": "Changes are reflected quickly, but the trigger adds work to every write operation" } },
-        { "id": "b", "text": { "en": "Triggers can't detect updates" } },
-        { "id": "c", "text": { "en": "Triggers run only once a day" } },
-        { "id": "d", "text": { "en": "Triggers require CDC" } }
+        { "id": "a", "text": { "en": "Changes are reflected quickly, but each write operation gets extra work" } },
+        { "id": "b", "text": { "en": "Changes are reflected quickly, but updates of several rows are not detected" } },
+        { "id": "c", "text": { "en": "Changes are reflected with a delay, but write operations get no extra work" } },
+        { "id": "d", "text": { "en": "Changes are reflected with a delay, but old and new values are both stored" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Triggers run inside the write transaction: fresh results, but extra latency and resource use for writers. They fire on inserts/updates immediately and don't depend on CDC." },
+      "explanation": { "en": "A trigger runs inside the write transaction: fresh results, but extra latency and load for writers. It handles statements that change several rows ([[b]]) through the inserted table. A delay without extra work for writers ([[c]]) describes log-based methods, and stored before and after values ([[d]]) describe CDC." },
       "example": { "en": "Fine for an internal table with a few writes per minute." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/trigger-call-or-mark"
     },
     {
       "id": "d3-em-0004",
@@ -64,15 +67,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An AFTER UPDATE trigger calls AI_GENERATE_EMBEDDINGS for each changed row on a busy orders table. During an Azure OpenAI slowdown, order updates time out. Why, and what's a better design?" },
       "options": [
-        { "id": "a", "text": { "en": "The model call runs inside the user's transaction, holding locks while waiting; have the trigger only mark rows (queue/flag) and embed them asynchronously" } },
-        { "id": "b", "text": { "en": "Triggers can't call external models; use INSTEAD OF triggers" } },
-        { "id": "c", "text": { "en": "Add NOLOCK hints to the trigger" } },
-        { "id": "d", "text": { "en": "Increase the vector dimensions" } }
+        { "id": "a", "text": { "en": "The call runs in the write transaction; let the trigger only mark rows for a later job" } },
+        { "id": "b", "text": { "en": "The call runs after the commit; let an INSTEAD OF trigger call the model earlier" } },
+        { "id": "c", "text": { "en": "The call needs a table lock; let the trigger read the changed rows with NOLOCK" } },
+        { "id": "d", "text": { "en": "The call sends too many dimensions; let the trigger ask for a shorter vector" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Synchronous network calls inside triggers tie write latency and success to the endpoint. Marking rows keeps the transaction short and lets a background process (job, Function) handle embeddings. INSTEAD OF triggers have the same problem, NOLOCK doesn't apply to the writes, and dimensions are unrelated." },
+      "explanation": { "en": "A synchronous network call in a trigger holds locks while it waits, so writes depend on the endpoint. Marking rows keeps the transaction short. Trigger code runs before the commit, and an INSTEAD OF trigger has the same problem ([[b]]). NOLOCK ([[c]]) doesn't shorten the call, and fewer dimensions ([[d]]) don't help when the service is slow." },
       "example": { "en": "INSERT INTO dbo.EmbeddingQueue (ProductId) SELECT ProductId FROM inserted;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads", "https://devblogs.microsoft.com/azure-sql/database-and-ai-solutions-for-keeping-embeddings-updated/"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads", "https://devblogs.microsoft.com/azure-sql/database-and-ai-solutions-for-keeping-embeddings-updated/"],
+      "diagram": "d3-embedding-maintenance/trigger-call-or-mark"
     },
     {
       "id": "d3-em-0005",
@@ -108,13 +112,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How does a Change Tracking-based embedding refresh work?" },
       "options": [
-        { "id": "a", "text": { "en": "A background job asks CHANGETABLE which rows changed since its last version and re-embeds them in batches" } },
-        { "id": "b", "text": { "en": "Change Tracking calls the embedding model automatically" } },
-        { "id": "c", "text": { "en": "Change Tracking stores the new embeddings" } },
-        { "id": "d", "text": { "en": "It requires a trigger on every table" } }
+        { "id": "a", "text": { "en": "A job asks CHANGETABLE for the changed rows and embeds their current text" } },
+        { "id": "b", "text": { "en": "A job reads the old and new text from CHANGETABLE and embeds the difference" } },
+        { "id": "c", "text": { "en": "SQL Server calls the model for each changed row when the job starts" } },
+        { "id": "d", "text": { "en": "SQL Server stores the new embeddings in CHANGETABLE, and a job copies them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Change Tracking only records which rows changed; your process reads those keys, fetches current text and generates embeddings. It never calls models or stores vectors, and needs no triggers." },
+      "explanation": { "en": "Change Tracking records only which rows changed; your process reads the keys, gets the current text and generates the embeddings. It stores no old or new text ([[b]]), never calls a model ([[c]]) and stores no vectors ([[d]])." },
       "example": { "en": "SELECT ct.ProductId FROM CHANGETABLE(CHANGES dbo.Products, @last) AS ct;" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -124,13 +128,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "The embedding refresh job may be paused for up to 5 days during maintenance. Change Tracking retention is 2 days. What's the risk and fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Changes older than 2 days are cleaned up, so the job would miss them; set CHANGE_RETENTION above the longest expected pause (or reinitialize when the version is too old)" } },
-        { "id": "b", "text": { "en": "No risk; Change Tracking keeps changes until read" } },
-        { "id": "c", "text": { "en": "The job will re-embed every row twice" } },
-        { "id": "d", "text": { "en": "Change Tracking stops recording while the job is paused" } }
+        { "id": "a", "text": { "en": "The job misses changes older than 2 days; set the retention above 5 days" } },
+        { "id": "b", "text": { "en": "The job misses changes made during the pause; turn off the automatic cleanup" } },
+        { "id": "c", "text": { "en": "The job embeds all rows twice after the pause; set the retention to 1 day" } },
+        { "id": "d", "text": { "en": "The job is not at risk, because changes are kept until they have been read" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Cleanup removes change information older than retention regardless of whether it was consumed; CHANGE_TRACKING_MIN_VALID_VERSION tells you if you fell behind. Recording continues during pauses." },
+      "explanation": { "en": "Cleanup removes change information older than CHANGE_RETENTION, whether or not it was read ([[d]]); CHANGE_TRACKING_MIN_VALID_VERSION tells you if you fell behind. Changes are still recorded during a pause, and without cleanup the tracking data would only grow ([[b]]). A shorter retention ([[c]]) makes the gap bigger." },
       "example": { "en": "ALTER DATABASE CURRENT SET CHANGE_TRACKING (CHANGE_RETENTION = 7 DAYS);" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -140,15 +144,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A Change Tracking job re-embeds products whenever any column changes, wasting calls on price-only updates. How can it detect whether Description changed?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable TRACK_COLUMNS_UPDATED and test SYS_CHANGE_COLUMNS with CHANGE_TRACKING_IS_COLUMN_IN_MASK (or compare a stored text hash)" } },
-        { "id": "b", "text": { "en": "Use UPDATE(Description) inside the job" } },
-        { "id": "c", "text": { "en": "Read the old Description from CHANGETABLE" } },
-        { "id": "d", "text": { "en": "It's impossible with Change Tracking" } }
+        { "id": "a", "text": { "en": "Turn on TRACK_COLUMNS_UPDATED, and test the column mask for Description" } },
+        { "id": "b", "text": { "en": "Call UPDATE(Description) in the job, and skip the rows that return false" } },
+        { "id": "c", "text": { "en": "Read the old Description from CHANGETABLE, and compare it with the new one" } },
+        { "id": "d", "text": { "en": "Sort the changes by SYS_CHANGE_VERSION, and skip the most recent ones" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With column tracking on, SYS_CHANGE_COLUMNS records which columns changed, and CHANGE_TRACKING_IS_COLUMN_IN_MASK checks a specific column. A hash comparison also works. UPDATE() only works inside triggers, and Change Tracking doesn't store old values." },
+      "explanation": { "en": "SYS_CHANGE_COLUMNS then shows which columns were changed, and CHANGE_TRACKING_IS_COLUMN_IN_MASK checks one of them; comparing a stored text hash works too. UPDATE() exists only in triggers ([[b]]), Change Tracking stores no old values ([[c]]), and the version ([[d]]) says when, not what, changed." },
       "example": { "en": "WHERE CHANGE_TRACKING_IS_COLUMN_IN_MASK(COLUMNPROPERTY(OBJECT_ID('dbo.Products'), 'Description', 'ColumnId'), ct.SYS_CHANGE_COLUMNS) = 1" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/change-tracking-is-column-in-mask-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/change-tracking-is-column-in-mask-transact-sql"],
+      "diagram": "d3-embedding-maintenance/text-hash"
     },
     {
       "id": "d3-em-0009",
@@ -156,13 +161,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why might a team use CDC rather than Change Tracking to drive embedding maintenance?" },
       "options": [
-        { "id": "a", "text": { "en": "CDC records before and after values asynchronously from the log, suiting high-volume tables and letting the process skip changes where the text didn't change" } },
-        { "id": "b", "text": { "en": "CDC generates embeddings automatically" } },
-        { "id": "c", "text": { "en": "CDC adds no storage" } },
-        { "id": "d", "text": { "en": "CDC works without any capture process" } }
+        { "id": "a", "text": { "en": "CDC stores the values before and after a change, so unchanged text can be skipped" } },
+        { "id": "b", "text": { "en": "CDC stores one net change per row, so its tables stay smaller than Change Tracking" } },
+        { "id": "c", "text": { "en": "CDC writes inside the transaction, so the change is available before the commit" } },
+        { "id": "d", "text": { "en": "CDC sends each change to the model, so a separate process is not needed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CDC's change tables carry old and new values, captured asynchronously, which suits high volume and selective re-embedding. It doesn't call models, it uses change tables (storage), and it relies on a capture process (Agent or the Azure SQL scheduler)." },
+      "explanation": { "en": "CDC reads changes from the log asynchronously and keeps old and new values, which suits busy tables and selective re-embedding. Its change tables take more space than Change Tracking ([[b]]), it doesn't write inside the user's transaction ([[c]]), and it never calls a model ([[d]])." },
       "example": { "en": "Compare __$operation 3 (before) and 4 (after) Description values." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -172,15 +177,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the key benefit of the Azure Functions SQL trigger binding for embedding maintenance?" },
       "options": [
-        { "id": "a", "text": { "en": "Embedding work runs outside the database engine, reacting to changes and scaling independently" } },
-        { "id": "b", "text": { "en": "It runs inside the user's transaction for instant consistency" } },
-        { "id": "c", "text": { "en": "It doesn't need Change Tracking" } },
-        { "id": "d", "text": { "en": "It stores embeddings in Azure Storage automatically" } }
+        { "id": "a", "text": { "en": "The embedding work runs outside the database and scales by itself" } },
+        { "id": "b", "text": { "en": "The embedding work runs in the transaction that changed the row" } },
+        { "id": "c", "text": { "en": "The embedding work starts without Change Tracking on the table" } },
+        { "id": "d", "text": { "en": "The embedding work ends with vectors in a vector index by default" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The binding polls Change Tracking and invokes your code in Functions, offloading model calls from SQL. It doesn't run in the user's transaction, it requires Change Tracking, and you decide where to write vectors." },
+      "explanation": { "en": "The binding polls Change Tracking and starts your code in Azure Functions, which takes the model calls away from SQL. It doesn't run in the user's transaction ([[b]]), it requires Change Tracking ([[c]]), and your code decides where the vectors go ([[d]])." },
       "example": { "en": "[SqlTrigger(\"[dbo].[Products]\", \"SqlConnectionString\")] IReadOnlyList<SqlChange<Product>> changes" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/function-loop"
     },
     {
       "id": "d3-em-0011",
@@ -188,15 +194,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A SQL-triggered function on dbo.Products computes an embedding and writes it to dbo.Products.Embedding. CPU and model costs climb steadily. What's wrong?" },
       "options": [
-        { "id": "a", "text": { "en": "Writing the embedding updates the tracked table, which produces a new change that triggers the function again — a loop; write to a separate table or skip unchanged text" } },
-        { "id": "b", "text": { "en": "The function's batch size is too small" } },
-        { "id": "c", "text": { "en": "Vector columns can't be updated" } },
-        { "id": "d", "text": { "en": "The polling interval is too long" } }
+        { "id": "a", "text": { "en": "Each write of an embedding is a new change that triggers the function again" } },
+        { "id": "b", "text": { "en": "Each batch contains too few changes, so the function starts more often" } },
+        { "id": "c", "text": { "en": "Each update of a vector column rebuilds the vector index of the table" } },
+        { "id": "d", "text": { "en": "Each poll reads the whole table, because the polling interval is too long" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Any update to a Change Tracking-enabled table is a change, including the function's own write. Store embeddings in an untracked table, or compare a text hash and skip rows whose text didn't change. Batch size and polling don't remove the feedback loop." },
+      "explanation": { "en": "An update of a tracked table is a change, also when the function makes it. Write the embeddings to another table, or skip rows whose text hash is unchanged. The batch size ([[b]]) and the polling interval ([[d]]) don't cause a loop, and an update doesn't rebuild the whole vector index ([[c]])." },
       "example": { "en": "Write to dbo.ProductEmbeddings (no Change Tracking) keyed by ProductId." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/function-loop"
     },
     {
       "id": "d3-em-0012",
@@ -221,12 +228,12 @@
       "text": { "en": "Which maintenance option streams DML changes to Azure Event Hubs in near real time without adding work to database transactions, and supports multiple consumers?" },
       "options": [
         { "id": "a", "text": { "en": "Change event streaming (CES)" } },
-        { "id": "b", "text": { "en": "Table triggers" } },
-        { "id": "c", "text": { "en": "Logic Apps recurrence" } },
-        { "id": "d", "text": { "en": "Manual re-embedding" } }
+        { "id": "b", "text": { "en": "Change data capture (CDC)" } },
+        { "id": "c", "text": { "en": "Azure Functions SQL trigger" } },
+        { "id": "d", "text": { "en": "Logic Apps SQL connector" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES publishes inserts, updates and deletes as CloudEvents to Event Hubs or Fabric Eventstream; consumers regenerate embeddings, decoupled from the database. Triggers add transaction work; recurrence and manual processes aren't streaming." },
+      "explanation": { "en": "CES publishes inserts, updates and deletes from the log as CloudEvents to Azure Event Hubs or Fabric Eventstream, where several consumers can read them. CDC ([[b]]) writes to change tables inside the database, and the Functions trigger ([[c]]) and the Logic Apps connector ([[d]]) poll the table for changes." },
       "example": { "en": "Event Hubs → Function (Event Hubs trigger) → embeddings → ProductEmbeddings." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -236,13 +243,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You enable CES on dbo.Articles to drive embedding updates. Existing articles have no embeddings yet. What else is needed?" },
       "options": [
-        { "id": "a", "text": { "en": "A separate backfill for existing rows, because CES streams only changes made after it's enabled" } },
-        { "id": "b", "text": { "en": "Nothing; CES sends a snapshot of all rows first" } },
-        { "id": "c", "text": { "en": "Enable CDC as well so CES can read the snapshot" } },
-        { "id": "d", "text": { "en": "TRUNCATE and reload the table so every row produces an event" } }
+        { "id": "a", "text": { "en": "A separate job for the existing rows, because CES sends only new changes" } },
+        { "id": "b", "text": { "en": "A snapshot setting on the stream group, so that CES sends the existing rows" } },
+        { "id": "c", "text": { "en": "CDC on the same table, because CES reads the existing rows from its tables" } },
+        { "id": "d", "text": { "en": "A TRUNCATE and reload of the table, so that each row creates an event" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES doesn't seed existing data. Backfill with a batch job. CES isn't supported alongside CDC, and TRUNCATE isn't supported on CES-enabled tables." },
+      "explanation": { "en": "CES streams changes made after you enable it, so existing rows need a backfill in batches. There's no initial snapshot ([[b]]), CES and CDC can't be used together ([[c]]), and TRUNCATE TABLE isn't supported on a table that CES streams ([[d]])." },
       "example": { "en": "Run a one-time batched AI_GENERATE_EMBEDDINGS update, then rely on CES for changes." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
     },
@@ -252,13 +259,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What role does Microsoft Foundry typically play in embedding maintenance?" },
       "options": [
-        { "id": "a", "text": { "en": "It manages, evaluates and hosts the embedding models, while another process detects changes and updates the database" } },
-        { "id": "b", "text": { "en": "It detects row changes in SQL by reading the transaction log" } },
-        { "id": "c", "text": { "en": "It replaces the vector data type" } },
-        { "id": "d", "text": { "en": "It creates vector indexes" } }
+        { "id": "a", "text": { "en": "It hosts, manages and evaluates the models; another process detects changes" } },
+        { "id": "b", "text": { "en": "It detects changes in the database log; another process hosts the models" } },
+        { "id": "c", "text": { "en": "It stores the vectors outside SQL; another process keeps the text in sync" } },
+        { "id": "d", "text": { "en": "It creates the vector index in SQL; another process inserts the vectors" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Foundry centralizes model management (selection, deployments, versions, evaluation). Change detection comes from triggers, Change Tracking, CDC, CES, Functions or Logic Apps. Foundry doesn't read SQL logs, replace types or build SQL indexes." },
+      "explanation": { "en": "Foundry is where you select, deploy, version and evaluate models. Changes are detected by triggers, Change Tracking, CDC, CES, Functions or Logic Apps, not by Foundry ([[b]]). In this design the vectors stay in SQL ([[c]]), and T-SQL creates the index ([[d]])." },
       "example": { "en": "Deploy text-embedding-3-small in Foundry; the external model points to that deployment." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -292,15 +299,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An internal FAQ table gets about 20 edits a day, and edits must be searchable immediately. Which method is simplest?" },
       "options": [
-        { "id": "a", "text": { "en": "A table trigger that regenerates (or marks and immediately processes) the edited rows" } },
-        { "id": "b", "text": { "en": "Change event streaming with an Event Hubs cluster" } },
-        { "id": "c", "text": { "en": "A nightly full re-embedding job" } },
-        { "id": "d", "text": { "en": "CDC with a custom ETL pipeline" } }
+        { "id": "a", "text": { "en": "A table trigger that embeds the edited rows" } },
+        { "id": "b", "text": { "en": "Change event streaming to an Event Hubs consumer" } },
+        { "id": "c", "text": { "en": "A nightly job that embeds the full table" } },
+        { "id": "d", "text": { "en": "CDC with a job that reads the change tables" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "At very low volume, the overhead of a trigger is acceptable and gives immediate freshness. CES and CDC pipelines are heavier than needed, and a nightly job misses the 'immediately' requirement." },
+      "explanation": { "en": "With about 20 edits a day the overhead of a trigger is acceptable, and the new text can be found at once. CES ([[b]]) and CDC ([[d]]) need more components and add a delay, and a nightly job ([[c]]) is too late for 'immediately'." },
       "example": { "en": "AFTER INSERT, UPDATE trigger on dbo.Faq." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/maintenance-method"
     },
     {
       "id": "d3-em-0018",
@@ -316,7 +324,8 @@
       "answer": ["a"],
       "explanation": { "en": "The SQL trigger binding processes Change Tracking batches in C# outside the engine and scales with load. Synchronous triggers would slow writers, nightly full runs miss the freshness target and waste calls, and manual processes don't scale." },
       "example": { "en": "Tune MaxBatchSize and enable runtime scale monitoring on Premium plans." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/maintenance-method"
     },
     {
       "id": "d3-em-0019",
@@ -324,15 +333,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Product changes must update a search index, a recommendation service and an analytics store, each owned by a different team, in near real time. Which method fits best?" },
       "options": [
-        { "id": "a", "text": { "en": "Change event streaming to Event Hubs, with each team's consumer (one of which regenerates embeddings)" } },
-        { "id": "b", "text": { "en": "Three separate triggers on the table" } },
-        { "id": "c", "text": { "en": "A shared Change Tracking job that calls all three services" } },
-        { "id": "d", "text": { "en": "Logic Apps recurrence every 24 hours" } }
+        { "id": "a", "text": { "en": "Change event streaming to Event Hubs, with one consumer per team" } },
+        { "id": "b", "text": { "en": "Change Tracking with one shared job that calls the three services" } },
+        { "id": "c", "text": { "en": "Three triggers on the table, one for the service of each team" } },
+        { "id": "d", "text": { "en": "A Logic App per team that reads the full table once a day" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES decouples producers from consumers and supports multiple consumers of the same stream. Triggers would put three integrations in every write, a shared job couples teams, and daily recurrence isn't near real time." },
+      "explanation": { "en": "CES separates the database from its consumers, and each team reads the same stream independently. A shared job ([[b]]) makes the teams depend on each other, three triggers ([[c]]) put three integrations in each write, and a daily run ([[d]]) isn't near real time." },
       "example": { "en": "Separate consumer groups per team on the 'products' event hub." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"],
+      "diagram": "d3-embedding-maintenance/maintenance-method"
     },
     {
       "id": "d3-em-0020",
@@ -356,13 +366,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A high-volume system already uses CDC for its warehouse ETL and must re-embed only rows whose text actually changed. Which approach fits?" },
       "options": [
-        { "id": "a", "text": { "en": "Read the CDC change tables asynchronously and compare before/after Description values before re-embedding" } },
-        { "id": "b", "text": { "en": "Add a synchronous trigger that calls the model" } },
-        { "id": "c", "text": { "en": "Enable CES alongside CDC on the same database" } },
-        { "id": "d", "text": { "en": "Re-embed every changed row regardless of column" } }
+        { "id": "a", "text": { "en": "Read the CDC change tables, and compare the old and new Description" } },
+        { "id": "b", "text": { "en": "Add a trigger that calls the model when UPDATE(Description) is true" } },
+        { "id": "c", "text": { "en": "Turn on change event streaming next to CDC, and filter the events" } },
+        { "id": "d", "text": { "en": "Read the CDC change tables, and embed each row that is listed there" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CDC provides old and new values, so the process can skip non-text changes. Synchronous triggers add write overhead, CES isn't supported with CDC in the same database, and re-embedding everything wastes calls." },
+      "explanation": { "en": "CDC already provides old and new values, so the process can skip changes that don't touch the text. A trigger that calls the model ([[b]]) slows a high-volume workload, CES isn't supported together with CDC ([[c]]), and embedding every changed row ([[d]]) wastes calls." },
       "example": { "en": "WHERE __$operation = 4 AND before.Description <> after.Description" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads", "https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
     },
@@ -372,15 +382,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "You're replacing text-embedding-ada-002 with text-embedding-3-small for 5 million rows while search stays online. What's a sound plan?" },
       "options": [
-        { "id": "a", "text": { "en": "Add the new vectors with a ModelVersion marker in background batches, keep querying old vectors with the old model until complete, then switch query embedding and drop/recreate the vector index on the new data" } },
-        { "id": "b", "text": { "en": "ALTER the external model and keep the old vectors" } },
-        { "id": "c", "text": { "en": "Re-embed half the rows and mix both models in results" } },
-        { "id": "d", "text": { "en": "Normalize the old vectors so they match the new model" } }
+        { "id": "a", "text": { "en": "Create new vectors next to the old ones in batches, then switch the queries" } },
+        { "id": "b", "text": { "en": "Alter the external model first, then embed the rows again in batches" } },
+        { "id": "c", "text": { "en": "Embed half of the rows again, then combine the results of both models" } },
+        { "id": "d", "text": { "en": "Normalize the old vectors, then switch the queries to the new model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Query and stored vectors must come from the same model, so migrate fully before switching, tracking which rows are done. After a near-complete replacement, Microsoft recommends recreating the vector index. Mixing models or normalizing doesn't make spaces compatible." },
+      "explanation": { "en": "Queries and stored vectors must come from the same model, so finish the backfill (tracked with ModelVersion), then switch the query model and recreate the vector index. Changing the model first ([[b]]) breaks the search during the backfill, distances from two models can't be compared ([[c]]), and normalizing doesn't make them compatible ([[d]])." },
       "example": { "en": "Shadow column or table: Embedding_v2 VECTOR(1536), then swap." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-embedding-maintenance/switch-model"
     },
     {
       "id": "d3-em-0023",
@@ -396,7 +407,8 @@
       "answer": ["a"],
       "explanation": { "en": "Latest indexes support DML, but after near-complete replacement, recall and ranking may degrade because the structure was built for different data; recreating restores predictable behavior. Changing the metric or disabling the index isn't the recommendation." },
       "example": { "en": "DROP INDEX vec_idx ON dbo.ProductEmbeddings; CREATE VECTOR INDEX vec_idx ON dbo.ProductEmbeddings(Embedding) WITH (METRIC = 'cosine');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-embedding-maintenance/switch-model"
     },
     {
       "id": "d3-em-0024",
@@ -404,13 +416,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Products are deleted from dbo.Products. How do you keep dbo.ProductChunks from returning deleted products?" },
       "options": [
-        { "id": "a", "text": { "en": "Define the foreign key with ON DELETE CASCADE (or delete chunk rows in the maintenance process)" } },
-        { "id": "b", "text": { "en": "Nothing; vector search skips deleted parents automatically" } },
-        { "id": "c", "text": { "en": "Set the deleted product's embedding to all zeros" } },
-        { "id": "d", "text": { "en": "Rebuild the vector index nightly" } }
+        { "id": "a", "text": { "en": "Define the foreign key to dbo.Products with ON DELETE CASCADE" } },
+        { "id": "b", "text": { "en": "Set the embedding of the deleted product to a vector of zeros" } },
+        { "id": "c", "text": { "en": "Rebuild the vector index after the products have been deleted" } },
+        { "id": "d", "text": { "en": "Rely on the vector index, which skips rows without a parent" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Chunk rows are independent rows; remove them with the parent via cascade or your processor. Search doesn't know about parents, zero vectors corrupt similarity, and index rebuilds don't delete rows." },
+      "explanation": { "en": "Chunks are independent rows, so remove them with their product, by cascade or in the maintenance process. A zero vector ([[b]]) breaks cosine distance and leaves the row in place, a rebuild ([[c]]) doesn't delete rows, and the index knows nothing about parents ([[d]])." },
       "example": { "en": "ProductId INT NOT NULL REFERENCES dbo.Products(ProductId) ON DELETE CASCADE" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -420,13 +432,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In a SQL-triggered C# function, a SqlChange<Product> arrives with Operation = Delete. What should the function do?" },
       "options": [
-        { "id": "a", "text": { "en": "Delete the product's rows from the embeddings table instead of calling the model" } },
-        { "id": "b", "text": { "en": "Embed the deleted product's text" } },
-        { "id": "c", "text": { "en": "Ignore it; deletes can't be detected" } },
-        { "id": "d", "text": { "en": "Re-insert the product" } }
+        { "id": "a", "text": { "en": "Delete the embedding rows of the product, without a model call" } },
+        { "id": "b", "text": { "en": "Embed the last known text of the product, and mark it as old" } },
+        { "id": "c", "text": { "en": "Ignore the change, because the item contains only the key" } },
+        { "id": "d", "text": { "en": "Set the embedding to NULL, and wait for the next change" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The trigger reports Insert, Update and Delete operations. Deletes mean the vector should go away; there's nothing to embed, and resurrecting data would be wrong." },
+      "explanation": { "en": "The trigger reports Insert, Update and Delete. After a delete the vectors should go away, and the key is enough for that ([[c]]). There's nothing to embed ([[b]]), and a row that stays with NULL ([[d]]) is useless, because no further change of this product will come." },
       "example": { "en": "if (c.Operation == SqlChangeOperation.Delete) await DeleteEmbeddingAsync(c.Item.ProductId);" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -452,15 +464,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How can a maintenance process cheaply tell whether a row's embedded text really changed?" },
       "options": [
-        { "id": "a", "text": { "en": "Store a hash of the embedded text (e.g., HASHBYTES('SHA2_256', text)) and compare it before calling the model" } },
-        { "id": "b", "text": { "en": "Compare the vectors with VECTOR_DISTANCE before embedding" } },
-        { "id": "c", "text": { "en": "Call the model and compare the new vector to the old one" } },
-        { "id": "d", "text": { "en": "Check the row's IDENTITY value" } }
+        { "id": "a", "text": { "en": "Compare a stored hash of the text with a hash of the current text" } },
+        { "id": "b", "text": { "en": "Compare the stored vector with a new vector of the current text" } },
+        { "id": "c", "text": { "en": "Compare the stored token count with the length of the current text" } },
+        { "id": "d", "text": { "en": "Compare the stored identity value with the current value of the row" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A stored hash is a fast, local check that avoids unnecessary model calls. Comparing vectors requires a new vector first (the call you wanted to avoid), and IDENTITY values don't change on update." },
+      "explanation": { "en": "A hash such as HASHBYTES('SHA2_256', text) is a fast local check. A new vector ([[b]]) needs the model call you want to avoid, a changed text can have the same length ([[c]]), and an identity value doesn't change on update ([[d]])." },
       "example": { "en": "WHERE e.TextHash <> HASHBYTES('SHA2_256', p.Description)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql"],
+      "diagram": "d3-embedding-maintenance/text-hash"
     },
     {
       "id": "d3-em-0028",
@@ -488,7 +501,8 @@
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c1" },
       "explanation": { "en": "T-SQL limits updated rows with TOP (n). NULL checks use IS NULL. @@ROWCOUNT is 0 when no rows remain, ending the loop; @@ERROR and @@IDENTITY don't count affected rows." },
       "example": { "en": "Add WAITFOR DELAY '00:00:01' between batches to stay under the deployment's quota." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-embedding-maintenance/batched-backfill"
     },
     {
       "id": "d3-em-0029",
@@ -496,15 +510,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "During a backfill, many AI_GENERATE_EMBEDDINGS calls fail with HTTP 429 (rate limited). Which combination helps most?" },
       "options": [
-        { "id": "a", "text": { "en": "Set retry_count on the model or call, use smaller batches with pauses, and request more quota if needed" } },
-        { "id": "b", "text": { "en": "Run 50 parallel sessions to finish faster" } },
-        { "id": "c", "text": { "en": "Switch to float16 vectors" } },
-        { "id": "d", "text": { "en": "Disable the vector index" } }
+        { "id": "a", "text": { "en": "Use retry_count, and send smaller batches with pauses between them" } },
+        { "id": "b", "text": { "en": "Use more parallel sessions, and send one row in each request" } },
+        { "id": "c", "text": { "en": "Use a longer timeout, and send all of the rows in one statement" } },
+        { "id": "d", "text": { "en": "Use float16 vectors, and drop the vector index during the backfill" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "429 means you're exceeding the deployment's throughput. Retries absorb transient throttling, pacing keeps you under the limit, and quota increases raise it. More parallelism worsens throttling; vector precision and indexes are unrelated." },
+      "explanation": { "en": "429 means the deployment's rate limit is exceeded: retries absorb short peaks, pacing keeps you below the limit, and more quota raises it. More parallel requests ([[b]]) and one huge statement ([[c]]) make throttling worse, and the precision and the index ([[d]]) don't affect the number of calls." },
       "example": { "en": "PARAMETERS = '{\"sql_rest_options\":{\"retry_count\":5}}'" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-external-models/throttled-retry"
     },
     {
       "id": "d3-em-0030",
@@ -512,13 +527,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A .NET worker generates embeddings with the OpenAI SDK and writes them to Azure SQL. What's the most efficient way to send the vectors?" },
       "options": [
-        { "id": "a", "text": { "en": "Use Microsoft.Data.SqlClient 6.1+ with SqlVector<float> parameters (SqlDbTypeExtensions.Vector) so vectors travel in binary" } },
-        { "id": "b", "text": { "en": "Convert each vector to XML" } },
-        { "id": "c", "text": { "en": "Store vectors as comma-separated text in nvarchar and cast later" } },
-        { "id": "d", "text": { "en": "Send vectors through Entity Framework migrations" } }
+        { "id": "a", "text": { "en": "As SqlVector<float> parameters, with Microsoft.Data.SqlClient 6.1 or later" } },
+        { "id": "b", "text": { "en": "As nvarchar(max) parameters with a JSON array, and a CAST to vector in SQL" } },
+        { "id": "c", "text": { "en": "As varbinary(max) parameters with the float array, and a CAST to vector in SQL" } },
+        { "id": "d", "text": { "en": "As a table-valued parameter, with one row for each element of the vector" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Newer drivers use the TDS vector enhancements to send binary vectors, reducing payload and parsing and preserving precision. Older drivers can send JSON arrays. XML, CSV text and migrations are inefficient or unrelated." },
+      "explanation": { "en": "This driver sends vectors in binary form, which reduces size and parsing and keeps the precision. A JSON array ([[b]]) works with older drivers but is larger and has to be parsed, raw bytes of a float array ([[c]]) aren't a supported input for a vector, and 1,536 rows per vector ([[d]]) are slow to send and to combine." },
       "example": { "en": "param.Value = new SqlVector<float>(embedding.ToFloats().ToArray());" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type"]
     },
@@ -528,15 +543,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A developer embeds 1 million rows inside one BEGIN TRAN … COMMIT. What problems should you expect?" },
       "options": [
-        { "id": "a", "text": { "en": "Long-held locks, large transaction log usage, and a full rollback if any call fails near the end" } },
-        { "id": "b", "text": { "en": "Faster completion because of fewer commits" } },
-        { "id": "c", "text": { "en": "No impact; AI calls are outside the transaction" } },
-        { "id": "d", "text": { "en": "The vector index rebuilds after every row" } }
+        { "id": "a", "text": { "en": "Long locks, a growing log, and a full rollback if a late call fails" } },
+        { "id": "b", "text": { "en": "Short locks, but a separate log record for each call to the model" } },
+        { "id": "c", "text": { "en": "A faster run, because one commit is cheaper than many commits" } },
+        { "id": "d", "text": { "en": "A faster run, because the calls are not part of the transaction" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A single long transaction blocks other work, can't truncate the log, and loses all progress on failure. Calls made inside the statement are part of its execution time. Indexes don't rebuild per row." },
+      "explanation": { "en": "One long transaction blocks other work, keeps the log from being truncated and loses all progress on a failure. The locks are long, not short ([[b]]), saved commits ([[c]]) are nothing compared with a million model calls, and the calls are part of the statement's execution time ([[d]])." },
       "example": { "en": "Use batches of a few hundred rows with a commit per batch." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/ai-generate-embeddings-transact-sql"],
+      "diagram": "d3-embedding-maintenance/batched-backfill"
     },
     {
       "id": "d3-em-0032",
@@ -553,7 +569,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "Know where you left off, fix the upper bound for this run, fetch changes, apply them, and only then advance the bookmark so failures retry the same window. Run under snapshot isolation for consistency." },
       "example": { "en": "If @last < CHANGE_TRACKING_MIN_VALID_VERSION(OBJECT_ID('dbo.Products')), do a full re-sync instead." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"],
+      "diagram": "d2-monitoring-change/change-tracking-sync"
     },
     {
       "id": "d3-em-0033",
@@ -561,13 +578,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Azure SQL Database has no SQL Server Agent. Which option can schedule a T-SQL Change Tracking refresh every 5 minutes?" },
       "options": [
-        { "id": "a", "text": { "en": "Elastic Jobs (or a timer-triggered Azure Function / Logic Apps recurrence)" } },
-        { "id": "b", "text": { "en": "A WHILE loop in a trigger" } },
-        { "id": "c", "text": { "en": "Query Store" } },
-        { "id": "d", "text": { "en": "sp_procoption startup procedures" } }
+        { "id": "a", "text": { "en": "Elastic Jobs" } },
+        { "id": "b", "text": { "en": "SQL Server Agent in msdb" } },
+        { "id": "c", "text": { "en": "A startup procedure" } },
+        { "id": "d", "text": { "en": "Query Store" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Elastic Jobs runs scheduled T-SQL against Azure SQL databases; Functions timers and Logic Apps recurrences also work. Looping triggers, Query Store and startup procedures aren't schedulers for this." },
+      "explanation": { "en": "Elastic Jobs runs T-SQL on a schedule against Azure SQL databases; a timer-triggered Azure Function or a Logic Apps recurrence also works. Azure SQL Database has no Agent ([[b]]) and no startup procedures ([[c]]), and Query Store ([[d]]) records query performance." },
       "example": { "en": "Elastic job step: EXEC dbo.RefreshProductEmbeddings;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview"]
     },
@@ -577,13 +594,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Where should a Change Tracking refresh job store its last processed version?" },
       "options": [
-        { "id": "a", "text": { "en": "In a small control table (e.g., dbo.EmbeddingSync) updated after each successful run" } },
-        { "id": "b", "text": { "en": "In a session variable" } },
-        { "id": "c", "text": { "en": "In tempdb" } },
-        { "id": "d", "text": { "en": "Nowhere; CHANGETABLE remembers it" } }
+        { "id": "a", "text": { "en": "In a small table that is updated after each successful run" } },
+        { "id": "b", "text": { "en": "In a session variable that is set at the start of each run" } },
+        { "id": "c", "text": { "en": "In a temporary table that is filled at the end of each run" } },
+        { "id": "d", "text": { "en": "In Change Tracking itself, which remembers each consumer" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The version must survive restarts and be updated only after success. Session variables and tempdb are temporary, and Change Tracking doesn't remember consumers." },
+      "explanation": { "en": "The version has to survive restarts and should change only after success. Session variables ([[b]]) and temporary tables ([[c]]) disappear when the session ends, and Change Tracking doesn't know its consumers ([[d]])." },
       "example": { "en": "UPDATE dbo.EmbeddingSync SET LastVersion = @now WHERE TableName = N'Products';" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/work-with-change-tracking-sql-server"]
     },
@@ -593,15 +610,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How can you find products whose embeddings are probably stale?" },
       "options": [
-        { "id": "a", "text": { "en": "Compare EmbeddedAt with the product's ModifiedAt (or compare text hashes)" } },
-        { "id": "b", "text": { "en": "Find vectors with the highest norm" } },
-        { "id": "c", "text": { "en": "Check sys.vector_indexes" } },
-        { "id": "d", "text": { "en": "Look for vectors with 1,536 dimensions" } }
+        { "id": "a", "text": { "en": "Compare the time of the embedding with the time of the last edit" } },
+        { "id": "b", "text": { "en": "Compare the norm of each vector with the average of all vectors" } },
+        { "id": "c", "text": { "en": "Compare the number of dimensions with the setting of the model" } },
+        { "id": "d", "text": { "en": "Compare the index version with the version of the database engine" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Timestamps or hashes reveal rows edited after they were embedded. Vector norms, index metadata and dimension counts say nothing about staleness." },
+      "explanation": { "en": "EmbeddedAt before ModifiedAt, or a different text hash, shows rows edited after they were embedded. The norm ([[b]]), the dimensions ([[c]]) and the index version ([[d]]) don't change when somebody edits the text." },
       "example": { "en": "SELECT p.ProductId FROM dbo.Products p JOIN dbo.ProductEmbeddings e ON … WHERE e.EmbeddedAt < p.ModifiedAt;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/text-hash"
     },
     {
       "id": "d3-em-0036",
@@ -609,13 +627,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A Logic App should start whenever a knowledge-base row is inserted or updated, using the SQL Server connector trigger 'When an item is modified (V2)'. What must the table have?" },
       "options": [
-        { "id": "a", "text": { "en": "A ROWVERSION column" } },
-        { "id": "b", "text": { "en": "A vector index" } },
-        { "id": "c", "text": { "en": "CDC enabled" } },
-        { "id": "d", "text": { "en": "A JSON column" } }
+        { "id": "a", "text": { "en": "A rowversion column" } },
+        { "id": "b", "text": { "en": "An identity column" } },
+        { "id": "c", "text": { "en": "Change data capture" } },
+        { "id": "d", "text": { "en": "A datetime2 column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The modified (V2) trigger requires ROWVERSION and fires on inserts and updates; the created (V2) trigger requires IDENTITY. Vector indexes, CDC and JSON columns aren't connector requirements." },
+      "explanation": { "en": "The 'modified (V2)' trigger uses a ROWVERSION column and fires on inserts and updates. An IDENTITY column ([[b]]) is what the 'created (V2)' trigger needs, and the connector requires neither CDC ([[c]]) nor a column with the time of the change ([[d]])." },
       "example": { "en": "ALTER TABLE dbo.KbArticles ADD RowVer ROWVERSION;" },
       "sources": ["https://learn.microsoft.com/en-us/connectors/sql/"]
     },
@@ -625,13 +643,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With CES feeding embedding updates, what typically consumes the events and regenerates embeddings?" },
       "options": [
-        { "id": "a", "text": { "en": "A service such as an Azure Function with an Event Hubs trigger that calls the embedding model and writes the vector back" } },
-        { "id": "b", "text": { "en": "CES itself calls the embedding model" } },
-        { "id": "c", "text": { "en": "SQL Server Agent" } },
-        { "id": "d", "text": { "en": "The vector index" } }
+        { "id": "a", "text": { "en": "An Azure Function with an Event Hubs trigger that calls the model" } },
+        { "id": "b", "text": { "en": "A SQL Server Agent job that reads the events from Event Hubs" } },
+        { "id": "c", "text": { "en": "The stream group in the database, which calls the model itself" } },
+        { "id": "d", "text": { "en": "The vector index, which requests missing vectors from the model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES only publishes change events; downstream consumers do the work. Agent and vector indexes don't read Event Hubs." },
+      "explanation": { "en": "CES only publishes events; a consumer such as a Function calls the model and writes the vector back. An Agent job ([[b]]) has no built-in way to read Event Hubs, the stream group ([[c]]) defines the tables and the destination, and a vector index ([[d]]) never calls a model." },
       "example": { "en": "[EventHubTrigger(\"products\", Connection = \"EhConn\")] string[] events" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/overview"]
     },
@@ -641,13 +659,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Embeddings are stored in a vector column on a CES-streamed table. What do CES events contain for that column?" },
       "options": [
-        { "id": "a", "text": { "en": "Nothing; CES skips vector columns (along with json, xml and some other types)" } },
-        { "id": "b", "text": { "en": "The full vector as a JSON array" } },
-        { "id": "c", "text": { "en": "A hash of the vector" } },
-        { "id": "d", "text": { "en": "CES refuses to stream the table" } }
+        { "id": "a", "text": { "en": "Nothing, because vector columns are skipped" } },
+        { "id": "b", "text": { "en": "The vector, as an array of numbers in JSON" } },
+        { "id": "c", "text": { "en": "The vector, as a base64 string of its bytes" } },
+        { "id": "d", "text": { "en": "A hash that shows if the vector has changed" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES documents that vector (and json, xml, geography, and others) columns are skipped. The table still streams its other columns; consumers re-embed from the text values." },
+      "explanation": { "en": "CES skips vector columns, along with json, xml and some other types, and still streams the other columns. So the event contains neither the vector ([[b,c]]) nor a hash ([[d]]); a consumer creates the embedding from the text values." },
       "example": { "en": "Keep the text column in the stream; the consumer computes the vector." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/change-event-streaming/configure"]
     },
@@ -657,15 +675,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which method adds the least work to the user's write transaction?" },
       "options": [
-        { "id": "a", "text": { "en": "Change event streaming, which publishes changes asynchronously from the log" } },
-        { "id": "b", "text": { "en": "A trigger that calls the embedding model" } },
-        { "id": "c", "text": { "en": "A trigger that inserts into a queue table" } },
-        { "id": "d", "text": { "en": "Change Tracking, which writes tracking data synchronously" } }
+        { "id": "a", "text": { "en": "Change event streaming" } },
+        { "id": "b", "text": { "en": "Change Tracking" } },
+        { "id": "c", "text": { "en": "A trigger that fills a queue table" } },
+        { "id": "d", "text": { "en": "A trigger that calls the model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CES streams from the log without adding work to transactions. Any trigger runs inside the write (a model call most of all), and Change Tracking adds small synchronous overhead." },
+      "explanation": { "en": "CES reads changes from the log and adds no work to the transaction. Change Tracking ([[b]]) writes a small record in the same transaction, a queue table ([[c]]) adds an insert, and a model call ([[d]]) adds the most." },
       "example": { "en": "Monitor log usage: undelivered CES events keep the log from truncating." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/trigger-call-or-mark"
     },
     {
       "id": "d3-em-0040",
@@ -691,14 +710,15 @@
       "text": { "en": "Which T-SQL statement generates and stores embeddings for existing rows in place?" },
       "options": [
         { "id": "a", "text": { "en": "UPDATE dbo.Documents SET embedding = AI_GENERATE_EMBEDDINGS(description USE MODEL my_model);" } },
-        { "id": "b", "text": { "en": "ALTER TABLE dbo.Documents ADD EMBEDDINGS;" } },
-        { "id": "c", "text": { "en": "CREATE VECTOR INDEX … GENERATE;" } },
-        { "id": "d", "text": { "en": "EXEC sp_generate_embeddings 'dbo.Documents';" } }
+        { "id": "b", "text": { "en": "ALTER TABLE dbo.Documents ALTER COLUMN embedding ADD GENERATED USING MODEL my_model;" } },
+        { "id": "c", "text": { "en": "CREATE VECTOR INDEX ix_emb ON dbo.Documents(description) WITH (MODEL = my_model);" } },
+        { "id": "d", "text": { "en": "INSERT INTO dbo.Documents (embedding) SELECT description USE MODEL my_model FROM dbo.Documents;" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AI_GENERATE_EMBEDDINGS returns a vector for each row's text, which UPDATE stores. The other statements don't exist. For large tables, batch the update." },
+      "explanation": { "en": "The function returns an embedding for the text of each row, and UPDATE stores it; use batches for large tables. A column can't be generated by a model ([[b]]), a vector index is created on a vector column without a model ([[c]]), and USE MODEL belongs inside AI_GENERATE_EMBEDDINGS ([[d]]), which would also add new rows here." },
       "example": { "en": "Microsoft Learn shows exactly this pattern for an initial load." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/batched-backfill"
     },
     {
       "id": "d3-em-0042",
@@ -706,15 +726,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A trigger-based design should avoid slowing writes but keep embeddings fresh within a minute. Which hybrid works?" },
       "options": [
-        { "id": "a", "text": { "en": "The trigger inserts changed keys into a queue table; a Function or job polls the queue frequently and embeds them" } },
-        { "id": "b", "text": { "en": "The trigger calls the model with a 1-second timeout" } },
-        { "id": "c", "text": { "en": "The trigger runs WAITFOR DELAY '00:01:00' then embeds" } },
-        { "id": "d", "text": { "en": "Disable the trigger during business hours" } }
+        { "id": "a", "text": { "en": "The trigger writes the keys to a queue table, and a job embeds them" } },
+        { "id": "b", "text": { "en": "The trigger calls the model with a timeout of 1 second for each row" } },
+        { "id": "c", "text": { "en": "The trigger waits with WAITFOR DELAY, and then calls the model" } },
+        { "id": "d", "text": { "en": "The trigger starts a job that embeds the full table each minute" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Mark-and-process keeps the write path cheap and moves model calls out of the transaction. Timeouts still tie writes to the endpoint, WAITFOR in a trigger blocks the user's write, and disabling it loses freshness." },
+      "explanation": { "en": "Marking rows keeps the write path cheap and moves the model calls out of the transaction. With a timeout ([[b]]) writes still wait for the endpoint, WAITFOR ([[c]]) makes the user's write wait even longer, and embedding the full table each minute ([[d]]) wastes nearly all calls." },
       "example": { "en": "dbo.EmbeddingQueue(ProductId, QueuedAt) drained every 30 seconds." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/trigger-call-or-mark"
     },
     {
       "id": "d3-em-0043",
@@ -722,13 +743,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With the default settings, how often and in what batch size does the Azure Functions SQL trigger deliver changes?" },
       "options": [
-        { "id": "a", "text": { "en": "Polls about every 1 second, up to 100 changes per batch" } },
-        { "id": "b", "text": { "en": "Every 5 minutes, all changes at once" } },
-        { "id": "c", "text": { "en": "Instantly, one change per invocation" } },
-        { "id": "d", "text": { "en": "Hourly, up to 10,000 changes" } }
+        { "id": "a", "text": { "en": "It polls every second and sends up to 100 changes per batch" } },
+        { "id": "b", "text": { "en": "It polls every second and sends one change per invocation" } },
+        { "id": "c", "text": { "en": "It polls every minute and sends up to 100 changes per batch" } },
+        { "id": "d", "text": { "en": "It polls every minute and sends up to 1,000 changes per batch" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "PollingIntervalMs defaults to 1,000 and MaxBatchSize to 100; both are configurable. It's a polling loop, not instant push." },
+      "explanation": { "en": "PollingIntervalMs defaults to 1,000 (one second) and MaxBatchSize to 100; both can be configured. Changes come in batches, not one by one ([[b]]), and the default interval isn't a minute ([[c,d]])." },
       "example": { "en": "\"Sql\": { \"MaxBatchSize\": 50 } to keep embedding batches under rate limits" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -739,13 +760,13 @@
       "caseId": "case-em-catalog",
       "text": { "en": "Which maintenance method best meets Fabrikam's freshness and load requirements?" },
       "options": [
-        { "id": "a", "text": { "en": "An Azure Function with the SQL trigger binding on dbo.Products that embeds changed descriptions and writes to dbo.ProductEmbeddings" } },
-        { "id": "b", "text": { "en": "An AFTER UPDATE trigger that calls the model synchronously" } },
-        { "id": "c", "text": { "en": "A nightly job that re-embeds all 2 million products" } },
-        { "id": "d", "text": { "en": "Manual re-embedding when users complain" } }
+        { "id": "a", "text": { "en": "An Azure Function with the SQL trigger, writing to dbo.ProductEmbeddings" } },
+        { "id": "b", "text": { "en": "An Azure Function with the SQL trigger, writing to a vector column in dbo.Products" } },
+        { "id": "c", "text": { "en": "An AFTER UPDATE trigger on dbo.Products that calls the model for each edit" } },
+        { "id": "d", "text": { "en": "A nightly Elastic Job that embeds the products that were edited that day" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The binding reacts within seconds, runs in .NET outside the engine and writes to a separate, untracked table (no loop). A synchronous trigger loads writes, a nightly job misses the 5-minute target and wastes calls, and manual work doesn't scale." },
+      "explanation": { "en": "The binding reacts within seconds, runs .NET code outside the engine and writes to a separate, untracked table. Writing to dbo.Products ([[b]]) would trigger the function again, a trigger with a model call ([[c]]) loads the database and slows writes, and a nightly job ([[d]]) misses the 5-minute target." },
       "example": { "en": "Enable Change Tracking on dbo.Products only." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -756,15 +777,16 @@
       "caseId": "case-em-catalog",
       "text": { "en": "The pricing job's 500,000 daily updates also reach the function. How do you avoid 500,000 unnecessary embedding calls?" },
       "options": [
-        { "id": "a", "text": { "en": "In the function, hash the Description and skip the model call when it matches ProductEmbeddings.TextHash" } },
-        { "id": "b", "text": { "en": "Disable Change Tracking during the pricing job" } },
-        { "id": "c", "text": { "en": "Increase MaxBatchSize to 10,000" } },
-        { "id": "d", "text": { "en": "Store prices in the embedding text" } }
+        { "id": "a", "text": { "en": "Compare a hash of Description with TextHash, and skip the call if they match" } },
+        { "id": "b", "text": { "en": "Compare the new price with the old price, and skip the call if it is lower" } },
+        { "id": "c", "text": { "en": "Turn off Change Tracking on dbo.Products while the pricing job is running" } },
+        { "id": "d", "text": { "en": "Raise MaxBatchSize, so that one invocation handles more of the updates" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The trigger receives every row change, so the function must detect whether embedded text changed; a hash check is cheap. Disabling Change Tracking loses description edits made meanwhile, bigger batches don't reduce calls, and embedding prices is poor design." },
+      "explanation": { "en": "The trigger receives every changed row, so the function has to find out whether the embedded text changed. The direction of a price change ([[b]]) says nothing about the text, turning off Change Tracking ([[c]]) loses description edits made meanwhile, and larger batches ([[d]]) don't reduce the number of model calls." },
       "example": { "en": "if (Hash(item.Description) == stored.TextHash) continue;" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"],
+      "diagram": "d3-embedding-maintenance/function-loop"
     },
     {
       "id": "d3-em-0046",
@@ -773,13 +795,13 @@
       "caseId": "case-em-catalog",
       "text": { "en": "The function app might be down for up to 3 days. Which Change Tracking setting protects against missed changes?" },
       "options": [
-        { "id": "a", "text": { "en": "CHANGE_RETENTION longer than the maximum outage, for example 7 DAYS" } },
-        { "id": "b", "text": { "en": "AUTO_CLEANUP = ON with 1 DAY retention" } },
-        { "id": "c", "text": { "en": "TRACK_COLUMNS_UPDATED = OFF" } },
-        { "id": "d", "text": { "en": "Snapshot isolation off" } }
+        { "id": "a", "text": { "en": "A CHANGE_RETENTION of 7 days, above the longest outage" } },
+        { "id": "b", "text": { "en": "A CHANGE_RETENTION of 2 days, with AUTO_CLEANUP turned on" } },
+        { "id": "c", "text": { "en": "TRACK_COLUMNS_UPDATED turned on for dbo.Products" } },
+        { "id": "d", "text": { "en": "A PollingIntervalMs of 7 days in the function app" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "If the function resumes after retention has expired, changes older than the retention window are gone. Retention must exceed worst-case downtime. The other settings don't extend history." },
+      "explanation": { "en": "If the function returns after the retention has expired, older changes are gone, so the retention has to be longer than the worst outage. Two days ([[b]]) are too short, column tracking ([[c]]) doesn't extend the history, and the polling interval ([[d]]) controls how often the function checks for changes." },
       "example": { "en": "ALTER DATABASE CURRENT SET CHANGE_TRACKING (CHANGE_RETENTION = 7 DAYS);" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-azure-sql-trigger"]
     },
@@ -790,15 +812,16 @@
       "caseId": "case-em-catalog",
       "text": { "en": "Next quarter's model switch must not break search. What's the right sequence?" },
       "options": [
-        { "id": "a", "text": { "en": "Evaluate the new model (e.g., in Foundry), backfill new vectors in batches tagged with ModelVersion while queries use the old model, switch the query model, then recreate the vector index" } },
-        { "id": "b", "text": { "en": "ALTER the external model first, then re-embed over the following month" } },
-        { "id": "c", "text": { "en": "Let the SQL trigger function re-embed products as they're edited" } },
-        { "id": "d", "text": { "en": "Keep old vectors and only embed new products with the new model" } }
+        { "id": "a", "text": { "en": "Backfill new vectors with a ModelVersion, switch the queries, recreate the index" } },
+        { "id": "b", "text": { "en": "Alter the external model, backfill new vectors over a month, recreate the index" } },
+        { "id": "c", "text": { "en": "Let the function embed products as they are edited, then switch the queries" } },
+        { "id": "d", "text": { "en": "Keep the old vectors, and embed only new products with the new model" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Search must use one model consistently, so complete the backfill before switching queries. Altering first mixes spaces for a month, edit-driven re-embedding never covers untouched products, and mixing models breaks relevance." },
+      "explanation": { "en": "Search needs one model at a time, so evaluate the new model, complete the backfill while queries use the old one, and then switch. Altering the model first ([[b]]) mixes two spaces for a month, edits ([[c]]) never reach untouched products, and mixing models ([[d]]) breaks the ranking." },
       "example": { "en": "Embedding_v2 column populated in the background; switch views/procedures when 100% complete." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads", "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads", "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql"],
+      "diagram": "d3-embedding-maintenance/switch-model"
     },
     {
       "id": "d3-em-0048",
@@ -806,13 +829,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In a Change Tracking refresh query, CHANGETABLE returns ProductId 42 with SYS_CHANGE_OPERATION = 'D'. The LEFT JOIN to dbo.Products returns NULLs. What should the job do?" },
       "options": [
-        { "id": "a", "text": { "en": "Delete product 42's embedding rows" } },
-        { "id": "b", "text": { "en": "Embed a NULL description" } },
-        { "id": "c", "text": { "en": "Fail the job" } },
-        { "id": "d", "text": { "en": "Ignore the row forever" } }
+        { "id": "a", "text": { "en": "Delete the embedding rows of product 42" } },
+        { "id": "b", "text": { "en": "Embed an empty description for product 42" } },
+        { "id": "c", "text": { "en": "Read product 42 again in the next run" } },
+        { "id": "d", "text": { "en": "Restore product 42 from the change table" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "'D' means the row was deleted, so its data is gone and its vectors should be removed. Embedding NULL wastes calls, failing blocks progress, and ignoring leaves ghost results." },
+      "explanation": { "en": "'D' means the row was deleted, so its vectors have to go too. An empty text ([[b]]) gives a useless vector, the row won't come back in the next run ([[c]]), and Change Tracking doesn't store old values to restore ([[d]])." },
       "example": { "en": "WHEN MATCHED AND s.op = 'D' THEN DELETE" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/changetable-transact-sql"]
     },
@@ -822,13 +845,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why are asynchronous maintenance methods (Change Tracking jobs, CDC, CES, Functions) generally preferred for high-volume tables?" },
       "options": [
-        { "id": "a", "text": { "en": "They keep model calls out of the write path, so write latency and success don't depend on the embedding endpoint" } },
-        { "id": "b", "text": { "en": "They make embeddings more accurate" } },
-        { "id": "c", "text": { "en": "They remove the need for an external model" } },
-        { "id": "d", "text": { "en": "They guarantee zero lag" } }
+        { "id": "a", "text": { "en": "Writes no longer depend on the speed and health of the model endpoint" } },
+        { "id": "b", "text": { "en": "Writes and embeddings are committed together, so they are always in sync" } },
+        { "id": "c", "text": { "en": "Embeddings become more accurate, because the model gets more time" } },
+        { "id": "d", "text": { "en": "Embeddings are created without a model, from the values in the log" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Decoupling protects the transactional workload from endpoint latency, throttling and outages. Accuracy depends on the model and text, you still need a model, and asynchronous means some lag." },
+      "explanation": { "en": "Decoupling protects the transactional workload from latency, throttling and outages of the endpoint. The price is a short lag, so text and embedding aren't committed together ([[b]]). The accuracy depends on the model and the text ([[c]]), and you still need a model ([[d]])." },
       "example": { "en": "Accept a few seconds of staleness in exchange for stable order processing." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
     },
@@ -852,7 +875,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Low volume and instant freshness suit triggers; T-SQL batch jobs suit Change Tracking; multi-consumer events suit CES; model selection, evaluation and versioning belong in Foundry." },
       "example": { "en": "Combine Foundry with any change-detection method." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/05-generate-maintain-embeddings-sql-database-workloads"],
+      "diagram": "d3-embedding-maintenance/maintenance-method"
     }
   ]
 }

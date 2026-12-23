@@ -16,15 +16,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is hybrid search?" },
       "options": [
-        { "id": "a", "text": { "en": "Running full-text and vector searches over the same data and merging their ranked results" } },
-        { "id": "b", "text": { "en": "Searching two databases at once" } },
-        { "id": "c", "text": { "en": "Using float16 and float32 vectors together" } },
-        { "id": "d", "text": { "en": "Combining LIKE and REGEXP_LIKE" } }
+        { "id": "a", "text": { "en": "Running full-text and vector searches on the same data and merging the rankings" } },
+        { "id": "b", "text": { "en": "Running the same vector search with two metrics and averaging the distances" } },
+        { "id": "c", "text": { "en": "Running a vector search first and a full-text search if it returns no rows" } },
+        { "id": "d", "text": { "en": "Running one search on float16 vectors and re-ranking it with float32 vectors" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hybrid search blends keyword precision with semantic recall by fusing two ranked lists. It isn't about multiple databases, vector precisions or pattern operators." },
+      "explanation": { "en": "Hybrid search blends keyword precision with semantic recall by fusing two ranked lists. Two metrics ([[b]]) or two precisions ([[d]]) are still vector search alone, and a fallback ([[c]]) uses one method at a time, so nothing is combined." },
       "example": { "en": "FREETEXTTABLE + VECTOR_SEARCH + RRF" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/hybrid-pipeline"
     },
     {
       "id": "d3-hr-0002",
@@ -32,15 +33,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why does RRF use rank positions instead of adding the raw full-text RANK and vector distance?" },
       "options": [
-        { "id": "a", "text": { "en": "The raw scores use different scales and directions (RANK 0–1000 higher is better; distance 0–2 lower is better), so positions avoid normalization and keep either source from dominating" } },
-        { "id": "b", "text": { "en": "Raw scores aren't available in T-SQL" } },
-        { "id": "c", "text": { "en": "Positions are more precise than scores" } },
-        { "id": "d", "text": { "en": "RRF requires integer arithmetic" } }
+        { "id": "a", "text": { "en": "The two scores use different scales and directions, so they can't simply be added" } },
+        { "id": "b", "text": { "en": "The two scores can't be read in T-SQL, so the row position is all that is available" } },
+        { "id": "c", "text": { "en": "Positions are calculated more precisely than either of the two scores can be" } },
+        { "id": "d", "text": { "en": "Positions let the query skip the sort that the two scores would both require" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fusing ranks sidesteps incompatible score scales. Raw scores are available but not comparable; positions aren't 'more precise', and RRF uses fractions." },
+      "explanation": { "en": "RANK runs from 0 to 1000 with higher better; cosine distance runs from 0 to 2 with lower better. Using positions avoids normalizing them and keeps either source from dominating. Both scores can be read, but they aren't comparable ([[b]]). Positions carry less detail than scores, not more ([[c]]), and they come from sorting ([[d]])." },
       "example": { "en": "Adding 850 (RANK) to 0.12 (distance) would let keywords dominate meaninglessly." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/raw-scores-dont-add"
     },
     {
       "id": "d3-hr-0003",
@@ -49,14 +51,15 @@
       "text": { "en": "What's the RRF formula for a document found by two searches?" },
       "options": [
         { "id": "a", "text": { "en": "1/(k + rank₁) + 1/(k + rank₂)" } },
-        { "id": "b", "text": { "en": "rank₁ + rank₂" } },
-        { "id": "c", "text": { "en": "(score₁ + score₂) / 2" } },
-        { "id": "d", "text": { "en": "k × rank₁ × rank₂" } }
+        { "id": "b", "text": { "en": "k/(rank₁ + rank₂)" } },
+        { "id": "c", "text": { "en": "1/(k × rank₁) + 1/(k × rank₂)" } },
+        { "id": "d", "text": { "en": "(score₁ + score₂) / (2 × k)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RRF sums reciprocals of each position offset by a constant k. Summing raw ranks or averaging scores isn't RRF." },
+      "explanation": { "en": "RRF sums the reciprocal of each position, offset by a constant k. Dividing k by the summed ranks ([[b]]) and multiplying k by each rank ([[c]]) aren't RRF: the constant has to be added to the position. RRF doesn't use the raw scores ([[d]])." },
       "example": { "en": "With k = 60, rank 1 contributes 1/61." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/rrf-by-hand"
     },
     {
       "id": "d3-hr-0004",
@@ -72,7 +75,8 @@
       "answer": ["a"],
       "explanation": { "en": "k = 60 comes from the original RRF research and is used by Azure AI Search; it's a good default to tune from." },
       "example": { "en": "DECLARE @rrfK INT = 60;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/effect-of-k"
     },
     {
       "id": "d3-hr-0005",
@@ -88,7 +92,8 @@
       "answer": ["a"],
       "explanation": { "en": "1/61 + 1/63 ≈ 0.0164 + 0.0159 = 0.0323. 0.0164 is a single rank-1 contribution." },
       "example": { "en": "This product beats one ranked 1st in only one list." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/rrf-by-hand"
     },
     {
       "id": "d3-hr-0006",
@@ -97,14 +102,15 @@
       "text": { "en": "Product A is ranked 1st by vector search only. Product B is 2nd in full-text and 2nd in vector search. With k = 60, which ranks higher after RRF?" },
       "options": [
         { "id": "a", "text": { "en": "B (≈ 0.0323) ranks above A (≈ 0.0164)" } },
-        { "id": "b", "text": { "en": "A, because it's first somewhere" } },
-        { "id": "c", "text": { "en": "They tie" } },
-        { "id": "d", "text": { "en": "It can't be determined" } }
+        { "id": "b", "text": { "en": "A (≈ 0.0164) ranks above B (≈ 0.0161)" } },
+        { "id": "c", "text": { "en": "A and B tie, with ≈ 0.0164 for each" } },
+        { "id": "d", "text": { "en": "A (≈ 0.0328) ranks above B (≈ 0.0323)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "B: 1/62 + 1/62 ≈ 0.0323; A: 1/61 ≈ 0.0164. RRF rewards agreement across methods." },
+      "explanation": { "en": "B: 1/62 + 1/62 ≈ 0.0323; A: 1/61 ≈ 0.0164. RRF rewards agreement across methods. B's two contributions are added, not counted once ([[b]]), the scores aren't equal ([[c]]), and A earns nothing from the list it isn't in, so it doesn't get 2/61 ([[d]])." },
       "example": { "en": "Appearing in both lists roughly doubles the score." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/rrf-by-hand"
     },
     {
       "id": "d3-hr-0007",
@@ -113,14 +119,15 @@
       "text": { "en": "What happens if you lower k from 60 to 5?" },
       "options": [
         { "id": "a", "text": { "en": "Top positions gain a much larger advantage over lower positions" } },
-        { "id": "b", "text": { "en": "All positions contribute equally" } },
-        { "id": "c", "text": { "en": "The vector branch is ignored" } },
-        { "id": "d", "text": { "en": "Scores become negative" } }
+        { "id": "b", "text": { "en": "Lower positions move closer to the score of the top positions" } },
+        { "id": "c", "text": { "en": "The vector branch loses influence compared with full-text" } },
+        { "id": "d", "text": { "en": "Items found by both branches lose their advantage over others" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With small k, 1/(k + 1) is far larger than 1/(k + 10); larger k smooths differences. It never ignores a branch or produces negative scores." },
+      "explanation": { "en": "With a small k, 1/(k + 1) is far larger than 1/(k + 10). A larger k is what smooths the differences ([[b]]). The same k applies to both branches, so neither is favored ([[c]]), and items in both lists still get two contributions ([[d]])." },
       "example": { "en": "k = 5: rank 1 → 0.167, rank 10 → 0.067; k = 60: 0.0164 vs 0.0143." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/effect-of-k"
     },
     {
       "id": "d3-hr-0008",
@@ -128,15 +135,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why join the keyword and vector branches with a FULL OUTER JOIN?" },
       "options": [
-        { "id": "a", "text": { "en": "So items found by either search are kept, not just items found by both" } },
-        { "id": "b", "text": { "en": "Because INNER JOIN isn't allowed with VECTOR_SEARCH" } },
-        { "id": "c", "text": { "en": "To remove duplicates" } },
-        { "id": "d", "text": { "en": "To sort the results" } }
+        { "id": "a", "text": { "en": "To keep items that just one of the two searches found" } },
+        { "id": "b", "text": { "en": "To avoid an error, as VECTOR_SEARCH rejects an INNER JOIN" } },
+        { "id": "c", "text": { "en": "To remove items that both of the searches returned" } },
+        { "id": "d", "text": { "en": "To sort the combined items by their final score" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An INNER JOIN would drop items found by only one method, losing hybrid's recall benefit. INNER JOIN is allowed with VECTOR_SEARCH in general; the join doesn't sort." },
+      "explanation": { "en": "An INNER JOIN would drop items found by one method alone, losing hybrid's recall benefit. INNER JOIN is allowed with VECTOR_SEARCH in general ([[b]]), items found by both searches are the strongest ones and are kept ([[c]]), and sorting is the job of ORDER BY ([[d]])." },
       "example": { "en": "FROM kw FULL OUTER JOIN vec ON kw.ProductID = vec.ProductID" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/hybrid-pipeline"
     },
     {
       "id": "d3-hr-0009",
@@ -144,15 +152,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In the fused result, kw_rank is NULL for a product found only by vector search. How should the RRF expression handle it?" },
       "options": [
-        { "id": "a", "text": { "en": "Treat the missing list's contribution as 0, e.g., ISNULL(1.0 / (@k + kw.kw_rank), 0)" } },
-        { "id": "b", "text": { "en": "Drop the product" } },
-        { "id": "c", "text": { "en": "Assign it rank 1 in the missing list" } },
-        { "id": "d", "text": { "en": "Let the whole score become NULL" } }
+        { "id": "a", "text": { "en": "Count the missing list as 0, with ISNULL(1.0 / (@k + kw.kw_rank), 0)" } },
+        { "id": "b", "text": { "en": "Count the missing list as position 1, with ISNULL(kw.kw_rank, 1)" } },
+        { "id": "c", "text": { "en": "Remove the product, with WHERE kw.kw_rank IS NOT NULL" } },
+        { "id": "d", "text": { "en": "Leave the NULL, because adding NULL to a number keeps the number" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "1.0 / (k + NULL) is NULL; wrapping with ISNULL/COALESCE makes the missing list contribute 0. Dropping or inventing ranks distorts results; a NULL score would sort incorrectly." },
+      "explanation": { "en": "1.0 / (k + NULL) is NULL, so ISNULL or COALESCE makes the missing list contribute 0. Position 1 ([[b]]) would reward a product for not being found, removing it ([[c]]) undoes the FULL OUTER JOIN, and a number plus NULL is NULL ([[d]])." },
       "example": { "en": "COALESCE(1.0 / (@k + vs.vector_rank), 0.0)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/hybrid-pipeline"
     },
     {
       "id": "d3-hr-0010",
@@ -176,13 +185,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the trade-off when increasing the number of candidates (@topN) each branch returns?" },
       "options": [
-        { "id": "a", "text": { "en": "RRF gets more candidates (potentially better recall) but the query takes longer; start around 50 and tune" } },
-        { "id": "b", "text": { "en": "It always lowers relevance" } },
-        { "id": "c", "text": { "en": "It has no effect on performance" } },
-        { "id": "d", "text": { "en": "It changes the embedding model" } }
+        { "id": "a", "text": { "en": "Fusion has more items to choose from, but the query takes longer" } },
+        { "id": "b", "text": { "en": "Fusion takes longer, but the vector search uses the index more" } },
+        { "id": "c", "text": { "en": "Fusion gives more weight to top positions, but recall gets lower" } },
+        { "id": "d", "text": { "en": "Fusion needs a larger k, but the scores become easier to compare" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "More candidates widen the pool for fusion at the cost of time. Microsoft suggests starting with 50 and adjusting based on relevance testing." },
+      "explanation": { "en": "More candidates widen the pool (potentially better recall) at the cost of time. Microsoft suggests starting with 50 and adjusting based on relevance tests. The number of candidates doesn't make the index more likely to be used ([[b]]), the weight of positions depends on k ([[c]]), and k doesn't have to grow with it ([[d]])." },
       "example": { "en": "@topN = 50, final TOP (10)." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -192,15 +201,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A hybrid query applies WHERE InStock = 1 only after RRF and often returns 2–3 results instead of 10. What's the fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Apply the filter inside both branches before fusion, so each branch ranks only eligible items" } },
-        { "id": "b", "text": { "en": "Increase k to 600" } },
-        { "id": "c", "text": { "en": "Remove the FULL OUTER JOIN" } },
-        { "id": "d", "text": { "en": "Use VECTOR_NORMALIZE" } }
+        { "id": "a", "text": { "en": "Apply the filter inside both branches, before the fusion" } },
+        { "id": "b", "text": { "en": "Apply the filter inside the keyword branch, after the fusion" } },
+        { "id": "c", "text": { "en": "Raise k to 600, so that lower positions count for more" } },
+        { "id": "d", "text": { "en": "Replace the FULL OUTER JOIN with an INNER JOIN on the key" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Filtering after fusion can eliminate highly ranked results; filtering inside the branches keeps candidate lists relevant. Changing k, joins or normalization doesn't restore filtered-out candidates." },
+      "explanation": { "en": "Filtering after fusion removes highly ranked results; filtering inside the branches means each one ranks only eligible items. One filtered branch isn't enough, because the vector branch still returns items that are out of stock ([[b]]). Changing k ([[c]]) can't bring back filtered rows, and an INNER JOIN ([[d]]) leaves even fewer." },
       "example": { "en": "Vector branch: … WHERE t.InStock = 1 ORDER BY r.distance (iterative filtering)." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/filter-before-fusion"
     },
     {
       "id": "d3-hr-0013",
@@ -217,16 +227,16 @@
         { "id": "b2", "label": { "en": "BLANK2" }, "choices": [
           { "id": "c1", "text": { "en": "INNER JOIN" } },
           { "id": "c2", "text": { "en": "FULL OUTER JOIN" } },
-          { "id": "c3", "text": { "en": "CROSS JOIN" } }
+          { "id": "c3", "text": { "en": "LEFT OUTER JOIN" } }
         ] },
         { "id": "b3", "label": { "en": "BLANK3" }, "choices": [
           { "id": "c1", "text": { "en": "ASC" } },
           { "id": "c2", "text": { "en": "DESC" } },
-          { "id": "c3", "text": { "en": "(nothing — order doesn't matter)" } }
+          { "id": "c3", "text": { "en": "ASC, k DESC" } }
         ] }
       ],
       "answerMap": { "b1": "c1", "b2": "c2", "b3": "c2" },
-      "explanation": { "en": "ROW_NUMBER (or RANK) converts relevance into positions. FULL OUTER JOIN keeps items from either branch. Higher RRF means better, so sort descending." },
+      "explanation": { "en": "ROW_NUMBER (or RANK) converts relevance into positions. FULL OUTER JOIN keeps items from either branch; a LEFT OUTER JOIN would lose the items that only the second branch found. Higher RRF means better, so sort descending." },
       "example": { "en": "Add a tie-breaker: ORDER BY rrf DESC, Id." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -237,12 +247,12 @@
       "text": { "en": "How should each branch order its results before assigning positions?" },
       "options": [
         { "id": "a", "text": { "en": "Keyword branch by RANK descending; vector branch by distance ascending" } },
-        { "id": "b", "text": { "en": "Both by RANK descending" } },
-        { "id": "c", "text": { "en": "Both by distance descending" } },
-        { "id": "d", "text": { "en": "Both by primary key" } }
+        { "id": "b", "text": { "en": "Keyword branch by RANK ascending; vector branch by distance ascending" } },
+        { "id": "c", "text": { "en": "Keyword branch by RANK descending; vector branch by distance descending" } },
+        { "id": "d", "text": { "en": "Keyword branch by RANK ascending; vector branch by distance descending" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Higher full-text RANK is better, while smaller distance is better. Getting either direction wrong reverses that branch's contribution." },
+      "explanation": { "en": "Higher full-text RANK is better, while smaller distance is better. RANK ascending ([[b,d]]) puts the weakest keyword matches first, and distance descending ([[c,d]]) puts the least similar rows first." },
       "example": { "en": "ROW_NUMBER() OVER (ORDER BY ft.[RANK] DESC) / ROW_NUMBER() OVER (ORDER BY v.distance)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -252,15 +262,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Two keyword matches have RANK 900 and 450 and sit at positions 1 and 2. How much does that score gap affect their RRF contributions?" },
       "options": [
-        { "id": "a", "text": { "en": "Only through position: they contribute 1/61 and 1/62, regardless of the raw score gap" } },
-        { "id": "b", "text": { "en": "The first contributes twice as much because 900 = 2 × 450" } },
-        { "id": "c", "text": { "en": "Both contribute 0" } },
-        { "id": "d", "text": { "en": "RRF uses the raw RANK directly" } }
+        { "id": "a", "text": { "en": "Not at all: they contribute 1/61 and 1/62, based on position" } },
+        { "id": "b", "text": { "en": "In proportion: the first contributes twice as much as the second" } },
+        { "id": "c", "text": { "en": "Slightly: each RANK is divided by 1000 and added to the position" } },
+        { "id": "d", "text": { "en": "As a cut-off: a RANK below half of the best contributes nothing" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RRF ignores raw score magnitudes and uses ordinal positions, which is what makes it robust across sources." },
+      "explanation": { "en": "RRF ignores raw score magnitudes and uses positions, which makes it robust across sources. The scores aren't used in proportion ([[b]]) or scaled and added ([[c]]), and there's no cut-off relative to the best match ([[d]])." },
       "example": { "en": "A huge score gap and a tiny one yield the same contributions for positions 1 and 2." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/raw-scores-dont-add"
     },
     {
       "id": "d3-hr-0016",
@@ -268,15 +279,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "In the vector branch you need ROW_NUMBER() over approximate results. How must the branch be written?" },
       "options": [
-        { "id": "a", "text": { "en": "Approximate search in an inner query (SELECT TOP (@n) WITH APPROXIMATE … ORDER BY r.distance), ROW_NUMBER in the outer query" } },
-        { "id": "b", "text": { "en": "ROW_NUMBER directly in the SELECT TOP … WITH APPROXIMATE list" } },
-        { "id": "c", "text": { "en": "Use TOP_N and ROW_NUMBER together with a latest-version index" } },
-        { "id": "d", "text": { "en": "Window functions can't be used in hybrid search" } }
+        { "id": "a", "text": { "en": "The approximate TOP query goes in a subquery, with ROW_NUMBER outside it" } },
+        { "id": "b", "text": { "en": "ROW_NUMBER goes in the SELECT list of the approximate TOP query itself" } },
+        { "id": "c", "text": { "en": "TOP_N goes in VECTOR_SEARCH, with ROW_NUMBER in the same SELECT list" } },
+        { "id": "d", "text": { "en": "ROW_NUMBER goes in the ORDER BY of the approximate query, after distance" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Window functions require the subquery pattern with TOP … WITH APPROXIMATE. TOP_N fails on latest-version indexes." },
+      "explanation": { "en": "Window functions require the subquery pattern with TOP … WITH APPROXIMATE, so they can't be in the approximate query's SELECT list ([[b]]). TOP_N fails on latest-version indexes ([[c]]), and the approximate query's ORDER BY accepts only the distance column ([[d]])." },
       "example": { "en": "SELECT Id, ROW_NUMBER() OVER (ORDER BY distance) FROM (SELECT TOP (50) WITH APPROXIMATE …) AS v" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-hybrid-rrf/hybrid-pipeline"
     },
     {
       "id": "d3-hr-0017",
@@ -284,13 +296,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which full-text constructs suit the keyword branch of a hybrid query?" },
       "options": [
-        { "id": "a", "text": { "en": "FREETEXTTABLE or CONTAINSTABLE, because they return [KEY] and a relevance RANK" } },
-        { "id": "b", "text": { "en": "CONTAINS in WHERE only" } },
-        { "id": "c", "text": { "en": "LIKE '%term%'" } },
-        { "id": "d", "text": { "en": "VECTOR_DISTANCE" } }
+        { "id": "a", "text": { "en": "FREETEXTTABLE and CONTAINSTABLE, which return [KEY] and RANK" } },
+        { "id": "b", "text": { "en": "FREETEXT and CONTAINS, which return true or false for each row" } },
+        { "id": "c", "text": { "en": "LIKE and PATINDEX, which return a match or its position in the text" } },
+        { "id": "d", "text": { "en": "SOUNDEX and DIFFERENCE, which return how alike two words sound" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Fusion needs a ranked list; the *TABLE functions provide relevance scores to convert into positions. CONTAINS alone has no score, LIKE has no ranking, and VECTOR_DISTANCE is the semantic branch." },
+      "explanation": { "en": "Fusion needs a ranked list, and the *TABLE functions return a relevance score to convert into positions. FREETEXT and CONTAINS only filter rows ([[b]]), LIKE and PATINDEX find patterns without relevance ([[c]]), and SOUNDEX and DIFFERENCE compare sounds, not documents ([[d]])." },
       "example": { "en": "FREETEXTTABLE(dbo.Products, Description, @q, 50)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -300,15 +312,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does Mean Reciprocal Rank (MRR) measure?" },
       "options": [
-        { "id": "a", "text": { "en": "How high the first relevant result appears, averaged over queries as 1/position" } },
-        { "id": "b", "text": { "en": "The fraction of relevant documents found" } },
-        { "id": "c", "text": { "en": "The fraction of returned results that are relevant" } },
-        { "id": "d", "text": { "en": "Average query latency" } }
+        { "id": "a", "text": { "en": "How high the first relevant result appears, averaged as 1/position" } },
+        { "id": "b", "text": { "en": "How many of the relevant documents were found, averaged per query" } },
+        { "id": "c", "text": { "en": "How many of the returned results are relevant, averaged per query" } },
+        { "id": "d", "text": { "en": "How similar the returned results are to each other, on a 0–1 scale" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MRR rewards placing the best result at the top. Option [[b]] is recall and option [[c]] is precision; latency is a performance metric." },
+      "explanation": { "en": "MRR rewards placing a relevant result at the top. The share of relevant documents that were found ([[b]]) is recall, the share of returned results that are relevant ([[c]]) is precision, and similarity between results ([[d]]) describes diversity." },
       "example": { "en": "First relevant at position 2 → reciprocal rank 0.5." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/mrr-by-hand"
     },
     {
       "id": "d3-hr-0019",
@@ -316,15 +329,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "For three test queries, the first relevant result appears at positions 1, 2 and 4. What's the MRR?" },
       "options": [
-        { "id": "a", "text": { "en": "≈ 0.583 ((1 + 0.5 + 0.25) / 3)" } },
-        { "id": "b", "text": { "en": "2.33" } },
-        { "id": "c", "text": { "en": "0.25" } },
-        { "id": "d", "text": { "en": "1.75" } }
+        { "id": "a", "text": { "en": "≈ 0.583" } },
+        { "id": "b", "text": { "en": "≈ 0.429" } },
+        { "id": "c", "text": { "en": "≈ 1.750" } },
+        { "id": "d", "text": { "en": "≈ 2.333" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Average the reciprocals: (1/1 + 1/2 + 1/4) / 3 = 1.75 / 3 ≈ 0.583. 2.33 is the average position, and 1.75 is the unaveraged sum." },
+      "explanation": { "en": "Average the reciprocals: (1/1 + 1/2 + 1/4) / 3 = 1.75 / 3 ≈ 0.583. 0.429 ([[b]]) is the reciprocal of the average position, 1.75 ([[c]]) is the sum before dividing by 3, and 2.333 ([[d]]) is the average position." },
       "example": { "en": "Compare MRR for full-text only, vector only and hybrid." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/mrr-by-hand"
     },
     {
       "id": "d3-hr-0020",
@@ -332,13 +346,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What do you need before you can compute precision, recall and MRR for your search?" },
       "options": [
-        { "id": "a", "text": { "en": "A test set of representative queries with known relevant documents" } },
-        { "id": "b", "text": { "en": "A vector index with the dot metric" } },
-        { "id": "c", "text": { "en": "Query Store in read-only mode" } },
-        { "id": "d", "text": { "en": "Nothing; the database computes them" } }
+        { "id": "a", "text": { "en": "A test set of typical queries with known relevant documents" } },
+        { "id": "b", "text": { "en": "A log of the queries and of the rows that each one returned" } },
+        { "id": "c", "text": { "en": "A vector index and a full-text index on the same column" } },
+        { "id": "d", "text": { "en": "A Query Store capture of the search queries over a week" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Relevance metrics compare results with human (or curated) judgments. Indexes and Query Store don't know what's relevant." },
+      "explanation": { "en": "Relevance metrics compare results with human (or curated) judgments. A log ([[b]]) shows what was returned, not whether it was relevant. Indexes ([[c]]) make searches fast, and Query Store ([[d]]) records plans, time and resources; none of them knows what's relevant." },
       "example": { "en": "200 real queries, each labeled with its relevant document IDs." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -348,13 +362,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How do you show that hybrid search improves on the existing approaches?" },
       "options": [
-        { "id": "a", "text": { "en": "Run full-text only, vector only and hybrid on the same labeled test set and compare precision, recall and MRR (plus latency)" } },
-        { "id": "b", "text": { "en": "Ask one user which they prefer" } },
-        { "id": "c", "text": { "en": "Compare the number of indexes" } },
-        { "id": "d", "text": { "en": "Check that hybrid returns more rows" } }
+        { "id": "a", "text": { "en": "Run each approach on the same labeled queries and compare precision, recall and MRR" } },
+        { "id": "b", "text": { "en": "Run each approach on different sample queries and compare the average response time" } },
+        { "id": "c", "text": { "en": "Run hybrid search in production and compare the number of rows returned per query" } },
+        { "id": "d", "text": { "en": "Run each approach on the same labeled queries and compare their average raw scores" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A controlled comparison on the same queries isolates the effect of the approach. Anecdotes, index counts and row counts aren't relevance evidence." },
+      "explanation": { "en": "A controlled comparison on the same labeled queries isolates the effect of the approach; add latency to see the cost. Different queries aren't comparable ([[b]]), more rows aren't better rows ([[c]]), and raw scores from different methods use different scales ([[d]])." },
       "example": { "en": "Hybrid typically raises recall with minimal precision loss." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -364,13 +378,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Compared with either single approach, what does hybrid search typically do to relevance metrics?" },
       "options": [
-        { "id": "a", "text": { "en": "Improves recall, often with minimal precision loss" } },
-        { "id": "b", "text": { "en": "Halves recall" } },
-        { "id": "c", "text": { "en": "Always lowers MRR" } },
-        { "id": "d", "text": { "en": "Has no effect" } }
+        { "id": "a", "text": { "en": "Recall usually improves, often with little loss of precision" } },
+        { "id": "b", "text": { "en": "Precision usually improves, often with a large loss of recall" } },
+        { "id": "c", "text": { "en": "Recall stays the same, but the first relevant result ranks lower" } },
+        { "id": "d", "text": { "en": "Both usually drop a little, in exchange for faster queries" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Combining keyword and semantic signals finds more relevant items; Microsoft notes recall typically improves with little precision cost. Verify on your data." },
+      "explanation": { "en": "Combining keyword and semantic signals finds more relevant items; Microsoft notes that recall typically improves with little precision cost, so it isn't a trade of recall for precision ([[b]]) or a loss in ranking ([[c]]). Two searches cost more time, not less ([[d]]). Verify it on your own data." },
       "example": { "en": "Recall 0.71 (full-text) → 0.88 (hybrid)." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -413,15 +427,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "End-to-end search latency is 450 ms but both SQL branches together take 60 ms. Where's the likely remaining time, and what helps?" },
       "options": [
-        { "id": "a", "text": { "en": "In generating the query embedding over the network; measure it separately and consider caching embeddings for frequent queries" } },
-        { "id": "b", "text": { "en": "In the FULL OUTER JOIN; replace it with CROSS JOIN" } },
-        { "id": "c", "text": { "en": "In VECTORPROPERTY calls" } },
-        { "id": "d", "text": { "en": "It's impossible to tell" } }
+        { "id": "a", "text": { "en": "Generating the query embedding; time it separately and cache frequent queries" } },
+        { "id": "b", "text": { "en": "The FULL OUTER JOIN; replace it with two LEFT JOINs combined by UNION" } },
+        { "id": "c", "text": { "en": "Sorting the fused results; add an index on the calculated RRF score" } },
+        { "id": "d", "text": { "en": "Reading the full-text index; rebuild the catalog before each peak period" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "AI_GENERATE_EMBEDDINGS calls an external endpoint and can dominate latency. Measuring each stage reveals it; caching repeated query embeddings or keeping the endpoint close (same region) helps. A cross join would be wrong and slower." },
+      "explanation": { "en": "AI_GENERATE_EMBEDDINGS calls an external endpoint and can dominate latency; caching repeated query embeddings or using a model in the same region helps. Joining ([[b]]) and sorting ([[c]]) a few dozen candidates takes almost no time, and an RRF score calculated per query can't be indexed. The full-text branch is already part of the 60 ms ([[d]])." },
       "example": { "en": "dbo.QueryEmbeddingCache(QueryHash, Embedding, CreatedAt)" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/latency-breakdown"
     },
     {
       "id": "d3-hr-0026",
@@ -429,15 +444,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What should you look for in the actual execution plan of the vector branch?" },
       "options": [
-        { "id": "a", "text": { "en": "Whether the vector index is used or a full kNN scan computes distances for every row" } },
-        { "id": "b", "text": { "en": "Whether the plan uses a hash join for full-text" } },
-        { "id": "c", "text": { "en": "The number of columns in the table" } },
-        { "id": "d", "text": { "en": "Whether STRING_SPLIT is called" } }
+        { "id": "a", "text": { "en": "Whether it uses the vector index or scans the table and calculates each distance" } },
+        { "id": "b", "text": { "en": "Whether it joins the two branches with a hash join or with a nested loops join" } },
+        { "id": "c", "text": { "en": "Whether it reads the full-text index before or after it reads the vector index" } },
+        { "id": "d", "text": { "en": "Whether it sorts the final rows in memory or spills the sort to tempdb" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A kNN scan on a large table explains slow searches (missing index, metric mismatch, or optimizer choice). The other items don't diagnose vector performance." },
+      "explanation": { "en": "A kNN scan on a large table explains slow searches (missing index, metric mismatch or optimizer choice). The join between the branches ([[b]]), the order in which they run ([[c]]) and the final sort ([[d]]) handle few rows and say nothing about the vector search itself." },
       "example": { "en": "If unexpected, check index metric and use WITH (FORCE_ANN_ONLY) to compare." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-hybrid-rrf/latency-breakdown"
     },
     {
       "id": "d3-hr-0027",
@@ -446,12 +462,12 @@
       "text": { "en": "How do you evaluate the quality of the approximate vector branch specifically?" },
       "options": [
         { "id": "a", "text": { "en": "Measure its recall@k against exact search on sample queries" } },
-        { "id": "b", "text": { "en": "Count the rows in the vector index" } },
-        { "id": "c", "text": { "en": "Check the RRF k value" } },
-        { "id": "d", "text": { "en": "Compare full-text RANK values" } }
+        { "id": "b", "text": { "en": "Measure its MRR against the full-text branch on sample queries" } },
+        { "id": "c", "text": { "en": "Compare its row count with the number of rows in the vector index" } },
+        { "id": "d", "text": { "en": "Compare its RRF contribution with that of the keyword branch" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ANN quality is recall relative to ENN. Index size, the fusion constant and full-text scores don't measure the approximation." },
+      "explanation": { "en": "ANN quality is recall relative to exact search. The full-text branch ([[b]]) isn't the truth that the vector branch approximates, row counts ([[c]]) don't show which neighbors were missed, and RRF contributions ([[d]]) depend on positions, not accuracy." },
       "example": { "en": "Target recall@50 ≥ 0.95 for the vector candidates." },
       "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
     },
@@ -494,15 +510,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Two products end with identical RRF scores. How should you make the final order stable?" },
       "options": [
-        { "id": "a", "text": { "en": "Add a deterministic tie-breaker to ORDER BY, e.g., ORDER BY rrf DESC, ProductID" } },
-        { "id": "b", "text": { "en": "Change k for those rows only" } },
-        { "id": "c", "text": { "en": "Remove one of them" } },
-        { "id": "d", "text": { "en": "Ties can't happen" } }
+        { "id": "a", "text": { "en": "Add a unique tie-breaker, such as ORDER BY rrf DESC, ProductID" } },
+        { "id": "b", "text": { "en": "Add more decimals, such as ORDER BY ROUND(rrf, 10) DESC" } },
+        { "id": "c", "text": { "en": "Add WITH TIES to the TOP clause, and keep ORDER BY rrf DESC" } },
+        { "id": "d", "text": { "en": "Add a second k for tied rows, and calculate their scores again" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Without a tie-breaker, the order of tied rows is arbitrary and may change between runs. Tied results are equally relevant; a secondary key just makes paging consistent." },
+      "explanation": { "en": "Without a tie-breaker, tied rows can come back in a different order on each run. Equal scores stay equal however many decimals you keep ([[b]]), WITH TIES returns extra tied rows but doesn't order them ([[c]]), and a different k for some rows makes their scores incomparable ([[d]])." },
       "example": { "en": "ORDER BY rrf DESC, PublishedAt DESC, Id" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/rrf-by-hand"
     },
     {
       "id": "d3-hr-0031",
@@ -510,13 +527,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Analytics show most users type exact product codes, but some describe needs. How should you tune hybrid ranking?" },
       "options": [
-        { "id": "a", "text": { "en": "Give the keyword branch a higher weight in the RRF sum, then validate with the test set" } },
-        { "id": "b", "text": { "en": "Drop the keyword branch" } },
-        { "id": "c", "text": { "en": "Set k = 0" } },
-        { "id": "d", "text": { "en": "Use VECTOR_NORMALIZE on the codes" } }
+        { "id": "a", "text": { "en": "Give the keyword branch a higher weight, then check it with the test set" } },
+        { "id": "b", "text": { "en": "Give the vector branch a higher weight, then check it with the test set" } },
+        { "id": "c", "text": { "en": "Remove the vector branch, because exact codes are the most common search" } },
+        { "id": "d", "text": { "en": "Set k to 0 for both branches, so that exact codes always come first" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Weights let you favor the signal that matters most for your users while keeping the other. Dropping a branch loses those queries, k = 0 makes rank 1 extremely dominant, and normalizing doesn't apply to codes." },
+      "explanation": { "en": "Weights let you favor the signal that matters most while keeping the other. Favoring the vector branch ([[b]]) goes against what users type, removing it ([[c]]) fails those who describe a need, and k = 0 ([[d]]) boosts the first position of both branches, not just of exact matches." },
       "example": { "en": "1.5 / (@k + kw_rank) + 1.0 / (@k + vec_rank)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -526,29 +543,30 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A developer fuses results with ORDER BY ft.[RANK] + (1 - r.distance) DESC. What's wrong?" },
       "options": [
-        { "id": "a", "text": { "en": "It mixes incompatible scales — RANK spans 0–1000 while 1 − distance spans about −1 to 1 — so keyword scores dominate; use rank-based fusion such as RRF" } },
-        { "id": "b", "text": { "en": "Nothing; it's equivalent to RRF" } },
-        { "id": "c", "text": { "en": "It should use multiplication" } },
-        { "id": "d", "text": { "en": "Distances must be squared first" } }
+        { "id": "a", "text": { "en": "RANK and distance use different scales, so the keyword score dominates" } },
+        { "id": "b", "text": { "en": "RANK and distance need the same weight, so each should be divided by 2" } },
+        { "id": "c", "text": { "en": "Distance is subtracted from 1, so better vector matches are pushed down" } },
+        { "id": "d", "text": { "en": "RANK is sorted before the sum, so the query needs one more ORDER BY" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Raw-score fusion is dominated by the larger-scale source. RRF avoids this by using positions. Multiplying or squaring doesn't fix incompatible scales." },
+      "explanation": { "en": "RANK spans 0–1000 while 1 − distance spans about −1 to 1, so the vector signal hardly counts; use rank-based fusion such as RRF. Dividing both by 2 ([[b]]) keeps the imbalance. 1 − distance is larger for closer matches, so its direction is right ([[c]]), and one ORDER BY on the sum is enough ([[d]])." },
       "example": { "en": "Convert both to positions with ROW_NUMBER first." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/raw-scores-dont-add"
     },
     {
       "id": "d3-hr-0033",
       "domain": "ai-capabilities", "topic": "t-intelligent-search", "subtopic": "d3-hybrid-rrf",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "In EF Core 10, how is hybrid search typically expressed?" },
+      "text": { "en": "In EF Core with SQL Server, how is hybrid search typically expressed?" },
       "options": [
-        { "id": "a", "text": { "en": "FreeTextTable() joined to the entities, FullJoin with VectorSearch(...).OrderBy(Distance).Take(k).WithApproximate(), then an RRF score in Select and OrderByDescending" } },
-        { "id": "b", "text": { "en": "context.Hybrid(query)" } },
-        { "id": "c", "text": { "en": "Only with raw SQL strings" } },
-        { "id": "d", "text": { "en": "It isn't possible in EF Core" } }
+        { "id": "a", "text": { "en": "FreeTextTable() and VectorSearch() combined with a full join, then an RRF score" } },
+        { "id": "b", "text": { "en": "HybridSearch() on the DbSet, with the text, the vector and the value of k" } },
+        { "id": "c", "text": { "en": "EF.Functions.FreeText() in Where, then OrderBy with VectorDistance()" } },
+        { "id": "d", "text": { "en": "FromSql() with a T-SQL query, because LINQ has no full-text support" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The EF Core SQL Server provider documents hybrid search by combining FreeTextTable and VectorSearch with a full join and an RRF score. There's no Hybrid() method, and raw SQL isn't required." },
+      "explanation": { "en": "The EF Core SQL Server provider documents hybrid search by combining FreeTextTable and VectorSearch with a full join and calculating an RRF score in Select. There's no HybridSearch() method ([[b]]). Filtering by keyword and sorting by distance ([[c]]) loses items that only one method finds, and LINQ does support full-text functions ([[d]])." },
       "example": { "en": "The generated SQL uses FREETEXTTABLE, FULL JOIN and SELECT TOP(@k) WITH APPROXIMATE." },
       "sources": ["https://learn.microsoft.com/en-us/ef/core/providers/sql-server/vector-search"]
     },
@@ -566,7 +584,8 @@
       "answer": ["a"],
       "explanation": { "en": "Items from a single list still get that list's contribution; the missing list adds 0. They aren't excluded." },
       "example": { "en": "This is why FULL OUTER JOIN plus COALESCE is used." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-hybrid-rrf/rrf-by-hand"
     },
     {
       "id": "d3-hr-0035",
@@ -575,13 +594,13 @@
       "caseId": "case-hr-docs",
       "text": { "en": "How should Tailwind implement the vector branch for 1.2 million chunks?" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT TOP (50) WITH APPROXIMATE … FROM VECTOR_SEARCH(… METRIC = 'cosine') ORDER BY r.distance in a subquery, then ROW_NUMBER over distance" } },
-        { "id": "b", "text": { "en": "VECTOR_DISTANCE over all 1.2 million chunks for every query" } },
-        { "id": "c", "text": { "en": "VECTOR_SEARCH with METRIC = 'euclidean' against the cosine index" } },
-        { "id": "d", "text": { "en": "CONTAINSTABLE on the embedding column" } }
+        { "id": "a", "text": { "en": "TOP (50) WITH APPROXIMATE by cosine distance in a subquery, then ROW_NUMBER" } },
+        { "id": "b", "text": { "en": "TOP (50) by VECTOR_DISTANCE over the 1.2 million chunks, then ROW_NUMBER" } },
+        { "id": "c", "text": { "en": "TOP (50) WITH APPROXIMATE by euclidean distance in a subquery, then ROW_NUMBER" } },
+        { "id": "d", "text": { "en": "CONTAINSTABLE on the Embedding column for the top 50, then ROW_NUMBER" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "At this size, ANN with a matching cosine metric keeps latency low; the subquery pattern enables ROW_NUMBER. Exact search over all rows is slow, a mismatched metric can't use the index, and full-text doesn't index vectors." },
+      "explanation": { "en": "At this size, ANN with the index's own cosine metric keeps latency low, and the subquery pattern allows ROW_NUMBER. Exact search over all chunks is slow ([[b]]), a query with another metric can't use the cosine index ([[c]]), and full-text search doesn't work on vectors ([[d]])." },
       "example": { "en": "Same @qv used for the whole request." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
     },
@@ -592,13 +611,13 @@
       "caseId": "case-hr-docs",
       "text": { "en": "How should Tailwind make sure exact API names such as AddDbContextPool rank well?" },
       "options": [
-        { "id": "a", "text": { "en": "Include a keyword branch (CONTAINSTABLE/FREETEXTTABLE on ChunkText) in the hybrid query, so exact matches get a strong keyword rank" } },
-        { "id": "b", "text": { "en": "Rely on the vector branch only" } },
-        { "id": "c", "text": { "en": "Add API names to the stoplist" } },
-        { "id": "d", "text": { "en": "Normalize the embeddings" } }
+        { "id": "a", "text": { "en": "Include a full-text branch on ChunkText in the hybrid query" } },
+        { "id": "b", "text": { "en": "Raise the number of candidates in the vector branch to 500" } },
+        { "id": "c", "text": { "en": "Add the API names to the stoplist of the full-text index" } },
+        { "id": "d", "text": { "en": "Use a model with more dimensions for the chunk embeddings" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keyword search excels at exact identifiers; RRF then promotes chunks that also match semantically. Vector-only search can blur identifiers, stoplisting removes them, and normalization doesn't help exact matching." },
+      "explanation": { "en": "Keyword search excels at exact identifiers, and RRF then promotes chunks that also match in meaning. Vector search can blur identifiers, whatever the number of candidates ([[b]]) or dimensions ([[d]]), and words on the stoplist aren't indexed at all ([[c]])." },
       "example": { "en": "CONTAINSTABLE(dbo.DocChunks, ChunkText, '\"AddDbContextPool\"', 50)" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -609,13 +628,13 @@
       "caseId": "case-hr-docs",
       "text": { "en": "How should Tailwind prove the new search is better than the old full-text search?" },
       "options": [
-        { "id": "a", "text": { "en": "Label a set of real developer queries with relevant chunks and compare precision@10, recall and MRR for full-text only vs hybrid" } },
-        { "id": "b", "text": { "en": "Show that hybrid returns more rows" } },
-        { "id": "c", "text": { "en": "Show that the vector index is larger" } },
-        { "id": "d", "text": { "en": "Measure only CPU usage" } }
+        { "id": "a", "text": { "en": "Compare precision@10, recall and MRR of both on labeled developer queries" } },
+        { "id": "b", "text": { "en": "Compare the number of chunks that both return for typical developer queries" } },
+        { "id": "c", "text": { "en": "Compare the average response time of both during a normal working week" } },
+        { "id": "d", "text": { "en": "Compare the average RRF score of hybrid with the average RANK of full-text" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Relevance must be demonstrated with labeled queries and standard metrics. Row counts, index size and CPU don't show better answers." },
+      "explanation": { "en": "Better answers must be shown with labeled queries and relevance metrics. More chunks ([[b]]) or faster responses ([[c]]) don't show that the results are more relevant, and RRF scores and RANK values are on different scales ([[d]])." },
       "example": { "en": "Report MRR 0.42 → 0.67 and recall 0.55 → 0.81 (illustrative)." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -626,15 +645,16 @@
       "caseId": "case-hr-docs",
       "text": { "en": "After the data doubled, p95 latency jumped to 900 ms. What's the best first diagnostic step?" },
       "options": [
-        { "id": "a", "text": { "en": "Use Query Store and actual plans to time each branch; check whether the vector branch now runs a kNN scan (e.g., index missing after reload, metric mismatch) and whether the full-text index is fully populated" } },
-        { "id": "b", "text": { "en": "Lower k from 60 to 10" } },
-        { "id": "c", "text": { "en": "Switch the vector column to nvarchar" } },
-        { "id": "d", "text": { "en": "Remove the FULL OUTER JOIN" } }
+        { "id": "a", "text": { "en": "Use Query Store and actual plans to see which branch slowed down and why" } },
+        { "id": "b", "text": { "en": "Lower k from 60 to 10, so that each branch has fewer positions to calculate" } },
+        { "id": "c", "text": { "en": "Move the chunks to float16 vectors, so that the vector index gets smaller" } },
+        { "id": "d", "text": { "en": "Rebuild the vector index and the full-text index, then measure latency again" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Measure before changing anything: plan regressions, missing or mismatched indexes and population status are typical causes. k doesn't affect latency meaningfully, nvarchar would break vector search, and the join is needed for correctness." },
+      "explanation": { "en": "Measure before changing anything: a vector branch that now runs a kNN scan, a mismatched metric or an incomplete full-text population are typical causes. k is part of a simple calculation and doesn't affect latency ([[b]]). Changing the type ([[c]]) or rebuilding everything ([[d]]) is costly work on a guess." },
       "example": { "en": "SELECT * FROM sys.vector_indexes; SELECT FULLTEXTCATALOGPROPERTY('ftCatalog','PopulateStatus');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store", "https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store", "https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-search-transact-sql"],
+      "diagram": "d3-hybrid-rrf/latency-breakdown"
     },
     {
       "id": "d3-hr-0039",
@@ -656,7 +676,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Relevance metrics judge answers against labels; ANN recall judges the index against exact search. Use both, plus latency, when evaluating vector and hybrid search." },
       "example": { "en": "A dashboard with all four per release." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/mrr-by-hand"
     },
     {
       "id": "d3-hr-0040",
@@ -664,15 +685,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The final page shows 10 results. How many candidates should each branch return?" },
       "options": [
-        { "id": "a", "text": { "en": "More than 10 (e.g., 50), so fusion can surface items that rank moderately in both lists" } },
-        { "id": "b", "text": { "en": "Exactly 10 from each" } },
-        { "id": "c", "text": { "en": "1 from each" } },
-        { "id": "d", "text": { "en": "All rows in the table" } }
+        { "id": "a", "text": { "en": "More than 10, for example 50, so items in the middle of both lists can win" } },
+        { "id": "b", "text": { "en": "Exactly 10, because items below position 10 are not shown on the page" } },
+        { "id": "c", "text": { "en": "5 from each branch, so that the two lists add up to the 10 results" } },
+        { "id": "d", "text": { "en": "Every matching row, because RRF needs complete lists to be accurate" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A larger candidate pool lets items ranked, say, 12th in both lists win after fusion. Exactly 10 or 1 starves fusion; all rows wastes time." },
+      "explanation": { "en": "A larger pool lets an item ranked 12th in both lists win after fusion. With exactly 10 ([[b]]) or 5 ([[c]]) candidates per branch, such items are lost, and complete lists ([[d]]) cost time while the lowest positions hardly change the top 10." },
       "example": { "en": "@topN = 50, final TOP (10)." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/filter-before-fusion"
     },
     {
       "id": "d3-hr-0041",
@@ -680,13 +702,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which statement explains why hybrid search exists?" },
       "options": [
-        { "id": "a", "text": { "en": "Full-text misses paraphrases, and vector search can miss exact terms; combining them covers both" } },
-        { "id": "b", "text": { "en": "Vector search can't rank results" } },
-        { "id": "c", "text": { "en": "Full-text search is deprecated" } },
-        { "id": "d", "text": { "en": "Hybrid search is required for vector indexes" } }
+        { "id": "a", "text": { "en": "Full-text misses paraphrases and vectors can miss exact terms, so they are combined" } },
+        { "id": "b", "text": { "en": "Full-text is deprecated, so vector search is added to replace it step by step" } },
+        { "id": "c", "text": { "en": "Vector search can't rank its own results, so full-text supplies the ranking" } },
+        { "id": "d", "text": { "en": "Vector indexes need a full-text index on the same table before they can be used" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each approach has blind spots; hybrid balances them. Vector search ranks by distance, full-text isn't deprecated, and vector indexes don't require hybrid." },
+      "explanation": { "en": "Each approach has blind spots; hybrid search balances them. Full-text search isn't deprecated ([[b]]), vector search ranks by distance ([[c]]), and vector indexes don't depend on full-text indexes ([[d]])." },
       "example": { "en": "\"XR-500 portable cooler\" needs both signals." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -697,14 +719,15 @@
       "text": { "en": "An item ranks 1st in vector search and 10th in keyword search. With k = 60, which list contributes more to its score?" },
       "options": [
         { "id": "a", "text": { "en": "The vector list (1/61 ≈ 0.0164 vs 1/70 ≈ 0.0143)" } },
-        { "id": "b", "text": { "en": "The keyword list" } },
-        { "id": "c", "text": { "en": "They contribute equally" } },
-        { "id": "d", "text": { "en": "Neither contributes" } }
+        { "id": "b", "text": { "en": "The keyword list (10/61 ≈ 0.1639 vs 1/61 ≈ 0.0164)" } },
+        { "id": "c", "text": { "en": "Both the same (1/60 ≈ 0.0167 for each of the lists)" } },
+        { "id": "d", "text": { "en": "The vector list (1/1 = 1 vs 1/10 = 0.1)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Better (smaller) positions contribute more. With k = 60 the difference between positions 1 and 10 is modest, which is the smoothing effect of k." },
+      "explanation": { "en": "Better (smaller) positions contribute more, and k smooths the difference. The position belongs in the denominator, so 10th place doesn't earn ten times more ([[b]]); it isn't left out, so the lists differ ([[c]]); and k isn't left out either, so the gap is modest rather than tenfold ([[d]])." },
       "example": { "en": "Total ≈ 0.0307." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/effect-of-k"
     },
     {
       "id": "d3-hr-0043",
@@ -712,13 +735,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A hybrid query fails with an error that FREETEXTTABLE can't be used on dbo.Docs. What's missing?" },
       "options": [
-        { "id": "a", "text": { "en": "A full-text index on the searched column(s) of dbo.Docs" } },
-        { "id": "b", "text": { "en": "A vector index" } },
-        { "id": "c", "text": { "en": "An external model" } },
-        { "id": "d", "text": { "en": "Query Store" } }
+        { "id": "a", "text": { "en": "A full-text index on the searched column of dbo.Docs" } },
+        { "id": "b", "text": { "en": "A vector index on the embedding column of dbo.Docs" } },
+        { "id": "c", "text": { "en": "A columnstore index that includes the searched column" } },
+        { "id": "d", "text": { "en": "A clustered index whose key is the searched column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text predicates and rowset functions require a full-text index. Vector indexes, external models and Query Store belong to other parts of the solution." },
+      "explanation": { "en": "Full-text predicates and rowset functions require a full-text index. A vector index ([[b]]) serves the other branch, a columnstore index ([[c]]) is for analytics, and a clustered index on the text ([[d]]) doesn't make it searchable by word." },
       "example": { "en": "CREATE FULLTEXT INDEX ON dbo.Docs(Body LANGUAGE 1033) KEY INDEX PK_Docs;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
     },
@@ -728,13 +751,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Hybrid search costs more than either approach alone. Which measures keep it efficient?" },
       "options": [
-        { "id": "a", "text": { "en": "Limit candidates per branch, keep both indexes healthy (matching vector metric, populated full-text index), and cache embeddings for frequent queries" } },
-        { "id": "b", "text": { "en": "Remove the vector index and use exact search" } },
-        { "id": "c", "text": { "en": "Return all rows and sort in the app" } },
-        { "id": "d", "text": { "en": "Disable full-text change tracking" } }
+        { "id": "a", "text": { "en": "Limit candidates per branch, keep both indexes healthy and cache query embeddings" } },
+        { "id": "b", "text": { "en": "Return all matches from both branches and let the application sort and limit them" } },
+        { "id": "c", "text": { "en": "Remove the vector index, because exact search needs no background maintenance" } },
+        { "id": "d", "text": { "en": "Turn off full-text change tracking, because updates to that index slow down searches" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Bounded candidate sets, working indexes and avoiding repeated embedding calls control cost. Exact search on large tables, returning everything or stale full-text indexes make it worse." },
+      "explanation": { "en": "Bounded candidate lists, working indexes and avoiding repeated embedding calls control the cost. Returning everything ([[b]]) moves more data for the same result, exact search on a large table ([[c]]) is slower, and without change tracking ([[d]]) the full-text index goes stale." },
       "example": { "en": "@topN = 50; index metric = query metric; query embedding cache." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -744,13 +767,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where does the RRF constant k = 60 come from, according to Microsoft Learn?" },
       "options": [
-        { "id": "a", "text": { "en": "The original RRF research; it's also the value Azure AI Search uses" } },
-        { "id": "b", "text": { "en": "The number of seconds in a minute" } },
-        { "id": "c", "text": { "en": "SQL Server's default MAXDOP" } },
-        { "id": "d", "text": { "en": "The number of dimensions divided by 25" } }
+        { "id": "a", "text": { "en": "The original RRF research; Azure AI Search uses the same value" } },
+        { "id": "b", "text": { "en": "The highest number of candidates that a branch can return" } },
+        { "id": "c", "text": { "en": "The default degree of parallelism for approximate queries" } },
+        { "id": "d", "text": { "en": "The number of dimensions of the model, divided by 25.6" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "k = 60 was established by the original Reciprocal Rank Fusion research and adopted by Azure AI Search; it's a starting point you can tune." },
+      "explanation": { "en": "k = 60 comes from the original Reciprocal Rank Fusion research and is a starting point you can tune. It doesn't limit the number of candidates ([[b]]), has nothing to do with parallelism ([[c]]), and isn't derived from the dimensions ([[d]])." },
       "example": { "en": "Azure AI Search hybrid queries fuse BM25 and vector results with RRF." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach", "https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking"]
     },
@@ -760,13 +783,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Both branches use RANK() instead of ROW_NUMBER(), and two keyword hits tie for position 1. What's the effect?" },
       "options": [
-        { "id": "a", "text": { "en": "Both get rank 1 and contribute 1/(k + 1); the next item gets rank 3 — acceptable, since tied relevance is treated equally" } },
-        { "id": "b", "text": { "en": "The query fails" } },
-        { "id": "c", "text": { "en": "Both get rank 0" } },
-        { "id": "d", "text": { "en": "RANK() reverses the order" } }
+        { "id": "a", "text": { "en": "Both get rank 1 and contribute 1/(k + 1), and the next item gets rank 3" } },
+        { "id": "b", "text": { "en": "Both get rank 1 and contribute 1/(k + 1), and the next item gets rank 2" } },
+        { "id": "c", "text": { "en": "Both get rank 1.5 and contribute 1/(k + 1.5), and the next item gets rank 3" } },
+        { "id": "d", "text": { "en": "One gets rank 1 and the other rank 2 at random, and the next item gets rank 3" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RANK assigns equal positions to ties and skips the next number; Microsoft's sample uses RANK(). ROW_NUMBER would break ties arbitrarily. Both work for RRF." },
+      "explanation": { "en": "RANK gives ties the same position and skips the next number, which is fine for RRF: equal relevance counts equally. Not skipping it ([[b]]) is what DENSE_RANK does, positions are never averaged ([[c]]), and breaking ties arbitrarily ([[d]]) is what ROW_NUMBER does. Microsoft's sample uses RANK()." },
       "example": { "en": "RANK() OVER (ORDER BY ftt.[RANK] DESC) AS keyword_rank" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -776,13 +799,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "For a small table (20,000 products), how can the vector branch be written?" },
       "options": [
-        { "id": "a", "text": { "en": "Exactly, with VECTOR_DISTANCE: rank rows by distance and take the top @n — no vector index needed" } },
-        { "id": "b", "text": { "en": "Only with VECTOR_SEARCH and FORCE_ANN_ONLY" } },
-        { "id": "c", "text": { "en": "With full-text search" } },
-        { "id": "d", "text": { "en": "It can't be done without an index" } }
+        { "id": "a", "text": { "en": "With VECTOR_DISTANCE: sort all rows by distance and take the top @n" } },
+        { "id": "b", "text": { "en": "With VECTOR_SEARCH and FORCE_ANN_ONLY: skip the vector index" } },
+        { "id": "c", "text": { "en": "With FREETEXTTABLE: use the query text in place of its embedding" } },
+        { "id": "d", "text": { "en": "With VECTOR_NORMALIZE: compare the lengths of the two vectors" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Microsoft's hybrid sample uses VECTOR_DISTANCE for exact ranking and recommends VECTOR_SEARCH for larger datasets. FORCE_ANN_ONLY requires an index." },
+      "explanation": { "en": "Microsoft's hybrid sample ranks exactly with VECTOR_DISTANCE and recommends VECTOR_SEARCH for larger datasets. FORCE_ANN_ONLY requires a vector index ([[b]]), FREETEXTTABLE is the keyword branch ([[c]]), and vector lengths don't show similarity ([[d]])." },
       "example": { "en": "SELECT TOP (@n) Id, RANK() OVER (ORDER BY VECTOR_DISTANCE('cosine', @qv, Emb)) …" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -801,7 +824,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Candidate counts, k and weights (plus where filters apply) shape hybrid results. Collation and catalog names don't tune relevance." },
       "example": { "en": "Iterate against a labeled test set." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/effect-of-k"
     },
     {
       "id": "d3-hr-0049",
@@ -809,13 +833,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "After switching embedding models and recreating the vector index, what should you do before declaring the search 'done'?" },
       "options": [
-        { "id": "a", "text": { "en": "Re-run the labeled relevance tests and ANN recall checks, and compare latency to the previous baseline" } },
-        { "id": "b", "text": { "en": "Nothing; results can only improve" } },
-        { "id": "c", "text": { "en": "Change k to 61" } },
-        { "id": "d", "text": { "en": "Drop the full-text index" } }
+        { "id": "a", "text": { "en": "Run the labeled relevance tests and recall checks again, and compare latency" } },
+        { "id": "b", "text": { "en": "Run the queries once to fill the plan cache, and compare the plan shapes" } },
+        { "id": "c", "text": { "en": "Change k until the new top results match those of the previous model" } },
+        { "id": "d", "text": { "en": "Compare the size of the new index with the previous one, and update statistics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Model and index changes alter both relevance and performance; re-evaluation catches regressions. Results don't automatically improve, and k or dropping full-text aren't evaluation steps." },
+      "explanation": { "en": "Model and index changes affect both relevance and performance, so evaluate them again to catch regressions. Plan shapes ([[b]]) and index size ([[d]]) don't show relevance, and forcing the old results ([[c]]) would hide any improvement." },
       "example": { "en": "Keep the test set in source control with expected relevant IDs." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -825,15 +849,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What's the final step of a hybrid query after computing RRF scores?" },
       "options": [
-        { "id": "a", "text": { "en": "Order by RRF descending, take the top N and join back to get the item details" } },
-        { "id": "b", "text": { "en": "Order by RRF ascending" } },
-        { "id": "c", "text": { "en": "Average the RRF scores" } },
-        { "id": "d", "text": { "en": "Recompute embeddings for the results" } }
+        { "id": "a", "text": { "en": "Sort by RRF descending, take the top N and join to get the item details" } },
+        { "id": "b", "text": { "en": "Sort by RRF ascending, take the top N and join to get the item details" } },
+        { "id": "c", "text": { "en": "Average the RRF scores of both branches and return the rows above the average" } },
+        { "id": "d", "text": { "en": "Sort by RRF descending, and calculate the vector distance again for the top N" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Higher RRF is better, so sort descending, limit, and fetch display columns. Ascending would show the worst first; averaging and re-embedding aren't part of fusion." },
+      "explanation": { "en": "Higher RRF is better, so sort descending, limit the rows and fetch the display columns. Ascending order ([[b]]) shows the worst items first. The score is already a sum over both branches, so there's nothing to average ([[c]]), and the distances have done their job by then ([[d]])." },
       "example": { "en": "SELECT TOP (10) p.Name, f.rrf FROM fused f JOIN dbo.Products p … ORDER BY f.rrf DESC;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-hybrid-rrf/hybrid-pipeline"
     }
   ]
 }

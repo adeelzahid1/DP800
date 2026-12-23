@@ -1,0 +1,370 @@
+{
+  "subtopic": "d3-embedding-design",
+  "diagrams": [
+    {
+      "id": "embed-or-filter",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Embed it, filter it or leave it out?", "roman": "Embed karein, filter karein ya chhor dein?" },
+      "summary": {
+        "en": "Embed what has **meaning**. Filter what is a **fact**. Leave out what is **private**.",
+        "roman": "Jis ka **matlab** hai usay embed karein. Jo **fact** hai usay filter karein. Jo **private** hai usay chhor dein."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Column", "roman": "Column" }, { "en": "Example", "roman": "Misal" }, { "en": "Treatment", "roman": "Kya karein" }],
+          "rows": [
+            ["Name", "Trail jacket", { "en": "embed", "roman": "embed" }],
+            ["Description", { "en": "light, waterproof …", "roman": "light, waterproof …" }, { "en": "embed", "roman": "embed" }],
+            ["Price", "89.00", { "en": "WHERE filter", "roman": "WHERE filter" }],
+            ["SKU", "PX-4410-B", { "en": "= or full-text", "roman": "= ya full-text" }],
+            ["CreatedDate", "2026-03-01", { "en": "WHERE or nothing", "roman": "WHERE ya kuch nahi" }],
+            [{ "en": "Phone", "roman": "Phone" }, "0300…", { "en": "leave out", "roman": "chhor dein" }]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "People describe these in their own words. That is what embeddings are for.",
+            "roman": "Log inhein apne alfaz mein bayan karte hain. Embeddings isi ke liye hain."
+          },
+          "on": ["t.r1:ok", "t.r2:ok"]
+        },
+        {
+          "text": {
+            "en": "\"Under 100\" is arithmetic. A vector does not know that 89 is less than 100.",
+            "roman": "\"100 se kam\" hisaab hai. Vector nahi jaanta ke 89, 100 se kam hai."
+          },
+          "on": ["t.r3:primary", "t.r5:primary"]
+        },
+        { "text": { "en": "A code matches exactly or not at all.", "roman": "Code ya to bilkul match karta hai ya nahi." }, "on": ["t.r4:primary"] },
+        {
+          "text": {
+            "en": "Everything you embed is sent to the model endpoint. Personal data has no business there.",
+            "roman": "Jo embed hota hai woh model endpoint ko jata hai. Zaati data ka wahan kaam nahi."
+          },
+          "on": ["t.r6:err"]
+        }
+      ]
+    },
+    {
+      "id": "embedding-input-pipeline",
+      "section": 0,
+      "kind": "flow",
+      "title": { "en": "From row to vector", "roman": "Row se vector tak" },
+      "summary": {
+        "en": "Clean first, then **one labeled text** per item, then chunk, then embed.",
+        "roman": "Pehle safai, phir har item ka **ek labeled text**, phir chunks, phir embedding."
+      },
+      "nodes": [
+        { "id": "s", "label": { "en": "Select", "roman": "Chunein" }, "note": { "en": "columns with meaning", "roman": "matlab wale columns" } },
+        {
+          "id": "c",
+          "label": { "en": "Clean", "roman": "Saaf" },
+          "note": { "en": "no HTML, no blanks", "roman": "HTML nahi, khaali nahi" },
+          "tone": "warn"
+        },
+        { "id": "w", "label": { "en": "Compose", "roman": "Jorein" }, "note": "CONCAT_WS(' | ', …)", "tone": "primary" },
+        { "id": "k", "label": { "en": "Chunk", "roman": "Chunks" }, "note": { "en": "if it is long", "roman": "agar lamba ho" }, "tone": "primary" },
+        { "id": "e", "label": { "en": "Embed", "roman": "Embed" }, "note": "AI_GENERATE_EMBEDDINGS", "tone": "accent" },
+        { "id": "v", "label": { "en": "Store", "roman": "Save" }, "note": { "en": "own table", "roman": "alag table" }, "tone": "ok" }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Name, category and description. No ids and no dates.", "roman": "Naam, category aur description. Ids aur dates nahi." },
+          "on": ["s"]
+        },
+        {
+          "text": {
+            "en": "Tags and boilerplate only blur the meaning. Skip rows without text.",
+            "roman": "Tags aur boilerplate matlab ko dhundla karte hain. Bina text ki rows chhor dein."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "`CONCAT_WS` skips NULL parts. Labels such as \"Title:\" help the model.",
+            "roman": "`CONCAT_WS` NULL hisson ko chhor deta hai. \"Title:\" jaise labels model ki madad karte hain."
+          },
+          "on": ["w"]
+        },
+        {
+          "text": { "en": "Long texts are split so that each vector is about one thing.", "roman": "Lambe text tukron mein, taake har vector ek baat ka ho." },
+          "on": ["k"]
+        },
+        { "text": { "en": "One call per text, always with the same model.", "roman": "Har text ki ek call, hamesha wahi model." }, "on": ["e"] },
+        {
+          "text": {
+            "en": "A separate table shows its size and can be rebuilt without touching the source.",
+            "roman": "Alag table ka size nazar aata hai aur source ko chhere baghair dobara banti hai."
+          },
+          "on": ["v"]
+        }
+      ]
+    },
+    {
+      "id": "chunk-size-tradeoff",
+      "section": 1,
+      "kind": "table",
+      "title": { "en": "Too large, too small, about right", "roman": "Bohat bara, bohat chhota, munasib" },
+      "summary": {
+        "en": "One chunk should answer **one question** and still make sense on its own.",
+        "roman": "Ek chunk **ek sawal** ka jawab de aur akela bhi samajh aaye."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "title": { "en": "Search: \"Can I return shoes?\"", "roman": "Search: \"Can I return shoes?\"" },
+          "columns": [{ "en": "Chunk size", "roman": "Chunk size" }, { "en": "What is inside", "roman": "Andar kya hai" }, { "en": "Effect", "roman": "Asar" }],
+          "rows": [
+            [
+              { "en": "whole manual", "roman": "poora manual" },
+              { "en": "returns, shipping, warranty …", "roman": "returns, shipping, warranty …" },
+              { "en": "blurred vector, long prompt", "roman": "dhundla vector, lamba prompt" }
+            ],
+            [
+              { "en": "5 words", "roman": "5 alfaz" },
+              "\"must be sent back within\"",
+              { "en": "no context, many rows", "roman": "context nahi, bohat rows" }
+            ],
+            [
+              { "en": "one section", "roman": "ek section" },
+              { "en": "the return rules for shoes", "roman": "shoes ke return rules" },
+              { "en": "clear match", "roman": "saaf match" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "One vector for ten topics is close to nothing in particular.", "roman": "Das topics ka ek vector kisi cheez ke qareeb nahi hota." },
+          "on": ["t.r1:err"]
+        },
+        {
+          "text": { "en": "A fragment does not say what must be sent back.", "roman": "Tukra yeh nahi batata ke kya wapas bhejna hai." },
+          "on": ["t.r2:err"]
+        },
+        {
+          "text": {
+            "en": "A section with its heading is a good start. Then test with real questions.",
+            "roman": "Heading ke saath ek section achi shuruaat hai. Phir asal sawalon se test karein."
+          },
+          "on": ["t.r3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "chunking-strategy",
+      "section": 1,
+      "kind": "decide",
+      "title": { "en": "Which chunking strategy?", "roman": "Chunking ka kaun sa tareeqa?" },
+      "summary": { "en": "Use the **structure of the text** when it has one.", "roman": "Text ki **apni banawat** ho to wahi use karein." },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Headings or numbered sections?", "roman": "Headings ya numbered sections?" },
+          "yes": { "en": "Split at the sections", "roman": "Sections par torein" },
+          "tone": "ok"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Paragraphs with blank lines?", "roman": "Khaali lines wale paragraphs?" },
+          "yes": "REGEXP_SPLIT_TO_TABLE",
+          "tone": "ok"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Ideas are cut at the borders?", "roman": "Baat border par kat jati hai?" },
+          "yes": { "en": "Fixed size + overlap", "roman": "Fixed size + overlap" },
+          "tone": "primary"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "\"It must be renewed\": what?", "roman": "\"It must be renewed\": kya?" },
+          "yes": { "en": "Put the title in front", "roman": "Title aage lagayein" },
+          "tone": "accent"
+        }
+      ],
+      "otherwise": { "en": "Fixed size: AI_GENERATE_CHUNKS", "roman": "Fixed size: AI_GENERATE_CHUNKS" },
+      "steps": [
+        {
+          "text": {
+            "en": "Contracts and manuals already tell you where one topic ends.",
+            "roman": "Contracts aur manuals khud batate hain ke topic kahan khatam hota hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": { "en": "Split inside the database with a regular expression.", "roman": "Regular expression se database ke andar hi torein." },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "The repeated part keeps a sentence whole in at least one chunk.",
+            "roman": "Dohraya hua hissa jumle ko kam az kam ek chunk mein poora rakhta hai."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "Title or heading in front of every chunk gives back the lost context.",
+            "roman": "Har chunk ke aage title ya heading khoya hua context wapas deti hai."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Simple and predictable. The only `CHUNK_TYPE` is `FIXED`.", "roman": "Seedha aur yaqeeni. `CHUNK_TYPE` sirf `FIXED` hai." },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "chunk-overlap",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "CHUNK_SIZE = 500, OVERLAP = 10", "roman": "CHUNK_SIZE = 500, OVERLAP = 10" },
+      "summary": {
+        "en": "Size counts **characters**, overlap is a **percentage**: 10% of 500 is 50 characters.",
+        "roman": "Size **characters** mein hai, overlap **percentage** hai: 500 ka 10% yaani 50 characters."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "t", "x": 160, "y": 24, "label": { "en": "the document", "roman": "document" }, "w": 296, "h": 28 },
+        { "id": "c1", "x": 67, "y": 72, "label": "chunk 1", "w": 110, "h": 28, "tone": "primary" },
+        { "id": "c2", "x": 160, "y": 108, "label": "chunk 2", "w": 110, "h": 28, "tone": "accent" },
+        { "id": "c3", "x": 253, "y": 144, "label": "chunk 3", "w": 110, "h": 28, "tone": "ok" },
+        {
+          "id": "n",
+          "x": 110,
+          "y": 174,
+          "label": { "en": "dashed: overlap, 50 characters", "roman": "dashed: overlap, 50 characters" },
+          "shape": "text",
+          "w": 200
+        }
+      ],
+      "edges": [],
+      "shapes": [
+        { "id": "o1", "d": "M105 58 V122 M122 58 V122", "tone": "warn", "dashed": true },
+        { "id": "o2", "d": "M198 94 V158 M215 94 V158", "tone": "warn", "dashed": true }
+      ],
+      "steps": [
+        { "text": { "en": "A long text goes in with `CROSS APPLY`.", "roman": "Lamba text `CROSS APPLY` ke saath jata hai." }, "on": ["t"] },
+        {
+          "text": { "en": "The first chunk has 500 characters: `chunk_order` 1.", "roman": "Pehla chunk 500 characters ka hai: `chunk_order` 1." },
+          "on": ["c1"],
+          "show": ["c1"]
+        },
+        {
+          "text": {
+            "en": "The second repeats up to 50 characters of the text before it. A sentence at the border survives.",
+            "roman": "Doosra apne se pehle ke 50 characters tak dohrata hai. Border wala jumla bach jata hai."
+          },
+          "on": ["c2", "o1", "n"],
+          "show": ["c2", "o1", "n"]
+        },
+        {
+          "text": { "en": "And so on. The last chunk may be shorter.", "roman": "Aur isi tarah aage. Aakhri chunk chhota ho sakta hai." },
+          "on": ["c3", "o2"],
+          "show": ["c3", "o2"]
+        },
+        {
+          "text": {
+            "en": "You get `chunk`, `chunk_order`, `chunk_offset` and `chunk_length`. The embedding is a separate step.",
+            "roman": "Aap ko `chunk`, `chunk_order`, `chunk_offset` aur `chunk_length` milte hain. Embedding alag qadam hai."
+          },
+          "on": ["c1", "c2", "c3"]
+        }
+      ]
+    },
+    {
+      "id": "chunk-table",
+      "section": 3,
+      "kind": "graph",
+      "title": { "en": "One document, many chunks", "roman": "Ek document, bohat chunks" },
+      "summary": {
+        "en": "Search the **chunk table**, then join back to the **parent** for title and link.",
+        "roman": "**Chunk table** mein search, phir title aur link ke liye **parent** se join."
+      },
+      "height": 200,
+      "nodes": [
+        { "id": "q", "x": 50, "y": 32, "label": { "en": "Question", "roman": "Sawal" }, "w": 84, "h": 32, "tone": "accent" },
+        {
+          "id": "c1",
+          "x": 235,
+          "y": 32,
+          "label": { "en": "chunk 1", "roman": "chunk 1" },
+          "w": 120,
+          "h": 30,
+          "note": { "en": "text + vector", "roman": "text + vector" }
+        },
+        {
+          "id": "c2",
+          "x": 235,
+          "y": 78,
+          "label": { "en": "chunk 2", "roman": "chunk 2" },
+          "w": 120,
+          "h": 30,
+          "note": { "en": "text + vector", "roman": "text + vector" }
+        },
+        {
+          "id": "c3",
+          "x": 235,
+          "y": 124,
+          "label": { "en": "chunk 3", "roman": "chunk 3" },
+          "w": 120,
+          "h": 30,
+          "note": { "en": "text + vector", "roman": "text + vector" }
+        },
+        {
+          "id": "d",
+          "x": 65,
+          "y": 150,
+          "label": "Documents",
+          "shape": "db",
+          "w": 104,
+          "h": 50,
+          "tone": "primary",
+          "note": { "en": "title, URL", "roman": "title, URL" }
+        }
+      ],
+      "edges": [
+        { "id": "s", "from": "q", "to": "c2", "label": { "en": "closest", "roman": "qareeb tareen" }, "tone": "ok", "dy": -6 },
+        { "id": "f1", "from": "c1", "to": "d", "dashed": true },
+        { "id": "f2", "from": "c2", "to": "d", "label": "DocumentId", "dashed": true, "dx": -20 },
+        { "id": "f3", "from": "c3", "to": "d", "dashed": true }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Every chunk is a row of its own, with a foreign key to its document.",
+            "roman": "Har chunk apni row hai, document ki foreign key ke saath."
+          },
+          "on": ["d", "f1", "f2", "f3", "c1", "c2", "c3"]
+        },
+        {
+          "text": {
+            "en": "The question is compared with the chunks, not with whole documents.",
+            "roman": "Sawal chunks se milaya jata hai, poore documents se nahi."
+          },
+          "on": ["q", "s", "c2:ok"]
+        },
+        {
+          "text": {
+            "en": "The key leads to title and URL. Now the answer can cite the exact passage.",
+            "roman": "Key title aur URL tak le jati hai. Ab jawab bilkul sahi hissa cite kar sakta hai."
+          },
+          "on": ["f2:ok", "d:ok", "c2"]
+        },
+        {
+          "text": {
+            "en": "Several hits from one document? Group by the parent and keep the best chunk.",
+            "roman": "Ek document ke kai hits? Parent par group karein aur sab se acha chunk rakhein."
+          },
+          "on": ["c1", "c2", "c3", "d"]
+        }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "1205 is the deadlock victim error. 547 is a constraint conflict, 2627 a unique/PK violation, 8152 string truncation." },
       "example": { "en": "Transaction (Process ID 57) was deadlocked on lock resources with another process and has been chosen as the deadlock victim." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"],
+      "diagram": "d2-performance-issues/deadlock-cycle"
     },
     {
       "id": "d2-perf-0002",
@@ -23,15 +24,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is the key difference between blocking and a deadlock?" },
       "options": [
-        { "id": "a", "text": { "en": "Blocking resolves when the holder finishes; a deadlock is a cycle that SQL Server must break by killing a victim" } },
-        { "id": "b", "text": { "en": "They are the same thing" } },
-        { "id": "c", "text": { "en": "Deadlocks only occur in tempdb" } },
-        { "id": "d", "text": { "en": "Blocking always raises error 1205" } }
+        { "id": "a", "text": { "en": "Blocking can end by itself, a deadlock cannot" } },
+        { "id": "b", "text": { "en": "A deadlock can end by itself, blocking cannot" } },
+        { "id": "c", "text": { "en": "Blocking raises error 1205, a deadlock does not" } },
+        { "id": "d", "text": { "en": "Blocking is about tables, a deadlock about rows" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Blocking is waiting; deadlock is circular waiting that can't resolve without intervention. The deadlock monitor detects cycles and rolls back one participant." },
+      "explanation": { "en": "Blocking ends when the first session is done. In a deadlock both wait for each other, so SQL Server ends one of them. The second option ([[b]]) swaps them, error 1205 ([[c]]) belongs to the deadlock, and both can happen with rows and tables ([[d]])." },
       "example": { "en": "A long report holding locks blocks writers; two transfers updating accounts in opposite order deadlock." },
-      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
+      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"],
+      "diagram": "d2-performance-issues/deadlock-cycle"
     },
     {
       "id": "d2-perf-0003",
@@ -39,15 +41,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Procedure A updates Orders then OrderLines; procedure B updates OrderLines then Orders. Deadlocks occur under load. What's the best structural fix?" },
       "options": [
-        { "id": "a", "text": { "en": "Make both procedures access the tables in the same order" } },
-        { "id": "b", "text": { "en": "Add NOLOCK hints" } },
-        { "id": "c", "text": { "en": "Increase the lock timeout" } },
-        { "id": "d", "text": { "en": "Disable the deadlock monitor" } }
+        { "id": "a", "text": { "en": "Update the tables in the same order in both" } },
+        { "id": "b", "text": { "en": "Set a longer lock timeout for both" } },
+        { "id": "c", "text": { "en": "Add a NOLOCK hint to the updates in both" } },
+        { "id": "d", "text": { "en": "Use SERIALIZABLE isolation for both" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Opposite access order creates the classic cycle. Consistent ordering makes one transaction wait (blocking) instead of deadlocking. NOLOCK can't apply to updates; timeouts don't prevent cycles; the deadlock monitor can't be disabled." },
+      "explanation": { "en": "Then the second one waits at the first table, and no cycle can form. A timeout ([[b]]) doesn't remove the cycle, NOLOCK isn't allowed for the table that is changed ([[c]]), and SERIALIZABLE ([[d]]) keeps more locks." },
       "example": { "en": "Team rule: parent tables before child tables, ascending key order." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"],
+      "diagram": "d2-performance-issues/deadlock-cycle"
     },
     {
       "id": "d2-perf-0004",
@@ -55,13 +58,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "On SQL Server, where can you find recent deadlock graphs without configuring anything?" },
       "options": [
-        { "id": "a", "text": { "en": "The system_health Extended Events session (xml_deadlock_report)" } },
-        { "id": "b", "text": { "en": "sys.dm_db_index_usage_stats" } },
-        { "id": "c", "text": { "en": "The Windows Application log only" } },
-        { "id": "d", "text": { "en": "Query Store runtime stats" } }
+        { "id": "a", "text": { "en": "In the system_health session" } },
+        { "id": "b", "text": { "en": "In the reports of the Query Store" } },
+        { "id": "c", "text": { "en": "In the view sys.dm_tran_locks" } },
+        { "id": "d", "text": { "en": "In the Windows application log" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "system_health runs by default and captures deadlock reports. Index usage stats, Query Store and the event log don't contain deadlock graphs by default." },
+      "explanation": { "en": "This Extended Events session is always running, and the event is xml_deadlock_report. The Query Store ([[b]]) has plans and run times, sys.dm_tran_locks ([[c]]) shows the locks of this moment, and the Windows log ([[d]]) doesn't get the graphs by default." },
       "example": { "en": "SSMS → Management → Extended Events → system_health → filter name = xml_deadlock_report." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
     },
@@ -71,15 +74,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A session shows status 'sleeping', open_transaction_count = 1, and is the head blocker for 40 sessions. What's the likely cause?" },
       "options": [
-        { "id": "a", "text": { "en": "The application began a transaction and never committed or rolled back (e.g. missing COMMIT or an unhandled error path)" } },
-        { "id": "b", "text": { "en": "The query is CPU-bound" } },
-        { "id": "c", "text": { "en": "Statistics are outdated" } },
-        { "id": "d", "text": { "en": "TDE is rotating keys" } }
+        { "id": "a", "text": { "en": "The app has not committed its transaction" } },
+        { "id": "b", "text": { "en": "The app is running a query with a bad plan" } },
+        { "id": "c", "text": { "en": "The app was the victim of a deadlock" } },
+        { "id": "d", "text": { "en": "The app is waiting for a slow disk" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A sleeping session with an open transaction holds its locks while doing nothing — an app bug (missing commit, exception path without rollback, user interaction inside a transaction). Use SET XACT_ABORT ON and proper error handling." },
+      "explanation": { "en": "The session does nothing but keeps its locks, for example after an error without a rollback. SET XACT_ABORT ON helps. A running query ([[b]]) or a wait for the disk ([[d]]) isn't sleeping, and a deadlock victim ([[c]]) is rolled back, so it has no open transaction." },
       "example": { "en": "Short-term: KILL the session (its work rolls back). Long-term: fix the app's transaction handling." },
-      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
+      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"],
+      "diagram": "d2-performance-issues/blocking-chain"
     },
     {
       "id": "d2-perf-0006",
@@ -104,13 +108,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A nightly batch job and the OLTP app occasionally deadlock. You prefer the batch job to be the victim. What do you set?" },
       "options": [
-        { "id": "a", "text": { "en": "SET DEADLOCK_PRIORITY LOW in the batch job's session" } },
+        { "id": "a", "text": { "en": "SET DEADLOCK_PRIORITY LOW in the batch job" } },
         { "id": "b", "text": { "en": "SET DEADLOCK_PRIORITY HIGH in the batch job" } },
-        { "id": "c", "text": { "en": "SET LOCK_TIMEOUT 0 in the OLTP app" } },
-        { "id": "d", "text": { "en": "SET NOCOUNT ON" } }
+        { "id": "c", "text": { "en": "SET DEADLOCK_PRIORITY LOW in the OLTP app" } },
+        { "id": "d", "text": { "en": "SET LOCK_TIMEOUT 0 in the OLTP app" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Lower deadlock priority makes the session the preferred victim. HIGH does the opposite; LOCK_TIMEOUT changes waiting behavior; NOCOUNT suppresses row-count messages." },
+      "explanation": { "en": "The session with the lowest priority is ended. HIGH in the job ([[b]]) or LOW in the app ([[c]]) makes the app the victim, and with a timeout of 0 ([[d]]) the app gets an error at each lock." },
       "example": { "en": "The batch job should still retry on 1205." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-deadlock-priority-transact-sql"]
     },
@@ -120,13 +124,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Readers and writers deadlock frequently on a SQL Server database under locking READ COMMITTED. Which configuration change eliminates reader/writer deadlocks?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable READ_COMMITTED_SNAPSHOT" } },
-        { "id": "b", "text": { "en": "Switch to SERIALIZABLE" } },
-        { "id": "c", "text": { "en": "Disable auto statistics" } },
-        { "id": "d", "text": { "en": "Turn off Query Store" } }
+        { "id": "a", "text": { "en": "READ_COMMITTED_SNAPSHOT ON" } },
+        { "id": "b", "text": { "en": "ALLOW_SNAPSHOT_ISOLATION ON" } },
+        { "id": "c", "text": { "en": "AUTO_UPDATE_STATISTICS_ASYNC ON" } },
+        { "id": "d", "text": { "en": "DELAYED_DURABILITY = FORCED" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With RCSI, readers don't acquire shared locks, so they can't participate in lock cycles with writers. Writer/writer deadlocks can still happen." },
+      "explanation": { "en": "Readers then use row versions and take no shared locks. Two writers can still deadlock. ALLOW_SNAPSHOT_ISOLATION ([[b]]) changes nothing until a session chooses SNAPSHOT, and statistics ([[c]]) and the writing of the log ([[d]]) have nothing to do with the locks of readers." },
       "example": { "en": "Already default in Azure SQL Database." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/analyze-prevent-deadlocks"]
     },
@@ -144,7 +148,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Detect the deadlock, clean up, back off briefly to reduce re-collision, then retry the entire unit of work — not just the failed statement — with a retry limit." },
       "example": { "en": "EF Core: EnableRetryOnFailure handles transient errors including deadlocks for Azure SQL." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"],
+      "diagram": "d2-performance-issues/deadlock-cycle"
     },
     {
       "id": "d2-perf-0010",
@@ -153,14 +158,15 @@
       "text": { "en": "Which query rewrite makes WHERE YEAR(OrderDate) = 2026 SARGable?" },
       "options": [
         { "id": "a", "text": { "en": "WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'" } },
-        { "id": "b", "text": { "en": "WHERE CAST(OrderDate AS VARCHAR(4)) = '2026'" } },
-        { "id": "c", "text": { "en": "WHERE DATEPART(year, OrderDate) = 2026" } },
-        { "id": "d", "text": { "en": "WHERE OrderDate LIKE '2026%'" } }
+        { "id": "b", "text": { "en": "WHERE DATEFROMPARTS(YEAR(OrderDate), 1, 1) = '2026-01-01'" } },
+        { "id": "c", "text": { "en": "WHERE CONVERT(char(4), OrderDate, 112) = '2026'" } },
+        { "id": "d", "text": { "en": "WHERE DATEPART(year, OrderDate) = 2026" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A range on the raw column allows an index seek. Functions/casts on the column ([[b,c]]) and LIKE on a date ([[d]]) prevent seeks." },
+      "explanation": { "en": "The column stands alone, so an index can find the first row and read on. In the others a function changes the column ([[b,c,d]]), so it has to be calculated for each row." },
       "example": { "en": "Half-open ranges (>= start AND < next start) also handle times correctly." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"],
+      "diagram": "d2-performance-issues/sargable-rewrites"
     },
     {
       "id": "d2-perf-0011",
@@ -176,7 +182,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "no", "s4": "yes" },
       "explanation": { "en": "Leading literal prefixes and equality with matching types are SARGable. Leading wildcards and functions on the column force scans. With case-insensitive collations, UPPER is unnecessary anyway." },
       "example": { "en": "Need suffix search? Consider a persisted REVERSE(LastName) computed column with an index." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"],
+      "diagram": "d2-performance-issues/sargable-rewrites"
     },
     {
       "id": "d2-perf-0012",
@@ -184,13 +191,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "sys.dm_db_index_usage_stats shows an index with 0 seeks, 0 scans, 0 lookups but 3 million updates over a full business cycle. What should you do?" },
       "options": [
-        { "id": "a", "text": { "en": "Consider dropping it — it only adds write overhead" } },
-        { "id": "b", "text": { "en": "Rebuild it daily" } },
-        { "id": "c", "text": { "en": "Add more INCLUDE columns" } },
-        { "id": "d", "text": { "en": "Make it clustered" } }
+        { "id": "a", "text": { "en": "Remove it, because it only costs writes" } },
+        { "id": "b", "text": { "en": "Rebuild it, because updates made it slow" } },
+        { "id": "c", "text": { "en": "Keep it, because it makes updates faster" } },
+        { "id": "d", "text": { "en": "Extend it, because more columns help" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An index never read but constantly maintained is pure cost. Confirm across a full cycle (the DMV resets on restart) and check it doesn't enforce a constraint before dropping." },
+      "explanation": { "en": "No query uses it. Check a complete business cycle first, because the view is empty after a restart, and check that it isn't needed for a constraint. A rebuild ([[b]]) doesn't bring readers, an index makes updates slower ([[c]]), and more columns ([[d]]) add more cost." },
       "example": { "en": "Script it out first so it can be recreated if a rare report needs it." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-index-usage-stats-transact-sql"]
     },
@@ -200,13 +207,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure with optional filters uses WHERE (@cust IS NULL OR CustomerId = @cust) AND (@from IS NULL OR OrderDate >= @from). It performs poorly for some parameter combinations. Which fix is commonly recommended?" },
       "options": [
-        { "id": "a", "text": { "en": "Add OPTION (RECOMPILE) or build parameterized dynamic SQL with only the needed predicates" } },
-        { "id": "b", "text": { "en": "Add NOLOCK" } },
-        { "id": "c", "text": { "en": "Use SERIALIZABLE" } },
-        { "id": "d", "text": { "en": "Remove all indexes" } }
+        { "id": "a", "text": { "en": "Add OPTION (RECOMPILE) to the query" } },
+        { "id": "b", "text": { "en": "Add OPTION (MAXDOP 1) to the query" } },
+        { "id": "c", "text": { "en": "Add a NOLOCK hint to the table" } },
+        { "id": "d", "text": { "en": "Add an ISNULL around each column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Catch-all queries get a single compromise plan. RECOMPILE lets the optimizer embed actual values and simplify predicates; dynamic SQL produces tailored, cached plans per combination." },
+      "explanation": { "en": "The plan is then made for the values of this call. Dynamic SQL with parameters and only the needed conditions works too. One processor ([[b]]) and NOLOCK ([[c]]) keep the same bad plan, and a function on the column ([[d]]) prevents seeks." },
       "example": { "en": "Dynamic SQL must still use sp_executesql parameters to stay injection-safe." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-query"]
     },
@@ -238,13 +245,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In Azure SQL Database, how can you collect deadlock graphs for analysis?" },
       "options": [
-        { "id": "a", "text": { "en": "Create an Extended Events session capturing xml_deadlock_report (e.g. ring buffer or event file target), or use diagnostic logs" } },
-        { "id": "b", "text": { "en": "Read the Windows Event Viewer" } },
-        { "id": "c", "text": { "en": "Use sp_who2" } },
-        { "id": "d", "text": { "en": "Deadlocks can't be analyzed in Azure SQL" } }
+        { "id": "a", "text": { "en": "With Extended Events in the database" } },
+        { "id": "b", "text": { "en": "With a SQL Server Profiler trace" } },
+        { "id": "c", "text": { "en": "With the Windows Event Viewer" } },
+        { "id": "d", "text": { "en": "With the view sys.dm_exec_requests" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL Database supports database-scoped Extended Events and exposes deadlock information through diagnostic settings. There's no OS event log, and sp_who2 doesn't show graphs." },
+      "explanation": { "en": "Create a session for the deadlock event with a ring buffer or a file. The diagnostic settings can send deadlocks too. Profiler ([[b]]) isn't supported for Azure SQL Database, you have no access to Windows ([[c]]), and the view ([[d]]) shows only what is running now." },
       "example": { "en": "CREATE EVENT SESSION deadlocks ON DATABASE ADD EVENT sqlserver.xml_deadlock_report ADD TARGET package0.ring_buffer;" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/analyze-prevent-deadlocks"]
     },
@@ -254,13 +261,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A deadlock graph shows two sessions each holding an S lock on the same row and requesting X (conversion deadlock), from 'SELECT … then UPDATE' in one transaction. What prevents it?" },
       "options": [
-        { "id": "a", "text": { "en": "Read the row WITH (UPDLOCK) so only one session can hold the update-intent lock" } },
-        { "id": "b", "text": { "en": "Add NOLOCK to the SELECT" } },
-        { "id": "c", "text": { "en": "Use a larger buffer pool" } },
-        { "id": "d", "text": { "en": "Split the UPDATE into two statements" } }
+        { "id": "a", "text": { "en": "Read the row WITH (UPDLOCK)" } },
+        { "id": "b", "text": { "en": "Read the row WITH (REPEATABLEREAD)" } },
+        { "id": "c", "text": { "en": "Read the row WITH (READPAST)" } },
+        { "id": "d", "text": { "en": "Read the row WITH (NOLOCK)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "UPDLOCK serializes the read-then-write pattern: the second session waits at the SELECT instead of deadlocking at the conversion. NOLOCK would read stale/dirty data; memory and splitting don't remove the cycle." },
+      "explanation": { "en": "Only one session can hold a U lock, so the second one waits at the SELECT. REPEATABLEREAD ([[b]]) keeps the shared lock, and that is the cause here, READPAST ([[c]]) skips a locked row, and NOLOCK ([[d]]) can read a value that is never committed." },
       "example": { "en": "SELECT Qty FROM dbo.Stock WITH (UPDLOCK) WHERE Sku = @s; UPDATE dbo.Stock SET Qty = Qty - 1 WHERE Sku = @s;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
     },
@@ -270,15 +277,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A query filters WHERE Status = 'Open' OR CustomerId = 42, and separate indexes exist on each column, but the plan scans. Which rewrite often helps?" },
       "options": [
-        { "id": "a", "text": { "en": "Split into two queries combined with UNION (or UNION ALL with de-dup logic) so each can seek" } },
-        { "id": "b", "text": { "en": "Wrap both columns in ISNULL" } },
-        { "id": "c", "text": { "en": "Add NOLOCK" } },
-        { "id": "d", "text": { "en": "Use SELECT *" } }
+        { "id": "a", "text": { "en": "Two queries that are combined with UNION" } },
+        { "id": "b", "text": { "en": "Two conditions that are combined with AND" } },
+        { "id": "c", "text": { "en": "Two columns that are wrapped in ISNULL" } },
+        { "id": "d", "text": { "en": "Two hints that force both of the indexes" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ORs across different columns can defeat single-index seeks; splitting lets each branch seek its own index (the optimizer sometimes does this via index union, but not always). Functions and NOLOCK don't help." },
+      "explanation": { "en": "Each part can use its own index, and UNION removes rows that both parts find. AND ([[b]]) changes the result, ISNULL ([[c]]) prevents seeks, and hints ([[d]]) don't change how the condition is written." },
       "example": { "en": "SELECT … WHERE Status='Open' UNION SELECT … WHERE CustomerId = 42;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"],
+      "diagram": "d2-performance-issues/sargable-rewrites"
     },
     {
       "id": "d2-perf-0018",
@@ -293,7 +301,8 @@
       "answerMap": { "s1": "yes", "s2": "yes", "s3": "no" },
       "explanation": { "en": "Tune first (top queries), scale when workload is genuinely efficient. NOLOCK affects locking, not CPU spent on scans/joins." },
       "example": { "en": "One missing index often drops CPU from 98% to 20%." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/high-cpu-diagnose-troubleshoot"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/high-cpu-diagnose-troubleshoot"],
+      "diagram": "d2-performance-issues/resource-limit"
     },
     {
       "id": "d2-perf-0019",
@@ -301,15 +310,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which statement about the head blocker is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "It blocks others but is not itself blocked; resolving it unblocks the chain" } },
-        { "id": "b", "text": { "en": "It's always the session with the highest CPU" } },
-        { "id": "c", "text": { "en": "It's always a system process" } },
-        { "id": "d", "text": { "en": "It always has a deadlock" } }
+        { "id": "a", "text": { "en": "It blocks others but waits for nobody" } },
+        { "id": "b", "text": { "en": "It waits longer than the other sessions" } },
+        { "id": "c", "text": { "en": "It uses more CPU than the other sessions" } },
+        { "id": "d", "text": { "en": "It is always a session of the system" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Blocking chains have a root: a session holding locks without waiting on anyone. It may be idle (sleeping) or running a long query." },
+      "explanation": { "en": "When it finishes, the whole chain goes on. The others wait, not the first one ([[b]]), it can even be idle and use no CPU ([[c]]), and it's usually a normal session of an application ([[d]])." },
       "example": { "en": "Head blocker query: sessions in blocking_session_id values that don't themselves appear as blocked." },
-      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
+      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"],
+      "diagram": "d2-performance-issues/blocking-chain"
     },
     {
       "id": "d2-perf-0020",
@@ -346,15 +356,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Three missing-index suggestions exist: (CustomerId) INCLUDE (Total), (CustomerId) INCLUDE (OrderDate), (CustomerId, OrderDate). What's the best action?" },
       "options": [
-        { "id": "a", "text": { "en": "Create one consolidated index, e.g. (CustomerId, OrderDate) INCLUDE (Total)" } },
-        { "id": "b", "text": { "en": "Create all three as suggested" } },
-        { "id": "c", "text": { "en": "Ignore all of them" } },
-        { "id": "d", "text": { "en": "Create a clustered columnstore" } }
+        { "id": "a", "text": { "en": "One index: (CustomerId, OrderDate) INCLUDE (Total)" } },
+        { "id": "b", "text": { "en": "One index: (OrderDate, CustomerId) INCLUDE (Total)" } },
+        { "id": "c", "text": { "en": "One index: (CustomerId) INCLUDE (Total)" } },
+        { "id": "d", "text": { "en": "Three indexes, as the views suggest them" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Overlapping suggestions should be merged to cover the queries with one index, limiting write overhead. Blindly creating all of them multiplies maintenance cost." },
+      "explanation": { "en": "It covers all three suggestions with one index to maintain. With OrderDate first ([[b]]) a search by customer can't seek, the third one ([[c]]) has no OrderDate, and three indexes ([[d]]) make each write slower." },
       "example": { "en": "Verify with the queries' plans after creating it." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/tune-nonclustered-missing-index-suggestions"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/tune-nonclustered-missing-index-suggestions"],
+      "diagram": "d2-performance-issues/index-column-order"
     },
     {
       "id": "d2-perf-0022",
@@ -362,13 +373,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why do missing indexes increase both blocking and deadlocks?" },
       "options": [
-        { "id": "a", "text": { "en": "Scans read and lock far more rows/pages than seeks, increasing lock overlap and duration" } },
-        { "id": "b", "text": { "en": "Indexes hold no locks" } },
-        { "id": "c", "text": { "en": "Missing indexes disable RCSI" } },
-        { "id": "d", "text": { "en": "They don't" } }
+        { "id": "a", "text": { "en": "A statement reads and locks more rows" } },
+        { "id": "b", "text": { "en": "A statement runs with a stricter isolation" } },
+        { "id": "c", "text": { "en": "A statement cannot use row versions" } },
+        { "id": "d", "text": { "en": "A statement waits for new statistics" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "An UPDATE that scans 1M rows to change 1 must examine (and under locking isolation, lock) many rows; more locks held longer means more contention. Indexes narrow the footprint." },
+      "explanation": { "en": "An update that scans a million rows touches the rows of many others, and for longer. The isolation level ([[b]]) and row versions ([[c]]) are settings and don't depend on indexes, and waiting for statistics ([[d]]) doesn't lock rows of others." },
       "example": { "en": "Indexing the WHERE column of a frequent UPDATE often fixes 'random' deadlocks." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
     },
@@ -378,13 +389,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two actions reduce blocking caused by a large nightly UPDATE on a busy table? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Process the update in small batches with separate transactions" } },
-        { "id": "b", "text": { "en": "Ensure an index supports the UPDATE's WHERE clause" } },
-        { "id": "c", "text": { "en": "Run it inside one huge transaction with SERIALIZABLE" } },
-        { "id": "d", "text": { "en": "Add a TABLOCKX hint" } }
+        { "id": "a", "text": { "en": "Update the rows in small batches" } },
+        { "id": "b", "text": { "en": "Add an index for the condition" } },
+        { "id": "c", "text": { "en": "Use one SERIALIZABLE transaction" } },
+        { "id": "d", "text": { "en": "Add the hint TABLOCKX to the table" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Batches avoid lock escalation and long-held locks; indexes reduce rows touched. SERIALIZABLE and TABLOCKX maximize blocking." },
+      "explanation": { "en": "Small batches avoid a table lock, and with an index fewer rows are read. A single strict transaction ([[c]]) keeps all locks until the end, and TABLOCKX ([[d]]) locks the whole table on purpose." },
       "example": { "en": "UPDATE TOP (2000) … WHERE Processed = 0 in a loop." },
       "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
     },
@@ -410,13 +421,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why should foreign key columns usually be indexed?" },
       "options": [
-        { "id": "a", "text": { "en": "Joins and parent deletes/updates must find child rows; without an index they scan the child table, causing slowness and blocking" } },
-        { "id": "b", "text": { "en": "FKs don't work without indexes" } },
-        { "id": "c", "text": { "en": "To enable TDE" } },
-        { "id": "d", "text": { "en": "It's required by Query Store" } }
+        { "id": "a", "text": { "en": "Joins and parent deletes find child rows faster" } },
+        { "id": "b", "text": { "en": "The foreign key is not checked without an index" } },
+        { "id": "c", "text": { "en": "The foreign key cannot be created without an index" } },
+        { "id": "d", "text": { "en": "The server creates one anyway, with a random name" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FKs are valid without indexes, but parent operations and joins pay for scans. SQL Server doesn't create FK indexes automatically." },
+      "explanation": { "en": "Without it, a delete in the parent table scans the child table. The key is checked in each case ([[b]]), it can be created without an index ([[c]]), and SQL Server doesn't add one by itself ([[d]])." },
       "example": { "en": "Deleting one customer scanned 100M orders until IX_Orders_CustomerId was created." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints"]
     },
@@ -441,15 +452,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A .NET app passes a string parameter to a VARCHAR column filter and the query scans instead of seeks. What's the most effective fix in the app?" },
       "options": [
-        { "id": "a", "text": { "en": "Specify SqlDbType.VarChar with the correct size for the parameter" } },
-        { "id": "b", "text": { "en": "Wrap the column in CONVERT" } },
-        { "id": "c", "text": { "en": "Use string concatenation instead of parameters" } },
-        { "id": "d", "text": { "en": "Add NOLOCK" } }
+        { "id": "a", "text": { "en": "Set the parameter type to SqlDbType.VarChar" } },
+        { "id": "b", "text": { "en": "Set the parameter type to SqlDbType.NVarChar" } },
+        { "id": "c", "text": { "en": "Convert the column to NVARCHAR in the query" } },
+        { "id": "d", "text": { "en": "Write the value into the text of the query" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": ".NET strings map to NVARCHAR by default; comparing NVARCHAR to a VARCHAR column converts the column (implicit conversion), blocking seeks. Matching the type fixes it. Concatenation causes injection and plan cache bloat." },
+      "explanation": { "en": "A .NET string is sent as NVARCHAR, and then the column has to be converted. NVarChar ([[b]]) is the type that causes the problem, a conversion of the column ([[c]]) prevents seeks, and a value in the text ([[d]]) opens the door to SQL injection." },
       "example": { "en": "In Dapper: new DbString { Value = s, IsAnsi = true, Length = 20 }." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql"],
+      "diagram": "d2-performance-issues/sargable-rewrites"
     },
     {
       "id": "d2-perf-0028",
@@ -465,7 +477,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Observe, find the root, mitigate the incident, then prevent recurrence. Killing random blocked sessions doesn't help." },
       "example": { "en": "Capture the head blocker's SQL text before killing it for the post-incident review." },
-      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
+      "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"],
+      "diagram": "d2-performance-issues/blocking-chain"
     },
     {
       "id": "d2-perf-0029",
@@ -473,13 +486,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What does SET LOCK_TIMEOUT 5000 do?" },
       "options": [
-        { "id": "a", "text": { "en": "A statement waiting for a lock longer than 5 seconds fails with error 1222 instead of waiting indefinitely" } },
-        { "id": "b", "text": { "en": "Prevents deadlocks" } },
-        { "id": "c", "text": { "en": "Releases all locks after 5 seconds" } },
-        { "id": "d", "text": { "en": "Kills the blocking session" } }
+        { "id": "a", "text": { "en": "A statement stops waiting after 5 seconds" } },
+        { "id": "b", "text": { "en": "A transaction is rolled back after 5 seconds" } },
+        { "id": "c", "text": { "en": "A lock is released after 5 seconds" } },
+        { "id": "d", "text": { "en": "A blocking session is ended after 5 seconds" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LOCK_TIMEOUT bounds how long a statement waits; it raises error 1222. Note it cancels only the statement, not the transaction — handle it explicitly. It doesn't prevent deadlocks or affect other sessions." },
+      "explanation": { "en": "It gets error 1222. The transaction stays open, so the code has to react ([[b]]), the locks of this session are kept ([[c]]), and other sessions aren't affected ([[d]])." },
       "example": { "en": "Default -1 = wait forever." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/set-lock-timeout-transact-sql"]
     },
@@ -489,13 +502,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "An insert-heavy table with an IDENTITY clustered key shows PAGELATCH_EX waits on the last page under very high concurrency. Which feature targets this specific problem?" },
       "options": [
-        { "id": "a", "text": { "en": "OPTIMIZE_FOR_SEQUENTIAL_KEY = ON on the index (or In-Memory OLTP for extreme cases)" } },
-        { "id": "b", "text": { "en": "READ_COMMITTED_SNAPSHOT" } },
-        { "id": "c", "text": { "en": "Query Store hints" } },
-        { "id": "d", "text": { "en": "Increase MAXDOP" } }
+        { "id": "a", "text": { "en": "OPTIMIZE_FOR_SEQUENTIAL_KEY = ON for the index" } },
+        { "id": "b", "text": { "en": "ALLOW_PAGE_LOCKS = OFF for the index" } },
+        { "id": "c", "text": { "en": "READ_COMMITTED_SNAPSHOT ON for the database" } },
+        { "id": "d", "text": { "en": "MAXDOP = 1 for the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Last-page insert contention is latch (not lock) contention; OPTIMIZE_FOR_SEQUENTIAL_KEY smooths it by controlling thread flow, and In-Memory OLTP eliminates latches. RCSI affects locking reads; hints and MAXDOP don't address latches." },
+      "explanation": { "en": "All inserts go to the last page, and the option controls how the threads get there. This is a latch and not a lock, so page locks ([[b]]) and row versions ([[c]]) don't help, and inserts of single rows aren't parallel ([[d]])." },
       "example": { "en": "ALTER INDEX PK_Events ON dbo.Events SET (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON);" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql"]
     },
@@ -525,17 +538,18 @@
       "id": "d2-perf-0032",
       "domain": "secure-optimize-deploy", "topic": "t-performance", "subtopic": "d2-performance-issues",
       "type": "single", "difficulty": "medium",
-      "text": { "en": "A report query sorts 5M rows by OrderDate for one customer each time. Which index removes the sort?" },
+      "text": { "en": "A report query sorts 5M rows by OrderDate for one customer each time. Which index finds the customer with a seek and makes the sort unnecessary?" },
       "options": [
-        { "id": "a", "text": { "en": "(CustomerId, OrderDate) INCLUDE (the selected columns)" } },
-        { "id": "b", "text": { "en": "(OrderDate) only" } },
-        { "id": "c", "text": { "en": "(Total)" } },
-        { "id": "d", "text": { "en": "A hash index" } }
+        { "id": "a", "text": { "en": "(CustomerId, OrderDate)" } },
+        { "id": "b", "text": { "en": "(CustomerId) INCLUDE (OrderDate)" } },
+        { "id": "c", "text": { "en": "(OrderDate) INCLUDE (CustomerId)" } },
+        { "id": "d", "text": { "en": "(OrderDate, CustomerId)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "With CustomerId first (equality) and OrderDate second, the rows for a customer are already ordered by date in the index — no sort needed. OrderDate alone requires filtering; Total is unrelated; hash indexes are unordered." },
+      "explanation": { "en": "The rows of one customer are together and already in the order of the date. As an included column ([[b]]) the date isn't sorted, and with OrderDate first ([[c,d]]) the customer can't be found with a seek." },
       "example": { "en": "Equality columns first, then ORDER BY columns, then INCLUDE." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"],
+      "diagram": "d2-performance-issues/index-column-order"
     },
     {
       "id": "d2-perf-0033",
@@ -558,15 +572,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which approach reduces log-write saturation in Azure SQL Database caused by an app inserting rows one at a time with autocommit?" },
       "options": [
-        { "id": "a", "text": { "en": "Batch inserts in explicit transactions or use bulk APIs/table-valued parameters" } },
-        { "id": "b", "text": { "en": "Use NOLOCK" } },
-        { "id": "c", "text": { "en": "Add more nonclustered indexes" } },
-        { "id": "d", "text": { "en": "Increase MAXDOP" } }
+        { "id": "a", "text": { "en": "Insert many rows in one transaction" } },
+        { "id": "b", "text": { "en": "Insert the rows with a NOLOCK hint" } },
+        { "id": "c", "text": { "en": "Insert the rows with a higher MAXDOP" } },
+        { "id": "d", "text": { "en": "Insert each row in its own procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Each autocommit transaction forces a log flush; batching amortizes flushes. More indexes add log volume; NOLOCK and MAXDOP don't affect logging." },
+      "explanation": { "en": "Each commit waits until the log is written, so fewer commits mean less waiting. Bulk APIs and table-valued parameters help too. NOLOCK ([[b]]) and MAXDOP ([[c]]) don't change the log, and with one procedure per row ([[d]]) there are as many commits as before." },
       "example": { "en": "SqlBulkCopy or a TVP inserting 1,000 rows per call." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-logical-server"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-logical-server"],
+      "diagram": "d2-performance-issues/resource-limit"
     },
     {
       "id": "d2-perf-0035",
@@ -590,13 +605,13 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "A vector search query is slow. The table has 5M rows with embeddings and no vector index; the query uses VECTOR_DISTANCE in ORDER BY with TOP 10. Which two actions improve latency? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Create a DiskANN vector index and query with VECTOR_SEARCH (TOP … WITH APPROXIMATE)" } },
-        { "id": "b", "text": { "en": "Apply selective relational filters first (e.g. category) to reduce candidates when exact search is required" } },
-        { "id": "c", "text": { "en": "Add a B-tree index on the vector column" } },
-        { "id": "d", "text": { "en": "Use NOLOCK" } }
+        { "id": "a", "text": { "en": "Create a vector index and use VECTOR_SEARCH" } },
+        { "id": "b", "text": { "en": "Filter by category before the exact search" } },
+        { "id": "c", "text": { "en": "Create a B-tree index on the vector column" } },
+        { "id": "d", "text": { "en": "Add the hint NOLOCK to the exact search" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Exact search computes distance for every row; an ANN index (DiskANN) avoids that. If exact results are required, reduce the candidate set with selective predicates. Vector columns can't be B-tree keys, and NOLOCK doesn't reduce computation." },
+      "explanation": { "en": "The exact search calculates the distance for each row, so use an approximate index or fewer rows. A B-tree index isn't possible on a vector column ([[c]]), and NOLOCK ([[d]]) doesn't save any calculation." },
       "example": { "en": "CREATE VECTOR INDEX vix ON dbo.Docs(Embedding) WITH (METRIC = 'cosine', TYPE = 'diskann');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors"]
     },
@@ -606,13 +621,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure calls sp_invoke_external_rest_endpoint inside a transaction that also updates rows. Users see long blocking. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "Locks from the updates are held while waiting for the external HTTP call to finish" } },
-        { "id": "b", "text": { "en": "HTTP calls lock the whole database" } },
-        { "id": "c", "text": { "en": "REST calls disable RCSI" } },
-        { "id": "d", "text": { "en": "It's caused by statistics" } }
+        { "id": "a", "text": { "en": "The locks are held until the call returns" } },
+        { "id": "b", "text": { "en": "The call takes a lock on the whole database" } },
+        { "id": "c", "text": { "en": "The call turns off row versions for others" } },
+        { "id": "d", "text": { "en": "The call makes the statistics out of date" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "External calls add unpredictable latency; inside a transaction they extend lock duration. Call external services outside transactions (or asynchronously) and keep transactions short." },
+      "explanation": { "en": "The other service can be slow, and the transaction waits for it. Do the call before or after the transaction. The call itself takes no locks ([[b]]), and it changes neither row versions ([[c]]) nor statistics ([[d]])." },
       "example": { "en": "Get the embedding first, then open a short transaction to write the result." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql"]
     },
@@ -667,13 +682,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A deadlock graph shows a single session with multiple threads (exchange event / parallel query) deadlocking with itself. What's a common mitigation?" },
       "options": [
-        { "id": "a", "text": { "en": "Reduce parallelism for that query (MAXDOP hint) and/or improve indexing to avoid large parallel scans" } },
-        { "id": "b", "text": { "en": "Enable SERIALIZABLE" } },
-        { "id": "c", "text": { "en": "Use more cursors" } },
-        { "id": "d", "text": { "en": "Disable the transaction log" } }
+        { "id": "a", "text": { "en": "A lower MAXDOP for this query" } },
+        { "id": "b", "text": { "en": "A higher MAXDOP for this query" } },
+        { "id": "c", "text": { "en": "A lower DEADLOCK_PRIORITY for this session" } },
+        { "id": "d", "text": { "en": "A SERIALIZABLE level for this session" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Intra-query parallelism deadlocks involve parallel threads; lowering DOP or giving the query a cheaper plan (seek instead of big parallel scan) avoids them. Other options make things worse or are impossible." },
+      "explanation": { "en": "The threads of one query wait for each other, so fewer threads or a better index help. More threads ([[b]]) make it more likely, a priority ([[c]]) chooses between sessions and there's only one here, and SERIALIZABLE ([[d]]) adds locks." },
       "example": { "en": "Apply via Query Store hint: OPTION(MAXDOP 1) for that query." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"]
     },
@@ -683,13 +698,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which practice keeps transactions short in application code?" },
       "options": [
-        { "id": "a", "text": { "en": "Do all reads/validation and external calls before BEGIN TRAN; include only the necessary writes inside" } },
-        { "id": "b", "text": { "en": "Open the transaction when the user opens a form" } },
-        { "id": "c", "text": { "en": "Commit once per day" } },
-        { "id": "d", "text": { "en": "Use nested transactions everywhere" } }
+        { "id": "a", "text": { "en": "Read and call other services before BEGIN TRAN" } },
+        { "id": "b", "text": { "en": "Read and call other services after BEGIN TRAN" } },
+        { "id": "c", "text": { "en": "Begin the transaction when the user opens a form" } },
+        { "id": "d", "text": { "en": "Commit all changes of a user once at the end" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Minimize the time locks are held: prepare outside, write inside, commit quickly. Long-lived and user-driven transactions are blocking factories." },
+      "explanation": { "en": "The transaction then has only the writes. Work inside it ([[b]]) keeps the locks for longer, a user can leave a form open for hours ([[c]]), and collecting changes ([[d]]) makes one long transaction." },
       "example": { "en": "Validate inventory and call the payment API first; then a 5 ms transaction writes the order." },
       "sources": ["https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/understand-resolve-blocking"]
     },
@@ -706,7 +721,8 @@
       "answerMap": { "s1": "no", "s2": "yes", "s3": "yes" },
       "explanation": { "en": "Indexes cost writes and storage; balance is key. Equality-then-range order maximizes seek selectivity, and covering indexes avoid lookups." },
       "example": { "en": "(TenantId, CreatedAt) INCLUDE (Status, Total)." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"],
+      "diagram": "d2-performance-issues/index-column-order"
     },
     {
       "id": "d2-perf-0043",
@@ -722,7 +738,8 @@
       "answer": ["a"],
       "explanation": { "en": "Hyperscale supports very large databases (up to 128 TB) with high log throughput and fast scaling. Basic is tiny; serverless targets intermittent use; fewer vCores reduces capacity." },
       "example": { "en": "Tune first — tier changes are for genuinely efficient workloads hitting limits." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale"],
+      "diagram": "d2-performance-issues/resource-limit"
     },
     {
       "id": "d2-perf-0044",
@@ -752,13 +769,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which index design suits a table queried mainly by WHERE IsActive = 1 (5% of rows) and ORDER BY Name?" },
       "options": [
-        { "id": "a", "text": { "en": "A filtered index on (Name) WHERE IsActive = 1, including needed columns" } },
-        { "id": "b", "text": { "en": "An index on (IsActive) only" } },
-        { "id": "c", "text": { "en": "No index" } },
-        { "id": "d", "text": { "en": "A clustered columnstore" } }
+        { "id": "a", "text": { "en": "(Name) WHERE IsActive = 1" } },
+        { "id": "b", "text": { "en": "(Name) WHERE IsActive = 0" } },
+        { "id": "c", "text": { "en": "(IsActive) INCLUDE (Name)" } },
+        { "id": "d", "text": { "en": "(IsActive), without other columns" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A filtered index stores only active rows already ordered by Name — small and directly useful. A bit-column index is unselective; columnstore targets analytics." },
+      "explanation": { "en": "This filtered index is small and already sorted by name. The second one ([[b]]) has the wrong rows, with Name as an included column ([[c]]) a sort is needed, and without Name ([[d]]) lookups are needed as well." },
       "example": { "en": "CREATE INDEX IX_Active_Name ON dbo.Users(Name) INCLUDE (Email) WHERE IsActive = 1;" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes"]
     },
@@ -768,13 +785,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why might a query using a scalar UDF in the SELECT list over millions of rows be slow on older compatibility levels?" },
       "options": [
-        { "id": "a", "text": { "en": "The UDF executes row by row and prevents parallelism; scalar UDF inlining (compat 150+) can fix eligible UDFs" } },
-        { "id": "b", "text": { "en": "UDFs encrypt each row" } },
-        { "id": "c", "text": { "en": "UDFs always cause deadlocks" } },
-        { "id": "d", "text": { "en": "UDFs disable indexes database-wide" } }
+        { "id": "a", "text": { "en": "It runs once per row and prevents parallelism" } },
+        { "id": "b", "text": { "en": "It runs once per row in its own transaction" } },
+        { "id": "c", "text": { "en": "It is compiled again for each row" } },
+        { "id": "d", "text": { "en": "It locks the table while it runs" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Non-inlined scalar UDFs run per row and serialize the plan. Upgrading compatibility or rewriting as inline expressions/TVFs helps." },
+      "explanation": { "en": "From level 150 on, SQL Server can build many of these functions into the query. There's no separate transaction ([[b]]), the plan of the function is used again ([[c]]), and a function doesn't lock the table ([[d]])." },
       "example": { "en": "Check sys.sql_modules.is_inlineable." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining"]
     },
@@ -784,13 +801,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two signals suggest an index should be added? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "A frequent query scans a large table to return a handful of rows" } },
-        { "id": "b", "text": { "en": "Key lookups execute thousands of times for a hot query" } },
-        { "id": "c", "text": { "en": "The table is written constantly and rarely read" } },
-        { "id": "d", "text": { "en": "The query already performs a covering seek" } }
+        { "id": "a", "text": { "en": "A query scans a large table for few rows" } },
+        { "id": "b", "text": { "en": "A key lookup runs thousands of times" } },
+        { "id": "c", "text": { "en": "A table is written often and read rarely" } },
+        { "id": "d", "text": { "en": "A query seeks in an index that covers it" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Large scans for few rows and repeated lookups point at missing or non-covering indexes. Write-heavy, read-rare tables and already-covered queries don't need more indexes." },
+      "explanation": { "en": "In both cases a suitable index saves many reads. For a table with many writes ([[c]]) an index adds cost with little use, and a covering seek ([[d]]) is already as good as it gets." },
       "example": { "en": "Weigh read benefit vs write cost for every new index." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"]
     },
@@ -800,13 +817,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With Accelerated Database Recovery enabled, what changes when you KILL a session that ran a huge update for an hour?" },
       "options": [
-        { "id": "a", "text": { "en": "Rollback completes almost instantly instead of taking about as long as the work done" } },
-        { "id": "b", "text": { "en": "The update is committed instead" } },
-        { "id": "c", "text": { "en": "Locks are kept forever" } },
-        { "id": "d", "text": { "en": "Nothing changes" } }
+        { "id": "a", "text": { "en": "The rollback is finished almost at once" } },
+        { "id": "b", "text": { "en": "The rollback takes as long as the update" } },
+        { "id": "c", "text": { "en": "The changes are committed instead" } },
+        { "id": "d", "text": { "en": "The locks stay until the server restarts" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "ADR's persistent version store allows logical revert, so rollbacks no longer replay the entire log. Work is never committed by KILL." },
+      "explanation": { "en": "The old row versions are still there, so nothing has to be undone step by step. Without the feature the rollback could take about as long as the work ([[b]]), KILL never commits ([[c]]), and the locks are released ([[d]])." },
       "example": { "en": "Without ADR, KILL WITH STATUSONLY may show hours of remaining rollback." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/accelerated-database-recovery-concepts"]
     },
@@ -832,13 +849,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "After enabling optimized locking in Azure SQL Database, which benefit should you expect for a workload with many concurrent single-row updates on different rows?" },
       "options": [
-        { "id": "a", "text": { "en": "Less lock memory, fewer lock escalations and reduced blocking between updates on different rows" } },
-        { "id": "b", "text": { "en": "Elimination of all writer/writer conflicts on the same row" } },
-        { "id": "c", "text": { "en": "Faster backups" } },
-        { "id": "d", "text": { "en": "Automatic index creation" } }
+        { "id": "a", "text": { "en": "Less blocking between updates of different rows" } },
+        { "id": "b", "text": { "en": "No blocking between updates of the same row" } },
+        { "id": "c", "text": { "en": "Faster queries, because indexes are created" } },
+        { "id": "d", "text": { "en": "Faster backups, because the log is smaller" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TID locking and LAQ reduce held row locks and blocking for updates on different rows. Two writers on the SAME row still conflict. It's unrelated to backups or indexing." },
+      "explanation": { "en": "Fewer locks are held, and a table lock is less likely. Two updates of the same row still wait for each other ([[b]]), and the feature creates no indexes ([[c]]) and doesn't change backups ([[d]])." },
       "example": { "en": "Check with SELECT DATABASEPROPERTYEX(DB_NAME(), 'IsOptimizedLockingOn');" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"]
     }

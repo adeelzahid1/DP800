@@ -1,0 +1,268 @@
+{
+  "subtopic": "d2-testing-deployment",
+  "diagrams": [
+    {
+      "id": "faketable",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "What tSQLt.FakeTable does", "roman": "tSQLt.FakeTable kya karta hai" },
+      "summary": {
+        "en": "The test gets an **empty copy without constraints**, and at the end everything rolls back.",
+        "roman": "Test ko **constraints ke baghair khaali copy** milti hai, aur aakhir mein sab rollback ho jata hai."
+      },
+      "tables": [
+        {
+          "id": "o",
+          "title": { "en": "Real dbo.OrderLines", "roman": "Asal dbo.OrderLines" },
+          "columns": ["OrderId", "Qty", "Price"],
+          "rows": [["1", "2", "10.00"], ["1", "1", "5.00"], ["…", "…", "…"]]
+        },
+        {
+          "id": "f",
+          "title": { "en": "During the test", "roman": "Test ke dauran" },
+          "columns": ["OrderId", "Qty", "Price"],
+          "rows": [["7", "3", "10.00"]]
+        },
+        {
+          "id": "a",
+          "title": "tSQLt.AssertEquals",
+          "columns": [{ "en": "Expected", "roman": "Expected" }, { "en": "Actual", "roman": "Actual" }],
+          "rows": [["30.00", "30.00"]]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "The real table has many rows, foreign keys and required columns.",
+            "roman": "Asal table mein bohat rows, foreign keys aur zaroori columns hain."
+          },
+          "on": ["o"]
+        },
+        {
+          "text": {
+            "en": "Arrange: FakeTable swaps it for an empty copy. The test inserts only the row it needs.",
+            "roman": "Arrange: FakeTable usay khaali copy se badalta hai. Test sirf zaroori row dalta hai."
+          },
+          "on": ["f"],
+          "show": ["f"]
+        },
+        {
+          "text": {
+            "en": "Act and assert: call the function, compare the result with 30.00.",
+            "roman": "Act aur assert: function chalayein, nateeja 30.00 se milayein."
+          },
+          "on": ["f", "a.r1:ok"],
+          "show": ["a.r1"]
+        },
+        {
+          "text": {
+            "en": "Afterwards the transaction rolls back. The real table was never touched.",
+            "roman": "Is ke baad transaction rollback. Asal table ko haath bhi nahi laga."
+          },
+          "on": ["o:ok"]
+        }
+      ]
+    },
+    {
+      "id": "schema-drift",
+      "section": 1,
+      "kind": "graph",
+      "title": { "en": "How drift appears and what to do", "roman": "Drift kaise aata hai aur kya karein" },
+      "summary": {
+        "en": "Someone changes production by hand. **Bring it into source** or lose it at the next deployment.",
+        "roman": "Koi haath se production badal deta hai. **Usay source mein layein** warna agli deployment par gaya."
+      },
+      "height": 185,
+      "nodes": [
+        { "id": "s", "x": 55, "y": 45, "label": { "en": "Source (Git)", "roman": "Source (Git)" }, "w": 92, "h": 38, "tone": "primary" },
+        { "id": "p", "x": 265, "y": 45, "label": { "en": "Production", "roman": "Production" }, "shape": "db", "w": 84, "h": 44, "tone": "ok" },
+        {
+          "id": "h",
+          "x": 265,
+          "y": 145,
+          "label": { "en": "Hotfix index", "roman": "Hotfix index" },
+          "w": 96,
+          "h": 36,
+          "tone": "err",
+          "note": { "en": "by hand", "roman": "haath se" }
+        },
+        {
+          "id": "r",
+          "x": 57,
+          "y": 145,
+          "label": "DriftReport",
+          "w": 112,
+          "h": 38,
+          "tone": "warn",
+          "note": { "en": "or schema compare", "roman": "ya schema compare" }
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "s", "to": "p", "label": { "en": "publish", "roman": "publish" } },
+        { "id": "e2", "from": "h", "to": "p", "tone": "err" },
+        { "id": "e3", "from": "p", "to": "r", "label": { "en": "compare", "roman": "muqabla" }, "tone": "warn", "dashed": true },
+        { "id": "e4", "from": "r", "to": "s", "label": { "en": "PR", "roman": "PR" }, "tone": "ok", "dx": 14 }
+      ],
+      "steps": [
+        {
+          "text": { "en": "After a deployment, source and production are equal.", "roman": "Deployment ke baad source aur production barabar hain." },
+          "on": ["s", "e1", "p"]
+        },
+        {
+          "text": {
+            "en": "At night somebody adds an index directly. Now they differ: drift.",
+            "roman": "Raat ko koi seedha index bana deta hai. Ab farq hai: drift."
+          },
+          "on": ["h", "e2"]
+        },
+        {
+          "text": {
+            "en": "Detect it before the next deployment. `BlockWhenDriftDetected` can stop the publish.",
+            "roman": "Agli deployment se pehle pakrein. `BlockWhenDriftDetected` publish ko rok sakta hai."
+          },
+          "on": ["e3", "r"]
+        },
+        {
+          "text": {
+            "en": "A useful change goes into the project with a pull request. Everything else is overwritten.",
+            "roman": "Kaam ka change pull request se project mein aata hai. Baqi overwrite ho jata hai."
+          },
+          "on": ["e4", "s"]
+        }
+      ]
+    },
+    {
+      "id": "pipeline-end-to-end",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "One artifact through the whole pipeline", "roman": "Poori pipeline mein ek artifact" },
+      "summary": {
+        "en": "Build **once**, deploy the same dacpac many times. Production gets what was tested.",
+        "roman": "**Ek baar** build, wahi dacpac baar baar deploy. Production ko wahi milta hai jo test hua."
+      },
+      "nodes": [
+        {
+          "id": "p",
+          "label": { "en": "Pull request", "roman": "Pull request" },
+          "note": { "en": "build + unit tests", "roman": "build + unit tests" },
+          "tone": "primary"
+        },
+        { "id": "m", "label": { "en": "Merge", "roman": "Merge" }, "note": { "en": "dacpac is stored", "roman": "dacpac save" }, "tone": "accent" },
+        {
+          "id": "t",
+          "label": { "en": "Test", "roman": "Test" },
+          "note": { "en": "integration tests", "roman": "integration tests" },
+          "tone": "primary"
+        },
+        {
+          "id": "a",
+          "label": { "en": "Approval", "roman": "Approval" },
+          "note": { "en": "required reviewers", "roman": "required reviewers" },
+          "tone": "warn"
+        },
+        {
+          "id": "r",
+          "label": { "en": "Production", "roman": "Production" },
+          "note": { "en": "same dacpac, smoke test", "roman": "wahi dacpac, smoke test" },
+          "tone": "ok"
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Fast checks on every pull request. Required status checks block a red one.",
+            "roman": "Har pull request par tez checks. Required status checks red ko rok dete hain."
+          },
+          "on": ["p"]
+        },
+        {
+          "text": { "en": "After the merge the pipeline builds one artifact.", "roman": "Merge ke baad pipeline ek artifact banati hai." },
+          "on": ["m"]
+        },
+        { "text": { "en": "It is deployed to a real test database first.", "roman": "Pehle asal test database par deploy hota hai." }, "on": ["t"] },
+        {
+          "text": { "en": "The production environment waits for a person.", "roman": "Production environment insaan ka intezar karta hai." },
+          "on": ["a"]
+        },
+        {
+          "text": {
+            "en": "Same file, other publish profile. Never rebuild for production.",
+            "roman": "Wahi file, doosra publish profile. Production ke liye dobara build na karein."
+          },
+          "on": ["r"]
+        }
+      ]
+    },
+    {
+      "id": "pipeline-gates",
+      "section": 3,
+      "kind": "nest",
+      "title": { "en": "Who stops what, and where", "roman": "Kaun kya aur kahan rokta hai" },
+      "summary": {
+        "en": "Branch rules guard **main**. Environment rules guard **production**.",
+        "roman": "Branch rules **main** ki, environment rules **production** ki hifazat karte hain."
+      },
+      "boxes": [
+        {
+          "id": "x",
+          "label": { "en": "A change on its way", "roman": "Raaste mein ek change" },
+          "dir": "row",
+          "children": [
+            {
+              "id": "m",
+              "label": { "en": "Before main", "roman": "main se pehle" },
+              "note": { "en": "ruleset", "roman": "ruleset" },
+              "tone": "primary",
+              "children": [
+                { "id": "m1", "label": { "en": "pull request + approvals", "roman": "pull request + approvals" } },
+                { "id": "m2", "label": { "en": "required status checks", "roman": "required status checks" } },
+                { "id": "m3", "label": "CODEOWNERS" }
+              ]
+            },
+            {
+              "id": "p",
+              "label": { "en": "Before production", "roman": "production se pehle" },
+              "note": "environment",
+              "tone": "ok",
+              "children": [
+                { "id": "p1", "label": { "en": "required reviewers", "roman": "required reviewers" } },
+                { "id": "p2", "label": "wait timer" },
+                { "id": "p3", "label": { "en": "only from main", "roman": "sirf main se" } }
+              ]
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "Nobody pushes directly to main. Build and tests must be green.",
+            "roman": "main par koi seedha push nahi karta. Build aur tests green hone chahiye."
+          },
+          "on": ["m", "m1", "m2"]
+        },
+        {
+          "text": {
+            "en": "Files under `/src/Database/` need an approval by the DBA team.",
+            "roman": "`/src/Database/` ki files ke liye DBA team ki approval chahiye."
+          },
+          "on": ["m3"]
+        },
+        {
+          "text": {
+            "en": "The deployment job pauses until a person approves it, or until the timer ends.",
+            "roman": "Deployment job tab tak rukti hai jab tak insaan approve na kare ya timer khatam na ho."
+          },
+          "on": ["p", "p1", "p2"]
+        },
+        {
+          "text": {
+            "en": "Other branches cannot deploy, and they never see the production secrets.",
+            "roman": "Doosri branches deploy nahi kar saktin, aur production secrets nahi dekh saktin."
+          },
+          "on": ["p3"]
+        }
+      ]
+    }
+  ]
+}

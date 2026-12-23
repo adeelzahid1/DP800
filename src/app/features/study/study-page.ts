@@ -21,13 +21,16 @@ import {
   QuestionBank,
   QuestionType,
 } from '../../core/models/content.models';
+import { Diagram as DiagramData } from '../../core/models/diagram.models';
 import { ContentService, SubtopicRef } from '../../core/services/content.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { ShortcutsService } from '../../core/services/shortcuts.service';
+import { groupBySection } from '../../core/utils/diagram';
 import { createRng, shuffled } from '../../core/utils/rng';
 import { parseDateInput } from '../../core/utils/study-plan';
 import { CodeBlock } from '../../shared/code-block';
+import { Diagram } from '../../shared/diagram/diagram';
 import { RichText } from '../../shared/rich-text';
 import { QuestionCard } from './questions/question-card';
 import { TopicTree } from './topic-tree';
@@ -51,7 +54,7 @@ const NEXT_BATCH = 8;
 @Component({
   selector: 'app-study-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RichText, CodeBlock, QuestionCard, TopicTree, Loader],
+  imports: [RouterLink, RichText, CodeBlock, Diagram, QuestionCard, TopicTree, Loader],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -73,6 +76,8 @@ export class StudyPage {
 
   protected readonly lesson = signal<Lesson | null>(null);
   protected readonly bank = signal<QuestionBank | null>(null);
+  private readonly diagrams = signal<DiagramData[]>([]);
+  protected readonly diagramsBySection = computed(() => groupBySection(this.diagrams()));
   protected readonly loading = signal(true);
   protected readonly drawerOpen = signal(false);
   protected readonly currentIndex = signal(0);
@@ -180,11 +185,13 @@ export class StudyPage {
       void Promise.all([
         this.content.getLesson(sub).catch(() => null),
         this.content.getBank(sub).catch(() => null),
-      ]).then(([lesson, bank]) => {
+        this.content.getDiagrams(sub).catch(() => []),
+      ]).then(([lesson, bank, diagrams]) => {
         // Ignore stale loads after further navigation.
         if (this.ref()?.subtopic.id !== sub.id) return;
         this.lesson.set(lesson);
         this.bank.set(bank);
+        this.diagrams.set(diagrams);
         this.loading.set(false);
       });
     });

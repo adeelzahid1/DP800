@@ -16,13 +16,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Users search a catalog mainly by exact model numbers such as \"Model XR-500\". Which approach fits best?" },
       "options": [
-        { "id": "a", "text": { "en": "Full-text search (or exact matching on the code column)" } },
-        { "id": "b", "text": { "en": "Semantic vector search only" } },
-        { "id": "c", "text": { "en": "Image similarity search" } },
-        { "id": "d", "text": { "en": "LIKE '%XR%' on every column" } }
+        { "id": "a", "text": { "en": "Full-text search, or an exact match on the code column" } },
+        { "id": "b", "text": { "en": "Vector search on embeddings of the product description" } },
+        { "id": "c", "text": { "en": "Vector search on embeddings of the model numbers" } },
+        { "id": "d", "text": { "en": "LIKE with a wildcard on both sides of the number" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "When users know the exact words or codes, keyword search is precise and fast. Vector search captures meaning and can blur near-identical codes, images are irrelevant, and LIKE with leading wildcards scans and doesn't rank." },
+      "explanation": { "en": "When users know the exact words or codes, keyword search is precise and fast. Embeddings capture meaning ([[b]]) and can blur nearly identical codes such as XR-500 and XR-550 ([[c]]). LIKE with a leading wildcard ([[d]]) scans the table and doesn't rank." },
       "example": { "en": "WHERE CONTAINS(Name, '\"XR-500\"')" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
     },
@@ -40,7 +40,8 @@
       "answer": ["a"],
       "explanation": { "en": "The query describes a need with words that don't appear in the product text; embeddings capture that meaning. Keyword approaches need overlapping words, and a B-tree index doesn't understand language." },
       "example": { "en": "Embed the query with AI_GENERATE_EMBEDDINGS and run VECTOR_SEARCH." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "f-vectors-basics/meaning-map"
     },
     {
       "id": "d3-ss-0003",
@@ -48,15 +49,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You can't predict whether users will type exact terms or describe concepts, and both signals matter. Which approach should you choose?" },
       "options": [
-        { "id": "a", "text": { "en": "Hybrid search: run full-text and vector search and merge the ranked results" } },
-        { "id": "b", "text": { "en": "Full-text search only" } },
-        { "id": "c", "text": { "en": "Vector search only" } },
-        { "id": "d", "text": { "en": "Alphabetical sorting" } }
+        { "id": "a", "text": { "en": "Run full-text and vector search and merge the two ranked results" } },
+        { "id": "b", "text": { "en": "Run full-text search with a large thesaurus that covers the concepts" } },
+        { "id": "c", "text": { "en": "Run vector search with a model that has the most dimensions" } },
+        { "id": "d", "text": { "en": "Run vector search on the first word and full-text search on the rest" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hybrid search covers both keyword-focused and concept-focused queries, typically merging with Reciprocal Rank Fusion. Either approach alone misses one style of query." },
+      "explanation": { "en": "Hybrid search covers both keyword-focused and concept-focused queries, typically merging with Reciprocal Rank Fusion. A thesaurus ([[b]]) covers only the synonyms you list, more dimensions ([[c]]) don't guarantee exact matches, and splitting the query by position ([[d]]) has nothing to do with what the words mean." },
       "example": { "en": "\"XR-500 portable cooler\" matches the model number and the concept." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/search-approach"
     },
     {
       "id": "d3-ss-0004",
@@ -64,13 +66,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Support agents search tickets for exact error messages like \"Error 40613 Database is not currently available\". Which approach fits best?" },
       "options": [
-        { "id": "a", "text": { "en": "Full-text phrase search" } },
-        { "id": "b", "text": { "en": "Vector search only" } },
-        { "id": "c", "text": { "en": "Random sampling" } },
-        { "id": "d", "text": { "en": "VECTOR_NORMALIZE" } }
+        { "id": "a", "text": { "en": "Full-text search with the message as a phrase" } },
+        { "id": "b", "text": { "en": "Vector search on embeddings of the messages" } },
+        { "id": "c", "text": { "en": "Hybrid search with a higher weight for the vector results" } },
+        { "id": "d", "text": { "en": "Full-text search with FORMSOF(THESAURUS, …)" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Exact strings and numbers are a keyword task; a phrase query finds them precisely. Vectors may return tickets about similar but different errors, and VECTOR_NORMALIZE isn't a search method." },
+      "explanation": { "en": "Exact strings and numbers are a keyword task; a phrase query finds them precisely. Vectors ([[b]]) may return tickets about similar but different errors, and weighting them higher ([[c]]) makes that worse. A thesaurus ([[d]]) adds synonyms, which an exact message doesn't need." },
       "example": { "en": "CONTAINS(Body, '\"Error 40613\"')" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -81,14 +83,15 @@
       "text": { "en": "Articles are in English, but many users search in Portuguese. Which approach handles this best?" },
       "options": [
         { "id": "a", "text": { "en": "Vector search with a multilingual embedding model" } },
-        { "id": "b", "text": { "en": "Full-text search with LANGUAGE 1033" } },
-        { "id": "c", "text": { "en": "LIKE with the Portuguese words" } },
-        { "id": "d", "text": { "en": "A Portuguese stoplist" } }
+        { "id": "b", "text": { "en": "Full-text search with a Portuguese word breaker" } },
+        { "id": "c", "text": { "en": "Full-text search with an accent-insensitive catalog" } },
+        { "id": "d", "text": { "en": "Vector search with a separate vector index per language" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Multilingual embeddings place equivalent meanings from different languages near each other. Full-text matches words in the indexed language, LIKE matches characters, and stoplists only drop common words." },
+      "explanation": { "en": "Multilingual embeddings place equivalent meanings from different languages near each other. A Portuguese word breaker ([[b]]) splits text into words but doesn't translate them, accent sensitivity ([[c]]) concerns letters like ã and a, and separate indexes ([[d]]) don't help when the articles are all in English." },
       "example": { "en": "\"sapatos impermeáveis\" can match \"waterproof shoes\"." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/02-understand-evaluate-models-sql-database-workloads"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-models-embeddings-with-sql/02-understand-evaluate-models-sql-database-workloads"],
+      "diagram": "d3-search-strategy/search-approach"
     },
     {
       "id": "d3-ss-0006",
@@ -96,15 +99,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why doesn't WHERE Description LIKE '%ride%' satisfy a product search requirement?" },
       "options": [
-        { "id": "a", "text": { "en": "It matches characters only: no inflections (rode, riding), no relevance ranking, and a leading wildcard prevents index seeks" } },
-        { "id": "b", "text": { "en": "LIKE can't be used on nvarchar(max)" } },
-        { "id": "c", "text": { "en": "LIKE requires a full-text index" } },
-        { "id": "d", "text": { "en": "LIKE always returns semantic matches" } }
+        { "id": "a", "text": { "en": "It misses forms like \"rode\", doesn't rank, and has to scan the table" } },
+        { "id": "b", "text": { "en": "It misses forms like \"rides\", because LIKE matches whole words" } },
+        { "id": "c", "text": { "en": "It fails on nvarchar(max) columns, which LIKE can't search" } },
+        { "id": "d", "text": { "en": "It needs a full-text index before it can use a leading wildcard" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "LIKE is a character pattern match: it misses word forms, can't rank, and with a leading % scans every row. It works on nvarchar(max) and doesn't need a full-text index." },
+      "explanation": { "en": "LIKE is a character pattern match: no word forms, no relevance, and a leading % prevents index seeks. It does find \"rides\", because it matches characters, not whole words ([[b]]). It works on nvarchar(max) ([[c]]) and never uses a full-text index ([[d]])." },
       "example": { "en": "FREETEXT(Description, 'ride') also finds 'rides', 'riding' and 'rode'." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/inverted-index"
     },
     {
       "id": "d3-ss-0007",
@@ -112,15 +116,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "How do full-text and vector search typically compare on precision and recall?" },
       "options": [
-        { "id": "a", "text": { "en": "Full-text tends to return fewer, closely matching results (precision); vector search returns more conceptually related results (recall/discovery)" } },
-        { "id": "b", "text": { "en": "Both always return identical results" } },
-        { "id": "c", "text": { "en": "Vector search is always more precise" } },
-        { "id": "d", "text": { "en": "Full-text always has higher recall" } }
+        { "id": "a", "text": { "en": "Full-text favors precision; vector search favors recall and discovery" } },
+        { "id": "b", "text": { "en": "Full-text favors recall and discovery; vector search favors precision" } },
+        { "id": "c", "text": { "en": "Both favor precision; vector search is just faster on large tables" } },
+        { "id": "d", "text": { "en": "Both favor recall; full-text just needs less storage for its index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Keyword matching is strict, so results closely match terms; semantic matching widens the net to related concepts. The right choice depends on whether exact matches or discovery matter more." },
+      "explanation": { "en": "Keyword matching is strict, so its results closely match the terms; semantic matching widens the net to related concepts. It isn't the other way around ([[b]]), and the two approaches don't return the same kind of results ([[c,d]]). Choose by whether exact matches or discovery matter more." },
       "example": { "en": "Legal exact-phrase search → precision; shopping inspiration → recall." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/precision-recall"
     },
     {
       "id": "d3-ss-0008",
@@ -128,13 +133,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What's the main performance trade-off of hybrid search?" },
       "options": [
-        { "id": "a", "text": { "en": "It runs both a full-text and a vector search, so it takes longer than either alone" } },
-        { "id": "b", "text": { "en": "It disables indexes" } },
-        { "id": "c", "text": { "en": "It can only return 10 rows" } },
-        { "id": "d", "text": { "en": "It requires a separate database" } }
+        { "id": "a", "text": { "en": "It runs two searches and a merge, so it takes longer than either alone" } },
+        { "id": "b", "text": { "en": "It locks both indexes while it merges, so updates have to wait longer" } },
+        { "id": "c", "text": { "en": "It skips both indexes while it merges, so it reads the complete table" } },
+        { "id": "d", "text": { "en": "It returns fewer rows than either search, so users have to page more" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Hybrid search improves relevance at the cost of executing two searches and a merge. It uses both index types, has no fixed row limit and runs in the same database." },
+      "explanation": { "en": "Hybrid search improves relevance at the cost of two searches and a fusion step. Merging happens on the results and doesn't lock the indexes ([[b]]), both branches use their index ([[c]]), and the merged list can hold as many rows as you ask for ([[d]])." },
       "example": { "en": "Measure latency for each component and the merge step." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
     },
@@ -144,14 +149,14 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two data preparations are required to offer both full-text and vector search on product descriptions? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "A full-text index on the description column(s)" } },
-        { "id": "b", "text": { "en": "Embeddings stored in a vector column, generated with an embedding model" } },
-        { "id": "c", "text": { "en": "A clustered columnstore index on the description" } },
-        { "id": "d", "text": { "en": "A computed column with LEN(Description)" } },
-        { "id": "e", "text": { "en": "Converting descriptions to XML" } }
+        { "id": "a", "text": { "en": "A full-text index on the description column" } },
+        { "id": "b", "text": { "en": "A vector column with embeddings from a model" } },
+        { "id": "c", "text": { "en": "A columnstore index on the description column" } },
+        { "id": "d", "text": { "en": "A computed column with the description length" } },
+        { "id": "e", "text": { "en": "A JSON index on the description column" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Full-text needs a full-text index; vector search needs stored embeddings (and the same model for queries). Columnstore, length columns and XML don't enable either search." },
+      "explanation": { "en": "Full-text needs a full-text index; vector search needs stored embeddings (and the same model for queries). A columnstore index ([[c]]) is for analytics, the text length ([[d]]) says nothing about content, and a JSON index ([[e]]) is for JSON documents." },
       "example": { "en": "CREATE FULLTEXT INDEX …; ALTER TABLE … ADD DescriptionVector VECTOR(1536);" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
     },
@@ -189,15 +194,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Which index can serve as the KEY INDEX of a full-text index?" },
       "options": [
-        { "id": "a", "text": { "en": "A unique, single-column, non-nullable index (often the primary key)" } },
-        { "id": "b", "text": { "en": "Any nonclustered index" } },
-        { "id": "c", "text": { "en": "A composite unique index on two columns" } },
-        { "id": "d", "text": { "en": "A columnstore index" } }
+        { "id": "a", "text": { "en": "A unique index on one column that does not allow NULL" } },
+        { "id": "b", "text": { "en": "A unique index on two columns that do not allow NULL" } },
+        { "id": "c", "text": { "en": "A nonclustered index on one column that allows duplicates" } },
+        { "id": "d", "text": { "en": "A unique filtered index on one column that allows NULL" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text maps index entries back to rows through a unique, single-column, non-nullable key. Non-unique, composite and columnstore indexes don't qualify." },
+      "explanation": { "en": "Full-text maps index entries back to rows through a unique, single-column, non-nullable key, often the primary key. A composite key ([[b]]), duplicates ([[c]]) and a nullable, filtered index ([[d]]) don't qualify." },
       "example": { "en": "KEY INDEX PK_Products (ProductID INT NOT NULL PRIMARY KEY)" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"],
+      "diagram": "d3-search-strategy/fulltext-setup"
     },
     {
       "id": "d3-ss-0012",
@@ -205,15 +211,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need full-text search on both Name and Description of dbo.Products. How many full-text indexes do you create?" },
       "options": [
-        { "id": "a", "text": { "en": "One full-text index that lists both columns (only one is allowed per table)" } },
-        { "id": "b", "text": { "en": "Two, one per column" } },
-        { "id": "c", "text": { "en": "One per language" } },
-        { "id": "d", "text": { "en": "None; full-text indexes are created automatically" } }
+        { "id": "a", "text": { "en": "One index that lists both of the columns" } },
+        { "id": "b", "text": { "en": "Two indexes, one for each of the columns" } },
+        { "id": "c", "text": { "en": "One index on a computed column that combines both" } },
+        { "id": "d", "text": { "en": "Two catalogs, each with an index on one column" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "A table or indexed view can have only one full-text index, which can cover multiple columns (each with its own LANGUAGE). They're never created automatically." },
+      "explanation": { "en": "A table or indexed view can have only one full-text index, which can cover multiple columns, each with its own LANGUAGE. That rules out two indexes ([[b]]), also in different catalogs ([[d]]). A computed column ([[c]]) isn't needed and would lose the option to search one column." },
       "example": { "en": "CREATE FULLTEXT INDEX ON dbo.Products (Name LANGUAGE 1033, Description LANGUAGE 1033) KEY INDEX PK_Products;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"],
+      "diagram": "d3-search-strategy/fulltext-setup"
     },
     {
       "id": "d3-ss-0013",
@@ -221,13 +228,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's the difference between CONTAINS and FREETEXT?" },
       "options": [
-        { "id": "a", "text": { "en": "CONTAINS gives precise control (terms, phrases, prefixes, proximity, Boolean); FREETEXT matches the meaning of free text more loosely, including inflectional forms automatically" } },
-        { "id": "b", "text": { "en": "FREETEXT performs vector search; CONTAINS performs keyword search" } },
-        { "id": "c", "text": { "en": "CONTAINS works without a full-text index" } },
-        { "id": "d", "text": { "en": "They're identical" } }
+        { "id": "a", "text": { "en": "CONTAINS follows an explicit condition; FREETEXT matches word forms loosely" } },
+        { "id": "b", "text": { "en": "CONTAINS compares words; FREETEXT compares embeddings of the two texts" } },
+        { "id": "c", "text": { "en": "CONTAINS scans the column; FREETEXT needs a full-text index to work" } },
+        { "id": "d", "text": { "en": "CONTAINS returns a relevance score; FREETEXT returns just true or false" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Both use the full-text index. CONTAINS evaluates an explicit search condition; FREETEXT breaks text into words and matches word forms and thesaurus expansions. Neither performs embedding-based semantic search." },
+      "explanation": { "en": "Both use the full-text index. CONTAINS gives precise control (terms, phrases, prefixes, proximity, Boolean); FREETEXT breaks text into words and matches inflectional forms and thesaurus expansions. Neither uses embeddings ([[b]]), both need the index ([[c]]), and both are predicates without a score ([[d]])." },
       "example": { "en": "FREETEXT(Name, 'riding bikes') also finds 'ride' and 'biking'." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -237,13 +244,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "You need full-text results sorted by relevance. Which construct provides a relevance score, and how do you use it?" },
       "options": [
-        { "id": "a", "text": { "en": "CONTAINSTABLE or FREETEXTTABLE: join their [KEY] column to the table's key and ORDER BY [RANK] DESC" } },
-        { "id": "b", "text": { "en": "CONTAINS returns a RANK column directly" } },
-        { "id": "c", "text": { "en": "ORDER BY LEN(Description)" } },
-        { "id": "d", "text": { "en": "sys.dm_fts_index_population" } }
+        { "id": "a", "text": { "en": "CONTAINSTABLE: join on its [KEY] and sort by [RANK] descending" } },
+        { "id": "b", "text": { "en": "CONTAINS: add RANK to the SELECT list and sort by it descending" } },
+        { "id": "c", "text": { "en": "CONTAINSTABLE: join on its [RANK] and sort by [KEY] descending" } },
+        { "id": "d", "text": { "en": "FREETEXT: sort by the number of matched words, returned as COUNT" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The rowset functions return [KEY] and RANK. CONTAINS and FREETEXT are Boolean predicates without scores; text length and population DMVs aren't relevance." },
+      "explanation": { "en": "The rowset functions CONTAINSTABLE and FREETEXTTABLE return [KEY] and [RANK]. [KEY] is for joining and [RANK] for sorting, not the reverse ([[c]]). CONTAINS ([[b]]) and FREETEXT ([[d]]) are Boolean predicates without a score or a word count." },
       "example": { "en": "JOIN FREETEXTTABLE(dbo.Products, Description, @q) AS ft ON p.ProductID = ft.[KEY] ORDER BY ft.[RANK] DESC" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
     },
@@ -253,13 +260,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "How should you interpret the RANK value returned by CONTAINSTABLE?" },
       "options": [
-        { "id": "a", "text": { "en": "A 0–1000 relevance value that's meaningful only for ordering rows within that query" } },
-        { "id": "b", "text": { "en": "A percentage comparable across different queries" } },
-        { "id": "c", "text": { "en": "The row's physical position in the table" } },
-        { "id": "d", "text": { "en": "A cosine distance" } }
+        { "id": "a", "text": { "en": "As a 0–1000 value for ordering rows within that one query" } },
+        { "id": "b", "text": { "en": "As a 0–1000 value for comparing rows of different queries" } },
+        { "id": "c", "text": { "en": "As a 0–100 percentage of the search words that were found" } },
+        { "id": "d", "text": { "en": "As a 1–N position, where 1 is the most relevant row" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "RANK expresses relative relevance within a result set; it isn't comparable across queries or with vector distances, which is why hybrid search fuses ranks (positions) rather than raw scores." },
+      "explanation": { "en": "RANK expresses relative relevance within a result set, so it can't be compared across queries ([[b]]) or with vector distances; that's why hybrid search fuses positions. It isn't a percentage of matched words ([[c]]), and a higher value is better, unlike a position ([[d]])." },
       "example": { "en": "Convert to positions with ROW_NUMBER() OVER (ORDER BY ft.[RANK] DESC) before RRF." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
     },
@@ -277,7 +284,8 @@
       "answer": ["a"],
       "explanation": { "en": "Double quotes inside the condition define a phrase in word order. OR matches either word, the asterisk form isn't a phrase, and FORMSOF matches word forms of one term." },
       "example": { "en": "Phrase search reduces false positives where the words appear separately." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"],
+      "diagram": "d3-search-strategy/contains-patterns"
     },
     {
       "id": "d3-ss-0017",
@@ -285,15 +293,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "CONTAINS(Description, 'light*') doesn't find \"lightweight\". Why?" },
       "options": [
-        { "id": "a", "text": { "en": "A prefix term must be enclosed in double quotes, e.g. '\"light*\"'; otherwise the asterisk isn't treated as a wildcard" } },
-        { "id": "b", "text": { "en": "Prefix searches are unsupported" } },
-        { "id": "c", "text": { "en": "Use % instead of *" } },
-        { "id": "d", "text": { "en": "\"lightweight\" is a stopword" } }
+        { "id": "a", "text": { "en": "A prefix term needs double quotes, as in '\"light*\"'" } },
+        { "id": "b", "text": { "en": "A prefix term needs a percent sign, as in 'light%'" } },
+        { "id": "c", "text": { "en": "A prefix term needs FREETEXT in place of CONTAINS" } },
+        { "id": "d", "text": { "en": "A prefix term needs FORMSOF, as in 'FORMSOF(light*)'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text prefix terms use the form '\"prefix*\"'. Without the double quotes, the asterisk isn't treated as a wildcard. % is a LIKE wildcard, and 'lightweight' isn't a system stopword." },
+      "explanation": { "en": "Without the double quotes, the asterisk isn't treated as a wildcard. The percent sign belongs to LIKE ([[b]]), FREETEXT doesn't support prefix terms ([[c]]), and FORMSOF generates word forms or synonyms, not prefixes ([[d]])." },
       "example": { "en": "CONTAINS(Description, '\"light*\"') matches light, lights, lighter, lightweight." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"],
+      "diagram": "d3-search-strategy/contains-patterns"
     },
     {
       "id": "d3-ss-0018",
@@ -302,14 +311,15 @@
       "text": { "en": "Which CONTAINS condition matches ride, rides, riding and rode?" },
       "options": [
         { "id": "a", "text": { "en": "'FORMSOF(INFLECTIONAL, ride)'" } },
-        { "id": "b", "text": { "en": "'\"ride*\"'" } },
-        { "id": "c", "text": { "en": "'NEAR((ride, bike))'" } },
-        { "id": "d", "text": { "en": "'ride' only" } }
+        { "id": "b", "text": { "en": "'FORMSOF(THESAURUS, ride)'" } },
+        { "id": "c", "text": { "en": "'\"ride*\" OR \"riding*\"'" } },
+        { "id": "d", "text": { "en": "'NEAR((ride, riding, rides))'" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The inflectional generation term uses the language's stemmer to match verb tenses and plurals. A prefix wouldn't match 'rode', NEAR is proximity, and a plain term matches only that word." },
+      "explanation": { "en": "The inflectional term uses the language's stemmer to match verb tenses and plurals. A thesaurus ([[b]]) adds the synonyms you defined, the two prefixes ([[c]]) don't match 'rode', and NEAR ([[d]]) looks for all of the listed words close together." },
       "example": { "en": "CONTAINS(Description, 'FORMSOF(INFLECTIONAL, ride)')" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"],
+      "diagram": "d3-search-strategy/contains-patterns"
     },
     {
       "id": "d3-ss-0019",
@@ -333,13 +343,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Users search \"MTB\" but descriptions say \"mountain bike\". Full-text returns nothing. What are valid options?" },
       "options": [
-        { "id": "a", "text": { "en": "Configure a full-text thesaurus (FORMSOF(THESAURUS, …) / FREETEXT), or use vector or hybrid search" } },
-        { "id": "b", "text": { "en": "Add MTB to the stoplist" } },
-        { "id": "c", "text": { "en": "Use CHANGE_TRACKING OFF" } },
-        { "id": "d", "text": { "en": "Use LANGUAGE 0" } }
+        { "id": "a", "text": { "en": "Add MTB to a thesaurus, or use vector or hybrid search" } },
+        { "id": "b", "text": { "en": "Add MTB to a stoplist, and populate the index again" } },
+        { "id": "c", "text": { "en": "Use a prefix term, so that MTB* matches the full words" } },
+        { "id": "d", "text": { "en": "Use FORMSOF(INFLECTIONAL, MTB) to expand the abbreviation" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text doesn't know synonyms or abbreviations unless a thesaurus defines them; embeddings may also relate them. Stoplisting MTB would remove it entirely, and change tracking or a neutral language doesn't add synonyms." },
+      "explanation": { "en": "Full-text doesn't know abbreviations unless a thesaurus defines them (used by FREETEXT and FORMSOF(THESAURUS, …)); embeddings may relate them too. A stoplist ([[b]]) would stop MTB from being indexed, MTB* ([[c]]) only matches words that start with those letters, and inflection ([[d]]) covers tenses and plurals." },
       "example": { "en": "Thesaurus expansion: <expansion><sub>MTB</sub><sub>mountain bike</sub></expansion>" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -349,15 +359,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In a bike shop, the word \"bike\" appears in nearly every description and drowns out results. What can help?" },
       "options": [
-        { "id": "a", "text": { "en": "A custom stoplist that treats such domain noise words appropriately, or more specific phrase/proximity queries" } },
-        { "id": "b", "text": { "en": "A second full-text index" } },
-        { "id": "c", "text": { "en": "Removing the KEY INDEX" } },
-        { "id": "d", "text": { "en": "Switching to LIKE" } }
+        { "id": "a", "text": { "en": "A custom stoplist with that word, or more specific phrase searches" } },
+        { "id": "b", "text": { "en": "A thesaurus entry for that word, or a second full-text index" } },
+        { "id": "c", "text": { "en": "A higher weight for that word, or a larger number of results" } },
+        { "id": "d", "text": { "en": "A prefix search on that word, or a different key index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Stoplists drop words that carry no discriminating value; domain-specific noise may need a custom list, and phrases/proximity sharpen queries. A table can't have a second full-text index, the key index is required, and LIKE has no relevance." },
+      "explanation": { "en": "Stoplists drop words that don't help to distinguish rows, and phrases or proximity make queries sharper. A thesaurus ([[b]]) adds even more matches, and a table can't have a second full-text index. A higher weight ([[c]]) or a prefix search ([[d]]) makes the common word count more, not less." },
       "example": { "en": "CREATE FULLTEXT STOPLIST BikeStoplist FROM SYSTEM STOPLIST; ALTER FULLTEXT STOPLIST BikeStoplist ADD 'bike' LANGUAGE 1033;" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/inverted-index"
     },
     {
       "id": "d3-ss-0022",
@@ -379,7 +390,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Phrase, prefix, inflectional and proximity are the core CONTAINS query patterns." },
       "example": { "en": "Combine with AND/OR/AND NOT for Boolean logic." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/contains-patterns"
     },
     {
       "id": "d3-ss-0023",
@@ -403,13 +415,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Can a full-text predicate be combined with ordinary filters?" },
       "options": [
-        { "id": "a", "text": { "en": "Yes, e.g. WHERE CONTAINS(Name, 'mountain') AND ListPrice < 500" } },
-        { "id": "b", "text": { "en": "No, full-text queries can't have other predicates" } },
-        { "id": "c", "text": { "en": "Only with OR" } },
-        { "id": "d", "text": { "en": "Only inside a stored procedure" } }
+        { "id": "a", "text": { "en": "Yes: WHERE CONTAINS(Name, 'mountain') AND ListPrice < 500" } },
+        { "id": "b", "text": { "en": "No: the price has to be in the full-text index as well" } },
+        { "id": "c", "text": { "en": "Yes, but the price filter has to be in a HAVING clause" } },
+        { "id": "d", "text": { "en": "No: the price has to be checked in the application" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CONTAINS/FREETEXT are predicates that combine with any other WHERE conditions; the regular filter uses ordinary indexes." },
+      "explanation": { "en": "CONTAINS and FREETEXT are predicates that combine with any other WHERE condition; the price filter can use an ordinary index. The price isn't part of the full-text index ([[b]]), HAVING is for groups ([[c]]), and nothing has to move to the application ([[d]])." },
       "example": { "en": "WHERE FREETEXT(Description, @q) AND CategoryId = 4" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -419,15 +431,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "With CHANGE_TRACKING AUTO, a newly updated description doesn't appear in full-text results for a few seconds. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "Full-text index updates are propagated asynchronously after the change commits" } },
-        { "id": "b", "text": { "en": "AUTO only updates the index nightly" } },
-        { "id": "c", "text": { "en": "The query uses NOLOCK" } },
-        { "id": "d", "text": { "en": "The catalog is offline" } }
+        { "id": "a", "text": { "en": "Changes reach the full-text index in the background, after the commit" } },
+        { "id": "b", "text": { "en": "Changes reach the full-text index in one nightly population job" } },
+        { "id": "c", "text": { "en": "Changes reach the full-text index when the next query runs" } },
+        { "id": "d", "text": { "en": "Changes reach the full-text index after an index rebuild" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Automatic change tracking applies changes to the full-text index in the background, so there's a short lag. AUTO isn't nightly, and NOLOCK or an offline catalog aren't the cause here." },
+      "explanation": { "en": "Automatic change tracking applies changes to the full-text index asynchronously, so there's a short lag. AUTO isn't a nightly job ([[b]]), it doesn't wait for a query ([[c]]), and it doesn't need a rebuild ([[d]])." },
       "example": { "en": "Check sys.dm_fts_index_population for population status." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"],
+      "diagram": "d3-search-strategy/fulltext-setup"
     },
     {
       "id": "d3-ss-0026",
@@ -435,13 +448,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A full-text index was created WITH CHANGE_TRACKING MANUAL. How do you apply tracked changes to it?" },
       "options": [
-        { "id": "a", "text": { "en": "ALTER FULLTEXT INDEX ON dbo.Products START UPDATE POPULATION (for example, on a schedule)" } },
-        { "id": "b", "text": { "en": "They're applied automatically every second" } },
-        { "id": "c", "text": { "en": "REBUILD the clustered index" } },
-        { "id": "d", "text": { "en": "UPDATE STATISTICS dbo.Products" } }
+        { "id": "a", "text": { "en": "ALTER FULLTEXT INDEX … START UPDATE POPULATION" } },
+        { "id": "b", "text": { "en": "ALTER INDEX … REBUILD WITH (ONLINE = ON) on the key index" } },
+        { "id": "c", "text": { "en": "UPDATE STATISTICS dbo.Products WITH FULLSCAN" } },
+        { "id": "d", "text": { "en": "ALTER FULLTEXT INDEX … SET STOPLIST = SYSTEM" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "MANUAL change tracking records changes but applies them only when you start an update population. Index rebuilds and statistics don't populate full-text indexes." },
+      "explanation": { "en": "MANUAL change tracking records changes but applies them only when you start an update population, for example on a schedule. Rebuilding the key index ([[b]]), updating statistics ([[c]]) or choosing a stoplist ([[d]]) isn't how tracked changes are applied." },
       "example": { "en": "Schedule ALTER FULLTEXT INDEX … START UPDATE POPULATION off-peak." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-fulltext-index-transact-sql"]
     },
@@ -451,13 +464,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Product descriptions are in German. What should the full-text index specify for the Description column?" },
       "options": [
-        { "id": "a", "text": { "en": "LANGUAGE 1031 (German), so the German word breaker and stemmer are used" } },
-        { "id": "b", "text": { "en": "Nothing; language doesn't matter" } },
-        { "id": "c", "text": { "en": "A German collation only" } },
-        { "id": "d", "text": { "en": "LANGUAGE 1033 always" } }
+        { "id": "a", "text": { "en": "LANGUAGE 1031, for the German word breaker and stemmer" } },
+        { "id": "b", "text": { "en": "COLLATE German_100_CI_AS, for German sorting rules" } },
+        { "id": "c", "text": { "en": "LANGUAGE 1033, because it covers the European languages" } },
+        { "id": "d", "text": { "en": "LANGUAGE 0, because it detects the language of each row" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The column language selects linguistic components that determine tokenization and inflections. Collation affects comparison and sorting, not word breaking; English components would mishandle German compounds and forms." },
+      "explanation": { "en": "The column language selects the word breaker and stemmer that split text and match word forms. A collation ([[b]]) affects comparison and sorting, 1033 ([[c]]) is English and mishandles German compounds, and 0 ([[d]]) is the neutral word breaker, which doesn't detect languages." },
       "example": { "en": "(Description LANGUAGE 1031)" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
     },
@@ -467,13 +480,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Customers search \"something for rainy commutes\" and expect waterproof jackets. Full-text returns poor results. What does this signal?" },
       "options": [
-        { "id": "a", "text": { "en": "A query-intent mismatch: users describe concepts, so add vector or hybrid search" } },
-        { "id": "b", "text": { "en": "The full-text catalog is corrupt" } },
-        { "id": "c", "text": { "en": "The stoplist is too short" } },
-        { "id": "d", "text": { "en": "LANGUAGE should be 0" } }
+        { "id": "a", "text": { "en": "Users describe concepts, so add vector or hybrid search" } },
+        { "id": "b", "text": { "en": "Users type too few words, so make the search box longer" } },
+        { "id": "c", "text": { "en": "The index is out of date, so start a full population" } },
+        { "id": "d", "text": { "en": "The word breaker is wrong, so change the column language" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Full-text matches words, not meaning; concept-style queries need semantic search. The other options don't address the mismatch." },
+      "explanation": { "en": "Full-text matches words, not meaning; concept-style queries need semantic search. More words ([[b]]) still have to appear in the descriptions, and a fresh index ([[c]]) or another word breaker ([[d]]) doesn't connect \"rainy commutes\" with \"waterproof\"." },
       "example": { "en": "Hybrid keeps keyword precision for named products and adds semantic recall." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -483,13 +496,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What's a known weakness of vector search alone?" },
       "options": [
-        { "id": "a", "text": { "en": "It can return conceptually related items that lack an important exact term the user specified" } },
-        { "id": "b", "text": { "en": "It can only match exact words" } },
-        { "id": "c", "text": { "en": "It requires a full-text index" } },
-        { "id": "d", "text": { "en": "It can't rank results" } }
+        { "id": "a", "text": { "en": "It can return related items that lack an exact term from the query" } },
+        { "id": "b", "text": { "en": "It can return just the items that contain every word of the query" } },
+        { "id": "c", "text": { "en": "It can rank items only when a full-text index exists as well" } },
+        { "id": "d", "text": { "en": "It can find items only when query and text use the same language" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Semantic similarity may rank a related product above the exact one named in the query (e.g., the wrong model number). It doesn't require full-text and does rank by distance." },
+      "explanation": { "en": "Semantic similarity may rank a related product above the one named in the query (for example, the wrong model number). Requiring every word ([[b]]) is keyword behavior, vector search ranks by distance without full-text ([[c]]), and multilingual models match across languages ([[d]])." },
       "example": { "en": "Query 'XR-500' may surface XR-550 or other coolers." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -516,12 +529,12 @@
       "text": { "en": "You want CONTAINSTABLE to favor rows where 'waterproof' matters more than 'lightweight'. Which syntax supports weighting terms?" },
       "options": [
         { "id": "a", "text": { "en": "ISABOUT (waterproof WEIGHT (0.9), lightweight WEIGHT (0.3))" } },
-        { "id": "b", "text": { "en": "waterproof^2 lightweight" } },
-        { "id": "c", "text": { "en": "PRIORITY(waterproof)" } },
-        { "id": "d", "text": { "en": "Weighting isn't supported" } }
+        { "id": "b", "text": { "en": "NEAR ((waterproof WEIGHT (0.9), lightweight WEIGHT (0.3)), 3)" } },
+        { "id": "c", "text": { "en": "FORMSOF (WEIGHT, waterproof, 0.9, lightweight, 0.3)" } },
+        { "id": "d", "text": { "en": "waterproof^0.9 OR lightweight^0.3" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The weighted term ISABOUT assigns weights (0.0–1.0) that influence RANK in CONTAINSTABLE. The caret syntax belongs to other search engines, and PRIORITY doesn't exist." },
+      "explanation": { "en": "ISABOUT assigns weights from 0.0 to 1.0 that influence RANK in CONTAINSTABLE. NEAR ([[b]]) is about distance and order and takes no weights, FORMSOF ([[c]]) accepts INFLECTIONAL or THESAURUS, and the caret ([[d]]) belongs to other search engines." },
       "example": { "en": "CONTAINSTABLE(dbo.Products, Description, 'ISABOUT (waterproof WEIGHT (0.9), lightweight WEIGHT (0.3))')" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
     },
@@ -532,12 +545,12 @@
       "text": { "en": "Which condition finds bikes that aren't electric?" },
       "options": [
         { "id": "a", "text": { "en": "CONTAINS(Description, '\"bike\" AND NOT \"electric\"')" } },
-        { "id": "b", "text": { "en": "CONTAINS(Description, 'bike - electric')" } },
-        { "id": "c", "text": { "en": "CONTAINS(Description, 'NOT electric')" } },
-        { "id": "d", "text": { "en": "FREETEXT(Description, 'bike not electric')" } }
+        { "id": "b", "text": { "en": "CONTAINS(Description, '\"bike\" - \"electric\"')" } },
+        { "id": "c", "text": { "en": "CONTAINS(Description, 'NOT \"electric\" AND \"bike\"')" } },
+        { "id": "d", "text": { "en": "FREETEXT(Description, '\"bike\" AND NOT \"electric\"')" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CONTAINS supports Boolean AND, OR and AND NOT between terms. A minus sign isn't the operator, NOT alone can't start a condition, and FREETEXT treats 'not' as text rather than logic." },
+      "explanation": { "en": "CONTAINS supports AND, OR and AND NOT between terms. A minus sign ([[b]]) isn't an operator, a condition can't start with NOT ([[c]]), and FREETEXT ([[d]]) treats the operators as ordinary text." },
       "example": { "en": "Combine with ranking via CONTAINSTABLE for sorted results." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
     },
@@ -556,7 +569,8 @@
       "answer": ["i1", "i2", "i3", "i4", "i5"],
       "explanation": { "en": "The catalog and key index must exist before the full-text index; the index must be populated before queries return complete results." },
       "example": { "en": "SELECT FULLTEXTCATALOGPROPERTY('ftCatalog', 'PopulateStatus'); -- 0 = idle" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/search/full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/search/full-text-search"],
+      "diagram": "d3-search-strategy/fulltext-setup"
     },
     {
       "id": "d3-ss-0034",
@@ -564,15 +578,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "\"lightweight hiking backpack\" vs a product named \"ultralight trail bag\": why does keyword search miss it?" },
       "options": [
-        { "id": "a", "text": { "en": "The two texts share no words, so there's nothing for a keyword index to match; semantic search can relate them" } },
-        { "id": "b", "text": { "en": "The product name is too short to index" } },
-        { "id": "c", "text": { "en": "Backpack is a stopword" } },
-        { "id": "d", "text": { "en": "Keyword search only works on numbers" } }
+        { "id": "a", "text": { "en": "The two texts share no words, so a keyword index has nothing to match" } },
+        { "id": "b", "text": { "en": "The product name is too short for the word breaker to split it into words" } },
+        { "id": "c", "text": { "en": "The search has three words, and full-text matches names with three words" } },
+        { "id": "d", "text": { "en": "The product name has no verb, so the stemmer cannot create word forms" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Lexical search needs overlapping terms (or configured synonyms). Embeddings place both phrases near each other because they mean nearly the same thing." },
+      "explanation": { "en": "Lexical search needs overlapping terms (or configured synonyms). Embeddings place both phrases near each other because they mean nearly the same thing. Length ([[b]]), the number of words ([[c]]) and the kind of words ([[d]]) don't decide whether text can be found." },
       "example": { "en": "This is the motivating example for vector and hybrid search." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "f-vectors-basics/meaning-map"
     },
     {
       "id": "d3-ss-0035",
@@ -581,12 +596,12 @@
       "text": { "en": "You need to validate that a column contains properly formatted email addresses. Is full-text or vector search the right tool?" },
       "options": [
         { "id": "a", "text": { "en": "Neither; use a pattern function such as REGEXP_LIKE" } },
-        { "id": "b", "text": { "en": "Vector search" } },
-        { "id": "c", "text": { "en": "Full-text FREETEXT" } },
-        { "id": "d", "text": { "en": "Hybrid search with RRF" } }
+        { "id": "b", "text": { "en": "Full-text; use CONTAINS with the @ sign in a prefix term" } },
+        { "id": "c", "text": { "en": "Vector; compare each value with a valid sample address" } },
+        { "id": "d", "text": { "en": "Neither; use a similarity function such as EDIT_DISTANCE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Format validation is a pattern-matching problem, not relevance search. REGEXP_LIKE checks patterns; search approaches rank documents by relevance." },
+      "explanation": { "en": "Format validation is a pattern-matching problem. Full-text ([[b]]) breaks text at characters like @, a similar vector ([[c]]) doesn't prove a valid format, and EDIT_DISTANCE ([[d]]) counts the edits between two strings, which doesn't show whether one is well-formed." },
       "example": { "en": "WHERE REGEXP_LIKE(Email, '^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$', 'i')" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql"]
     },
@@ -596,15 +611,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In search evaluation, what does precision measure?" },
       "options": [
-        { "id": "a", "text": { "en": "Of the results returned, the fraction that are relevant" } },
-        { "id": "b", "text": { "en": "Of all relevant documents, the fraction returned" } },
-        { "id": "c", "text": { "en": "How fast the query runs" } },
-        { "id": "d", "text": { "en": "The number of vector dimensions" } }
+        { "id": "a", "text": { "en": "The share of the returned results that are relevant" } },
+        { "id": "b", "text": { "en": "The share of the relevant documents that were returned" } },
+        { "id": "c", "text": { "en": "The share of the queries that returned a relevant result" } },
+        { "id": "d", "text": { "en": "The share of the results that match every search word" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Precision = relevant returned ÷ returned. Recall is relevant returned ÷ all relevant. Speed and dimensions are separate concerns." },
+      "explanation": { "en": "Precision = relevant returned ÷ returned. The share of relevant documents that were found ([[b]]) is recall, the share of queries with a relevant result ([[c]]) is a hit rate, and matching every word ([[d]]) doesn't make a result relevant." },
       "example": { "en": "8 relevant of 10 returned → precision 0.8." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-search-strategy/precision-recall"
     },
     {
       "id": "d3-ss-0037",
@@ -612,15 +628,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In search evaluation, what does recall measure?" },
       "options": [
-        { "id": "a", "text": { "en": "Of all relevant documents in the database, the fraction the search found" } },
-        { "id": "b", "text": { "en": "Of the results returned, the fraction that are relevant" } },
-        { "id": "c", "text": { "en": "How high the first relevant result appears" } },
-        { "id": "d", "text": { "en": "How many users repeated the search" } }
+        { "id": "a", "text": { "en": "The share of all relevant documents that the search found" } },
+        { "id": "b", "text": { "en": "The share of the returned results that are relevant" } },
+        { "id": "c", "text": { "en": "The position at which the first relevant result appears" } },
+        { "id": "d", "text": { "en": "The share of the results that the user has seen before" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Recall = relevant returned ÷ all relevant. Option [[b]] is precision; option [[c]] describes Mean Reciprocal Rank." },
+      "explanation": { "en": "Recall = relevant returned ÷ all relevant. The share of returned results that are relevant ([[b]]) is precision, the position of the first relevant result ([[c]]) is what Mean Reciprocal Rank uses, and what users have seen before ([[d]]) isn't a relevance metric." },
       "example": { "en": "Found 6 of 10 relevant documents → recall 0.6." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "d3-search-strategy/precision-recall"
     },
     {
       "id": "d3-ss-0038",
@@ -629,13 +646,13 @@
       "caseId": "case-ss-outdoor",
       "text": { "en": "Which overall search approach should Adventure Works implement?" },
       "options": [
-        { "id": "a", "text": { "en": "Hybrid search: full-text plus vector search merged with Reciprocal Rank Fusion, with the price filter applied" } },
-        { "id": "b", "text": { "en": "Full-text only" } },
-        { "id": "c", "text": { "en": "Vector only" } },
-        { "id": "d", "text": { "en": "LIKE on Name and Description" } }
+        { "id": "a", "text": { "en": "Full-text and vector search merged with RRF, both with the price filter" } },
+        { "id": "b", "text": { "en": "Full-text and vector search merged with RRF, with the price filter in the app" } },
+        { "id": "c", "text": { "en": "Vector search with the price in the embedded text, so it affects similarity" } },
+        { "id": "d", "text": { "en": "Full-text search with a thesaurus for needs, and the price filter in WHERE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The shoppers use exact codes, descriptions and mixtures, so both signals matter; RRF merges the ranked lists. Single approaches miss one query style, and LIKE neither understands language nor ranks." },
+      "explanation": { "en": "Shoppers use exact codes, descriptions and mixtures, so both signals matter, and the price filter belongs in both branches. Filtering in the app ([[b]]) can leave too few results, a price inside the text ([[c]]) doesn't act as a filter, and a thesaurus ([[d]]) can't cover every way to describe a need." },
       "example": { "en": "Apply WHERE ListPrice <= @max inside both searches." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
     },
@@ -646,13 +663,13 @@
       "caseId": "case-ss-outdoor",
       "text": { "en": "How should the full-text side handle exact model numbers like XR-500?" },
       "options": [
-        { "id": "a", "text": { "en": "Index Sku/Name in the full-text index and match the code as a phrase (or use an equality lookup on Sku)" } },
-        { "id": "b", "text": { "en": "Embed the SKU and compare cosine distance" } },
-        { "id": "c", "text": { "en": "Add 'XR' to the stoplist" } },
-        { "id": "d", "text": { "en": "Use FORMSOF(INFLECTIONAL, XR-500)" } }
+        { "id": "a", "text": { "en": "Match the code as a phrase, or with an equality lookup on Sku" } },
+        { "id": "b", "text": { "en": "Match the code with FORMSOF(INFLECTIONAL, …) on the Name column" } },
+        { "id": "c", "text": { "en": "Match the code by cosine distance on an embedding of the Sku" } },
+        { "id": "d", "text": { "en": "Match the code with a prefix term on its letters, such as \"XR*\"" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Codes need exact matching: a phrase query (or equality on Sku) finds them reliably. Embeddings blur codes, stoplisting removes them, and inflectional forms don't apply to codes." },
+      "explanation": { "en": "Codes need exact matching: a phrase query (with Sku or Name in the full-text index) or equality finds them reliably. Codes have no inflections ([[b]]), embeddings blur similar codes ([[c]]), and the prefix ([[d]]) returns every XR model." },
       "example": { "en": "CONTAINS((Sku, Name), '\"XR-500\"')" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
     },
@@ -663,13 +680,13 @@
       "caseId": "case-ss-outdoor",
       "text": { "en": "Which full-text index definition supports the store's keyword search?" },
       "options": [
-        { "id": "a", "text": { "en": "CREATE FULLTEXT INDEX ON dbo.Products (Sku, Name LANGUAGE 1033, Description LANGUAGE 1033) KEY INDEX PK_Products WITH CHANGE_TRACKING AUTO" } },
-        { "id": "b", "text": { "en": "Three full-text indexes, one per column" } },
-        { "id": "c", "text": { "en": "A full-text index on ListPrice" } },
-        { "id": "d", "text": { "en": "KEY INDEX on a non-unique index over Name" } }
+        { "id": "a", "text": { "en": "One index on Sku, Name and Description, with KEY INDEX PK_Products" } },
+        { "id": "b", "text": { "en": "Three indexes, one per text column, each with KEY INDEX PK_Products" } },
+        { "id": "c", "text": { "en": "One index on Sku, Name and ListPrice, with KEY INDEX PK_Products" } },
+        { "id": "d", "text": { "en": "One index on Sku, Name and Description, with KEY INDEX IX_ListPrice" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "One full-text index per table can cover the searchable text columns, keyed by the unique primary key, with automatic change tracking. Multiple full-text indexes aren't allowed, numeric prices aren't full-text indexed, and the key must be unique." },
+      "explanation": { "en": "One full-text index per table can cover all searchable text columns (each with its LANGUAGE), keyed by the unique primary key; add CHANGE_TRACKING AUTO to keep it current. A second full-text index isn't allowed ([[b]]), a numeric price can't be full-text indexed ([[c]]), and the key index must be unique ([[d]])." },
       "example": { "en": "Price stays a regular filter column." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-fulltext-index-transact-sql"]
     },
@@ -680,13 +697,13 @@
       "caseId": "case-ss-outdoor",
       "text": { "en": "The keyword branch of the hybrid query must produce a ranked list. Which T-SQL fits?" },
       "options": [
-        { "id": "a", "text": { "en": "SELECT TOP (50) p.ProductID, ROW_NUMBER() OVER (ORDER BY ft.[RANK] DESC) AS kw_rank FROM dbo.Products p JOIN FREETEXTTABLE(dbo.Products, (Name, Description), @q, 50) ft ON p.ProductID = ft.[KEY] WHERE p.ListPrice <= @max ORDER BY ft.[RANK] DESC" } },
-        { "id": "b", "text": { "en": "SELECT ProductID FROM dbo.Products WHERE FREETEXT(Description, @q) ORDER BY ProductID" } },
-        { "id": "c", "text": { "en": "SELECT ProductID, VECTOR_DISTANCE('cosine', @qv, Embedding) FROM dbo.Products" } },
-        { "id": "d", "text": { "en": "SELECT ProductID FROM dbo.Products WHERE Description LIKE @q" } }
+        { "id": "a", "text": { "en": "FREETEXTTABLE joined on [KEY], with ROW_NUMBER() OVER (ORDER BY [RANK] DESC)" } },
+        { "id": "b", "text": { "en": "FREETEXT in WHERE, with ROW_NUMBER() OVER (ORDER BY ProductID)" } },
+        { "id": "c", "text": { "en": "FREETEXTTABLE joined on [KEY], with ROW_NUMBER() OVER (ORDER BY [RANK])" } },
+        { "id": "d", "text": { "en": "LIKE in WHERE, with ROW_NUMBER() OVER (ORDER BY LEN(Description))" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "FREETEXTTABLE returns RANK; converting it to a position with ROW_NUMBER (or RANK()) prepares the list for RRF, and the price filter applies. Option [[b]] has no relevance order, [[c]] is the vector branch, and [[d]] isn't linguistic or ranked." },
+      "explanation": { "en": "FREETEXTTABLE returns RANK; turning it into a position, highest first, prepares the list for RRF, and the WHERE clause applies the price filter. FREETEXT ([[b]]) has no score to sort by, ascending RANK ([[c]]) puts the weakest matches first, and text length ([[d]]) isn't relevance." },
       "example": { "en": "The vector branch produces vec_rank the same way, ordered by distance." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
     },
@@ -696,15 +713,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A user searches \"Azure SQL backup strategies\". Which results would vector search add beyond keyword search?" },
       "options": [
-        { "id": "a", "text": { "en": "Documents about \"database recovery planning\" or \"disaster recovery for SQL databases\" that don't use the same words" } },
-        { "id": "b", "text": { "en": "Only documents containing all three words" } },
-        { "id": "c", "text": { "en": "Documents sorted alphabetically" } },
-        { "id": "d", "text": { "en": "Nothing; vector search returns the same rows" } }
+        { "id": "a", "text": { "en": "Documents about \"database recovery planning\" that use other words" } },
+        { "id": "b", "text": { "en": "Documents that contain all of the words, but in a different order" } },
+        { "id": "c", "text": { "en": "Documents that contain \"backup\" in another form, such as \"backups\"" } },
+        { "id": "d", "text": { "en": "Documents that contain \"Azure SQL\" in the title but not in the text" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Semantic similarity surfaces related concepts with different wording; keyword search finds documents with the actual words. Combining both is the point of hybrid search." },
+      "explanation": { "en": "Semantic similarity finds related concepts with different wording. A different word order ([[b]]), other forms of a word ([[c]]) and words in another indexed column ([[d]]) are all within reach of full-text search." },
       "example": { "en": "Hybrid returns both sets, with documents found by both ranked highest via RRF." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/06-implement-hybrid-search-ranking"],
+      "diagram": "f-vectors-basics/meaning-map"
     },
     {
       "id": "d3-ss-0043",
@@ -712,15 +730,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Searching \"brake\" returns many results about \"brake-resistant coatings\" when users want bicycle brakes. How can you improve precision with full-text?" },
       "options": [
-        { "id": "a", "text": { "en": "Use a more specific phrase or proximity search, such as '\"bicycle brake\"' or NEAR((bicycle, brake))" } },
-        { "id": "b", "text": { "en": "Make 'brake' a stopword" } },
-        { "id": "c", "text": { "en": "Switch CHANGE_TRACKING to OFF" } },
-        { "id": "d", "text": { "en": "Increase top_n_by_rank to 10,000" } }
+        { "id": "a", "text": { "en": "Search for a phrase or with NEAR, such as '\"bicycle brake\"'" } },
+        { "id": "b", "text": { "en": "Search with a prefix term, such as '\"brake*\"'" } },
+        { "id": "c", "text": { "en": "Add \"brake\" to the stoplist, and populate the index again" } },
+        { "id": "d", "text": { "en": "Raise top_n_by_rank to 10,000, and let users page through" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Narrower conditions reduce irrelevant matches. Stoplisting 'brake' would make it unsearchable, change tracking doesn't affect relevance, and returning more rows lowers precision further." },
+      "explanation": { "en": "Narrower conditions reduce irrelevant matches. A prefix ([[b]]) matches even more words, a word on the stoplist ([[c]]) can't be found at all, and returning more rows ([[d]]) lowers precision further." },
       "example": { "en": "CONTAINSTABLE(dbo.Products, Description, 'NEAR((bicycle, brake), 3)')" },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/precision-recall"
     },
     {
       "id": "d3-ss-0044",
@@ -732,10 +751,10 @@
         { "id": "b", "text": { "en": "FREETEXTTABLE" } },
         { "id": "c", "text": { "en": "CONTAINS" } },
         { "id": "d", "text": { "en": "FREETEXT" } },
-        { "id": "e", "text": { "en": "LIKE" } }
+        { "id": "e", "text": { "en": "REGEXP_LIKE" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "The *TABLE functions return [KEY] and RANK for joining and ordering. CONTAINS, FREETEXT and LIKE are predicates used in WHERE without scores." },
+      "explanation": { "en": "The *TABLE functions return [KEY] and RANK for joining and ordering. CONTAINS ([[c]]), FREETEXT ([[d]]) and REGEXP_LIKE ([[e]]) are predicates used in WHERE, without a score." },
       "example": { "en": "JOIN CONTAINSTABLE(…) AS ft ON t.Id = ft.[KEY]" },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
     },
@@ -745,13 +764,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "In CONTAINSTABLE results, what does the [KEY] column contain?" },
       "options": [
-        { "id": "a", "text": { "en": "The value of the full-text key index column for each matching row" } },
-        { "id": "b", "text": { "en": "The encryption key" } },
-        { "id": "c", "text": { "en": "The matched word" } },
-        { "id": "d", "text": { "en": "The row number in the result" } }
+        { "id": "a", "text": { "en": "The value of the full-text key column for each matching row" } },
+        { "id": "b", "text": { "en": "The word from the search condition that matched each row" } },
+        { "id": "c", "text": { "en": "The position of each row, from most to least relevant" } },
+        { "id": "d", "text": { "en": "The document ID that full-text assigns inside its index" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "[KEY] holds the unique key value (e.g., ProductID), which you join back to the base table. It's not a word, an encryption key or a position." },
+      "explanation": { "en": "[KEY] holds the unique key value (for example ProductID), which you join back to the base table. It doesn't show the matched word ([[b]]) or the position ([[c]]; sort by [RANK] for that), and the internal document ID ([[d]]) stays inside the index." },
       "example": { "en": "ON p.ProductID = ft.[KEY]" },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/containstable-transact-sql"]
     },
@@ -775,7 +794,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "Exact strings → keyword; descriptive needs → semantic; unpredictable mixes → hybrid; cross-language → multilingual embeddings." },
       "example": { "en": "Many production systems end up with hybrid as the default." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/search-approach"
     },
     {
       "id": "d3-ss-0047",
@@ -783,13 +803,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Which statement about combining CONTAINS with a full-text index on multiple columns is correct?" },
       "options": [
-        { "id": "a", "text": { "en": "You can search one column, a list of columns, or all indexed columns with *, e.g. CONTAINS((Name, Description), 'trail')" } },
-        { "id": "b", "text": { "en": "CONTAINS can only search the first indexed column" } },
-        { "id": "c", "text": { "en": "Each column needs its own catalog" } },
-        { "id": "d", "text": { "en": "Multiple columns require FREETEXT" } }
+        { "id": "a", "text": { "en": "It can search one column, a list of columns, or * for all indexed columns" } },
+        { "id": "b", "text": { "en": "It can search one column at a time, so conditions are combined with OR" } },
+        { "id": "c", "text": { "en": "It can search a list of columns if each has a full-text index of its own" } },
+        { "id": "d", "text": { "en": "It can search * for all indexed columns, but only inside CONTAINSTABLE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "CONTAINS and the *TABLE functions accept a column, a parenthesized column list, or * for all full-text indexed columns. Catalogs aren't per column, and both predicates support multiple columns." },
+      "explanation": { "en": "CONTAINS and the *TABLE functions accept a column, a list such as (Name, Description), or *. You don't need one condition per column ([[b]]), the one index of the table covers all its columns ([[c]]), and * works in the predicate too ([[d]])." },
       "example": { "en": "CONTAINS(*, '\"trail running\"')" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/queries/contains-transact-sql"]
     },
@@ -799,15 +819,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why is full-text search usually fast for keyword lookups?" },
       "options": [
-        { "id": "a", "text": { "en": "Its inverted index maps words directly to the rows that contain them, avoiding scans" } },
-        { "id": "b", "text": { "en": "It caches every query result forever" } },
-        { "id": "c", "text": { "en": "It reads only the first 100 rows" } },
-        { "id": "d", "text": { "en": "It uses vector quantization" } }
+        { "id": "a", "text": { "en": "Its inverted index maps each word to the rows that contain it" } },
+        { "id": "b", "text": { "en": "Its results are cached, so repeated searches read nothing" } },
+        { "id": "c", "text": { "en": "Its catalog keeps a compressed copy of the text in memory" } },
+        { "id": "d", "text": { "en": "Its key index stores the text columns in sorted order" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "The inverted index makes term lookups efficient. It doesn't cache forever, truncate reads or use vector quantization (a vector index technique)." },
+      "explanation": { "en": "The inverted index makes term lookups efficient without scanning the table. Speed doesn't come from cached results ([[b]]) or an in-memory copy ([[c]]), and the key index only maps entries back to rows ([[d]])." },
       "example": { "en": "Compare with LIKE '%term%', which scans every row." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/03-implement-full-text-search"],
+      "diagram": "d3-search-strategy/inverted-index"
     },
     {
       "id": "d3-ss-0049",
@@ -815,13 +836,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A team wants to add semantic search but has no embeddings yet. What must happen before vector queries return useful results?" },
       "options": [
-        { "id": "a", "text": { "en": "Choose an embedding model, create an external model, and generate and store embeddings for the content" } },
-        { "id": "b", "text": { "en": "Create a full-text catalog" } },
-        { "id": "c", "text": { "en": "Enable CHANGE_TRACKING AUTO" } },
-        { "id": "d", "text": { "en": "Nothing; VECTOR_SEARCH computes embeddings from text automatically" } }
+        { "id": "a", "text": { "en": "Choose a model, then generate and store embeddings for the content" } },
+        { "id": "b", "text": { "en": "Create a full-text catalog, then convert its words into vectors" } },
+        { "id": "c", "text": { "en": "Create a vector index, then let it generate the embeddings" } },
+        { "id": "d", "text": { "en": "Turn on change tracking, then wait for the first population" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Vector search compares stored vectors to a query vector; both must be generated by a model. Full-text artifacts don't produce vectors, and VECTOR_SEARCH doesn't embed text." },
+      "explanation": { "en": "Vector search compares stored vectors with a query vector, and a model has to generate both (for example an external model used by AI_GENERATE_EMBEDDINGS). Full-text words ([[b]]) aren't vectors, a vector index ([[c]]) needs embeddings that already exist, and change tracking with population ([[d]]) belongs to full-text." },
       "example": { "en": "Then create a vector index for large tables." },
       "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
     },
@@ -831,15 +852,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which statement best summarizes how to choose a search approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Match the approach to how users search and to the precision, recall and performance trade-offs you can accept" } },
-        { "id": "b", "text": { "en": "Always use vector search because it's newest" } },
-        { "id": "c", "text": { "en": "Always use full-text because it's fastest" } },
-        { "id": "d", "text": { "en": "Choose randomly; results are the same" } }
+        { "id": "a", "text": { "en": "Match it to how users search and to the trade-offs you can accept" } },
+        { "id": "b", "text": { "en": "Match it to the size of the table and to the edition of the server" } },
+        { "id": "c", "text": { "en": "Match it to the newest method that the platform makes available" } },
+        { "id": "d", "text": { "en": "Match it to the fastest method in a test with a single user" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "No approach is universally better; the right one depends on query intent and acceptable trade-offs. Blanket rules ignore the scenario." },
+      "explanation": { "en": "No approach is universally better; the right one depends on query intent and on the precision, recall and performance you need. Size and edition ([[b]]) are limits to check, not a way to choose. The newest ([[c]]) or fastest ([[d]]) method may still miss what users look for." },
       "example": { "en": "Pilot with a labeled query set and compare precision, recall and latency." },
-      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"]
+      "sources": ["https://learn.microsoft.com/en-us/training/modules/design-implement-intelligent-search-with-sql/02-choose-intelligent-search-approach"],
+      "diagram": "d3-search-strategy/search-approach"
     }
   ]
 }

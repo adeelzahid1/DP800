@@ -1,0 +1,301 @@
+{
+  "subtopic": "d3-external-models",
+  "diagrams": [
+    {
+      "id": "pick-embedding-model",
+      "section": 0,
+      "kind": "decide",
+      "title": { "en": "Which embedding model fits?", "roman": "Kaun sa embedding model theek hai?" },
+      "summary": {
+        "en": "Look for the **one hard requirement** in the scenario: images, languages, location or size.",
+        "roman": "Scenario mein **ek pakki shart** dhoondein: images, zubanein, jagah ya size."
+      },
+      "rows": [
+        { "id": "r1", "ask": { "en": "Search with photos too?", "roman": "Photos se bhi search?" }, "yes": "Multimodal", "tone": "accent" },
+        {
+          "id": "r2",
+          "ask": { "en": "Users write in other languages?", "roman": "Users doosri zubanon mein likhte hain?" },
+          "yes": "Multilingual",
+          "tone": "primary"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Data must not leave the network?", "roman": "Data network se bahar nahi ja sakta?" },
+          "yes": { "en": "Local: Ollama or ONNX", "roman": "Local: Ollama ya ONNX" },
+          "tone": "warn"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Storage and speed are tight?", "roman": "Storage aur speed ki tangi?" },
+          "yes": { "en": "Fewer dimensions", "roman": "Kam dimensions" },
+          "tone": "ok"
+        }
+      ],
+      "otherwise": { "en": "Compare candidates with real queries", "roman": "Asal queries se models ka muqabla karein" },
+      "steps": [
+        {
+          "text": {
+            "en": "Text and pictures land in the same vector space, so a photo can find a product.",
+            "roman": "Text aur tasveerein ek hi vector space mein aati hain, is liye photo se product mil jata hai."
+          },
+          "on": ["r1"]
+        },
+        {
+          "text": {
+            "en": "A Spanish question finds English content, without translation.",
+            "roman": "Spanish sawal English content dhoond leta hai, translation ke baghair."
+          },
+          "on": ["r2"]
+        },
+        {
+          "text": {
+            "en": "The model runs on your own server. Nothing is sent to a cloud service.",
+            "roman": "Model aap ke apne server par chalta hai. Cloud service ko kuch nahi jata."
+          },
+          "on": ["r3"]
+        },
+        {
+          "text": {
+            "en": "The text-embedding-3 models accept a `dimensions` parameter that shortens the vector.",
+            "roman": "text-embedding-3 models `dimensions` parameter lete hain jo vector chhota karta hai."
+          },
+          "on": ["r4"]
+        },
+        {
+          "text": { "en": "Bigger is not always better. Measure on your own questions.", "roman": "Bara hamesha behtar nahi hota. Apne sawalon par naapein." },
+          "on": ["else"]
+        }
+      ]
+    },
+    {
+      "id": "dimensions-fit",
+      "section": 0,
+      "kind": "table",
+      "title": { "en": "Does the embedding fit into the column?", "roman": "Kya embedding column mein aati hai?" },
+      "summary": {
+        "en": "float32 ends at **1,998** dimensions, float16 at **3,996**.",
+        "roman": "float32 ki had **1,998** dimensions hai, float16 ki **3,996**."
+      },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Model output", "roman": "Model output" }, "VECTOR(n)\nfloat32", "VECTOR(n, float16)"],
+          "rows": [
+            ["1,536\n(3-small, ada-002)", "✓ 6 KB", "✓ 3 KB"],
+            ["3,072\n(3-large)", "✗", "✓ 6 KB"],
+            ["1,024\n(3-large, dimensions)", "✓ 4 KB", "✓ 2 KB"]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "1,536 dimensions with 4 bytes each: about 6 KB per row.", "roman": "1,536 dimensions, har ek 4 bytes: taqreeban 6 KB per row." },
+          "on": ["t.r1:ok"]
+        },
+        {
+          "text": {
+            "en": "3,072 dimensions are over the float32 limit. `VECTOR(3072)` fails.",
+            "roman": "3,072 dimensions float32 ki had se zyada hain. `VECTOR(3072)` fail hota hai."
+          },
+          "on": ["t.r2.c1", "t.r2.c2:err"]
+        },
+        {
+          "text": {
+            "en": "First way out: `VECTOR(3072, float16)` with 2 bytes per value.",
+            "roman": "Pehla hal: `VECTOR(3072, float16)`, har value 2 bytes."
+          },
+          "on": ["t.r2.c3:ok"]
+        },
+        {
+          "text": {
+            "en": "Second way out: ask the model for fewer dimensions, for example `{\"dimensions\":1024}`.",
+            "roman": "Doosra hal: model se kam dimensions maangein, jaise `{\"dimensions\":1024}`."
+          },
+          "on": ["t.r3:ok"]
+        }
+      ]
+    },
+    {
+      "id": "external-model-setup",
+      "section": 1,
+      "kind": "flow",
+      "title": { "en": "Four objects until the first embedding", "roman": "Pehli embedding tak chaar objects" },
+      "summary": {
+        "en": "Each step needs the one before it: **master key, credential, model, permission**.",
+        "roman": "Har qadam ko pichla chahiye: **master key, credential, model, permission**."
+      },
+      "nodes": [
+        {
+          "id": "k",
+          "label": { "en": "Master key", "roman": "Master key" },
+          "note": { "en": "protects the credential", "roman": "credential ki hifazat" }
+        },
+        {
+          "id": "c",
+          "label": { "en": "Credential", "roman": "Credential" },
+          "note": { "en": "name = endpoint URL", "roman": "naam = endpoint URL" },
+          "tone": "warn"
+        },
+        { "id": "m", "label": "EXTERNAL MODEL", "note": { "en": "LOCATION, API_FORMAT", "roman": "LOCATION, API_FORMAT" }, "tone": "primary" },
+        { "id": "g", "label": "GRANT EXECUTE", "note": { "en": "to the app role", "roman": "app role ko" }, "tone": "accent" },
+        { "id": "e", "label": "AI_GENERATE_EMBEDDINGS", "note": { "en": "returns the vector", "roman": "vector deta hai" }, "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "`CREATE MASTER KEY` once per database.", "roman": "`CREATE MASTER KEY`, har database mein ek baar." }, "on": ["k"] },
+        {
+          "text": {
+            "en": "The name must be the URL of the endpoint, without a query string. Prefer the managed identity over a key.",
+            "roman": "Naam endpoint ka URL ho, query string ke baghair. Key se behtar managed identity hai."
+          },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "The model object holds only the address and settings. The model itself runs elsewhere.",
+            "roman": "Model object mein sirf pata aur settings hain. Model khud kahin aur chalta hai."
+          },
+          "on": ["m"]
+        },
+        {
+          "text": {
+            "en": "Without `EXECUTE ON EXTERNAL MODEL` a normal user gets a permission error.",
+            "roman": "`EXECUTE ON EXTERNAL MODEL` ke baghair aam user ko permission error milta hai."
+          },
+          "on": ["g"]
+        },
+        { "text": { "en": "From now on it is one function call in T-SQL.", "roman": "Ab T-SQL mein bas ek function call hai." }, "on": ["e"] }
+      ]
+    },
+    {
+      "id": "throttled-retry",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "The model says 429: too many requests", "roman": "Model 429 kehta hai: bohat zyada requests" },
+      "summary": {
+        "en": "With `retry_count` SQL **waits and tries again** before your statement fails.",
+        "roman": "`retry_count` ke saath SQL **rukta hai aur dobara koshish** karta hai, statement fail hone se pehle."
+      },
+      "actors": [
+        { "id": "q", "label": { "en": "Your query", "roman": "Aap ki query" }, "tone": "plain" },
+        { "id": "s", "label": "SQL", "tone": "primary" },
+        { "id": "m", "label": { "en": "Model", "roman": "Model" }, "tone": "accent" }
+      ],
+      "events": [
+        { "id": "e1", "from": "q", "to": "s", "label": "AI_GENERATE_EMBEDDINGS" },
+        { "id": "e2", "from": "s", "to": "m", "label": { "en": "attempt 1", "roman": "koshish 1" } },
+        { "id": "e3", "from": "m", "to": "s", "label": "429", "tone": "err", "reply": true },
+        { "id": "e4", "at": "s", "label": { "en": "waits a moment", "roman": "thora rukta hai" }, "tone": "warn" },
+        { "id": "e5", "from": "s", "to": "m", "label": { "en": "attempt 2", "roman": "koshish 2" } },
+        { "id": "e6", "from": "m", "to": "s", "label": "200 + [0.12, …]", "tone": "ok", "reply": true },
+        { "id": "e7", "from": "s", "to": "q", "label": { "en": "vector", "roman": "vector" }, "tone": "ok", "reply": true }
+      ],
+      "steps": [
+        { "text": { "en": "The call goes to the endpoint.", "roman": "Call endpoint par jati hai." }, "on": ["e1", "e2"] },
+        {
+          "text": { "en": "The quota of the deployment is used up for this moment.", "roman": "Deployment ka quota is waqt khatam hai." },
+          "on": ["e3"]
+        },
+        {
+          "text": {
+            "en": "Without a retry the statement would fail here. With `retry_count` it goes on, up to 10 times.",
+            "roman": "Retry na ho to statement yahin fail hota. `retry_count` ke saath chalta rehta hai, 10 baar tak."
+          },
+          "on": ["e4", "e5"]
+        },
+        {
+          "text": {
+            "en": "The second attempt works, and the query never noticed.",
+            "roman": "Doosri koshish kaam karti hai, aur query ko pata bhi nahi chala."
+          },
+          "on": ["e6", "e7"]
+        }
+      ]
+    },
+    {
+      "id": "two-vector-spaces",
+      "section": 2,
+      "kind": "graph",
+      "title": { "en": "Two models, two maps", "roman": "Do models, do naqshe" },
+      "summary": {
+        "en": "Each model draws **its own map**. A point from one means nothing on the other.",
+        "roman": "Har model **apna naqsha** banata hai. Ek ka point doosre par koi matlab nahi rakhta."
+      },
+      "height": 190,
+      "nodes": [
+        { "id": "A", "x": 82, "y": 95, "label": { "en": "Model A", "roman": "Model A" }, "shape": "zone", "w": 146, "h": 170, "tone": "primary" },
+        { "id": "B", "x": 240, "y": 95, "label": { "en": "Model B", "roman": "Model B" }, "shape": "zone", "w": 146, "h": 170, "tone": "accent" },
+        { "id": "a1", "x": 45, "y": 65, "label": { "en": "red shoes", "roman": "red shoes" }, "shape": "dot", "side": "r", "tone": "primary" },
+        { "id": "a2", "x": 40, "y": 90, "label": { "en": "sneakers", "roman": "sneakers" }, "shape": "dot", "side": "r", "tone": "primary" },
+        { "id": "a3", "x": 85, "y": 145, "label": { "en": "coffee", "roman": "coffee" }, "shape": "dot", "side": "b", "tone": "primary" },
+        { "id": "b1", "x": 205, "y": 145, "label": { "en": "query: shoes", "roman": "query: shoes" }, "shape": "dot", "side": "r", "tone": "accent" }
+      ],
+      "edges": [{ "id": "e", "from": "b1", "to": "a3", "tone": "err", "dashed": true }],
+      "steps": [
+        {
+          "text": {
+            "en": "All stored vectors come from model A. Similar things lie close together.",
+            "roman": "Sab save hue vectors model A ke hain. Milti julti cheezein qareeb hain."
+          },
+          "on": ["A", "a1", "a2", "a3"]
+        },
+        {
+          "text": {
+            "en": "Now the query is embedded with model B. It gets a place on another map.",
+            "roman": "Ab query model B se embed hoti hai. Usay doosre naqshe par jagah milti hai."
+          },
+          "on": ["B", "b1"]
+        },
+        {
+          "text": {
+            "en": "Compare them anyway and \"shoes\" may land next to \"coffee\". No error, just wrong results.",
+            "roman": "Phir bhi milayein to \"shoes\" \"coffee\" ke paas aa sakta hai. Error nahi, bas ghalat nateeje."
+          },
+          "on": ["e:err", "b1", "a3:err"]
+        },
+        {
+          "text": {
+            "en": "So a new model means: embed every stored row again. Equal dimensions change nothing about that.",
+            "roman": "Yaani naya model matlab: har row dobara embed. Dimensions barabar hon tab bhi."
+          },
+          "on": ["A:ok", "a1", "a2", "a3"]
+        }
+      ]
+    },
+    {
+      "id": "model-permissions",
+      "section": 2,
+      "kind": "table",
+      "title": { "en": "Who needs which permission?", "roman": "Kis ko kaun si permission chahiye?" },
+      "summary": { "en": "Creating a model and **using** a model are two different rights.", "roman": "Model banana aur model **use karna** do alag haq hain." },
+      "tables": [
+        {
+          "id": "t",
+          "columns": [{ "en": "Task", "roman": "Kaam" }, { "en": "Permission", "roman": "Permission" }, { "en": "Who", "roman": "Kaun" }],
+          "rows": [
+            [{ "en": "Create a model", "roman": "Model banana" }, "CREATE EXTERNAL MODEL", { "en": "developer", "roman": "developer" }],
+            [{ "en": "Change any model", "roman": "Koi bhi model badalna" }, "ALTER ANY EXTERNAL MODEL", { "en": "developer", "roman": "developer" }],
+            [
+              { "en": "Generate embeddings", "roman": "Embeddings banana" },
+              "EXECUTE ON EXTERNAL MODEL::name",
+              { "en": "app role", "roman": "app role" }
+            ]
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "text": { "en": "Developers get these two. `db_owner` is not needed.", "roman": "Developers ko yeh do milti hain. `db_owner` ki zaroorat nahi." },
+          "on": ["t.r1", "t.r2"]
+        },
+        {
+          "text": {
+            "en": "The application only needs to run it, and only for the one model it uses.",
+            "roman": "Application ko sirf chalana hai, aur sirf us ek model ko jo woh use karti hai."
+          },
+          "on": ["t.r3:ok"]
+        },
+        { "text": { "en": "Grant to a role, never to each user.", "roman": "Role ko grant karein, har user ko nahi." }, "on": ["t.c2"] }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,8 @@
       "answer": ["a"],
       "explanation": { "en": "An explicit DENY from any path overrides GRANTs. Role creation order is irrelevant, and conflicting permissions don't cause login errors." },
       "example": { "en": "GRANT SELECT ON SCHEMA::Sales TO Analysts; DENY SELECT ON Sales.Payroll TO Contractors; — a user in both can't read Payroll." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/permissions-hierarchy-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/permissions-hierarchy-database-engine"],
+      "diagram": "d2-permissions-auditing/deny-wins"
     },
     {
       "id": "d2-perm-0002",
@@ -23,15 +24,16 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What does REVOKE do?" },
       "options": [
-        { "id": "a", "text": { "en": "Removes a previously granted or denied permission entry" } },
-        { "id": "b", "text": { "en": "Denies the permission permanently" } },
-        { "id": "c", "text": { "en": "Drops the user" } },
-        { "id": "d", "text": { "en": "Grants the permission to everyone" } }
+        { "id": "a", "text": { "en": "It removes a GRANT or a DENY that was set before" } },
+        { "id": "b", "text": { "en": "It denies the permission, also for members of a role" } },
+        { "id": "c", "text": { "en": "It removes the user from each role with the permission" } },
+        { "id": "d", "text": { "en": "It gives the permission back to the owner of the object" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "REVOKE deletes an existing GRANT or DENY. Afterwards the principal may still have the permission via another path (e.g. a role). It's not equivalent to DENY ([[b]])." },
+      "explanation": { "en": "After REVOKE the user can still have the permission through a role. To forbid it for sure ([[b]]) you need DENY, a membership ([[c]]) is ended with ALTER ROLE, and the owner of an object has the permissions anyway ([[d]])." },
       "example": { "en": "REVOKE SELECT ON dbo.Orders FROM Bob; — Bob can still read if his role has SELECT." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/revoke-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/revoke-transact-sql"],
+      "diagram": "d2-permissions-auditing/deny-wins"
     },
     {
       "id": "d2-perm-0003",
@@ -39,15 +41,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An App Service needs to connect to Azure SQL Database without any password or secret. What is the recommended approach?" },
       "options": [
-        { "id": "a", "text": { "en": "Enable a managed identity on the App Service and create a database user FROM EXTERNAL PROVIDER for it" } },
-        { "id": "b", "text": { "en": "Store a SQL login password in app settings" } },
-        { "id": "c", "text": { "en": "Use the server admin login" } },
-        { "id": "d", "text": { "en": "Embed the password in the source code" } }
+        { "id": "a", "text": { "en": "A managed identity, with a database user for it" } },
+        { "id": "b", "text": { "en": "A SQL login, with its password in Azure Key Vault" } },
+        { "id": "c", "text": { "en": "A SQL login, with its password in the app settings" } },
+        { "id": "d", "text": { "en": "A service principal, with a client secret in the code" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Managed identity lets the platform obtain Entra tokens; the database maps the identity to a contained user. No secrets to store or rotate. Options [[b,c,d]] all rely on passwords, and [[c]] also violates least privilege." },
+      "explanation": { "en": "The platform gets the tokens, and CREATE USER … FROM EXTERNAL PROVIDER lets the identity in. Key Vault ([[b]]) stores a password more safely, but it's still a password, and the same goes for the app settings ([[c]]) and a client secret ([[d]])." },
       "example": { "en": "CREATE USER [orders-app] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [orders-app];" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview"],
+      "diagram": "d2-permissions-auditing/managed-identity"
     },
     {
       "id": "d2-perm-0004",
@@ -60,7 +63,7 @@
           "id": "b1", "label": { "en": "BLANK1" },
           "choices": [
             { "id": "c1", "text": { "en": "EXTERNAL PROVIDER" } },
-            { "id": "c2", "text": { "en": "LOGIN" } },
+            { "id": "c2", "text": { "en": "EXTERNAL LOGIN" } },
             { "id": "c3", "text": { "en": "CERTIFICATE" } }
           ]
         },
@@ -74,9 +77,10 @@
         }
       ],
       "answerMap": { "b1": "c1", "b2": "c1" },
-      "explanation": { "en": "FROM EXTERNAL PROVIDER creates a contained user mapped to an Entra identity. EXECUTE on the API schema follows least privilege — the app calls procedures. CONTROL/ALTER would let it change or take over objects." },
+      "explanation": { "en": "FROM EXTERNAL PROVIDER connects the user with an identity in Microsoft Entra ID; FROM EXTERNAL LOGIN doesn't exist, and a user from a certificate is used to sign modules. EXECUTE on the schema is enough to call its procedures, while CONTROL and ALTER would let the app change them." },
       "example": { "en": "Connection string: Authentication=Active Directory Managed Identity;" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"],
+      "diagram": "d2-permissions-auditing/managed-identity"
     },
     {
       "id": "d2-perm-0005",
@@ -84,15 +88,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A procedure dbo.GetOrders (owner dbo) reads dbo.Orders (owner dbo). A user has EXECUTE on the procedure but no SELECT on the table. What happens when they run it?" },
       "options": [
-        { "id": "a", "text": { "en": "It succeeds — ownership chaining skips the permission check on dbo.Orders" } },
-        { "id": "b", "text": { "en": "It fails with SELECT permission denied" } },
-        { "id": "c", "text": { "en": "It returns zero rows" } },
-        { "id": "d", "text": { "en": "It prompts for a password" } }
+        { "id": "a", "text": { "en": "It works, because both objects have the same owner" } },
+        { "id": "b", "text": { "en": "It works, because EXECUTE includes SELECT on the table" } },
+        { "id": "c", "text": { "en": "It fails, because SELECT on the table is missing" } },
+        { "id": "d", "text": { "en": "It returns no rows, because the table is hidden" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Unbroken ownership chains mean only EXECUTE on the procedure is checked. This is the classic pattern for exposing data only through procedures." },
+      "explanation": { "en": "This is called an ownership chain: only EXECUTE on the procedure is checked. EXECUTE doesn't give rights on the table itself ([[b]]), so a direct SELECT would still fail, but inside the procedure it isn't checked ([[c]]), and rows aren't hidden ([[d]])." },
       "example": { "en": "GRANT EXECUTE ON dbo.GetOrders TO AppRole; — no table grants needed." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"],
+      "diagram": "d2-permissions-auditing/ownership-chain"
     },
     {
       "id": "d2-perm-0006",
@@ -100,15 +105,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "The same procedure now builds its query with dynamic SQL (sp_executesql). The user gets 'SELECT permission denied'. Why?" },
       "options": [
-        { "id": "a", "text": { "en": "Dynamic SQL runs as a separate batch, breaking the ownership chain; permissions are checked against the caller" } },
-        { "id": "b", "text": { "en": "sp_executesql requires sysadmin" } },
-        { "id": "c", "text": { "en": "Dynamic SQL is not allowed in procedures" } },
-        { "id": "d", "text": { "en": "The procedure needs to be recompiled" } }
+        { "id": "a", "text": { "en": "Dynamic SQL breaks the chain, so the caller is checked" } },
+        { "id": "b", "text": { "en": "Dynamic SQL runs as sysadmin, so the caller has no rights" } },
+        { "id": "c", "text": { "en": "Dynamic SQL keeps an old plan, so a recompile is needed" } },
+        { "id": "d", "text": { "en": "Dynamic SQL cannot read tables from inside a procedure" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Ownership chaining doesn't extend into dynamic SQL. Fixes: EXECUTE AS on the module or module signing with a certificate. Recompiling ([[d]]) changes nothing." },
+      "explanation": { "en": "It runs as a batch of its own, and the caller has no SELECT. Signing the procedure or EXECUTE AS solves it. It doesn't change the user ([[b]]), a new plan ([[c]]) doesn't change permissions, and tables can be read when the permission is there ([[d]])." },
       "example": { "en": "CREATE PROCEDURE ... WITH EXECUTE AS OWNER — or sign it and grant SELECT to a certificate user." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"],
+      "diagram": "d2-permissions-auditing/ownership-chain"
     },
     {
       "id": "d2-perm-0007",
@@ -172,7 +178,8 @@
       "answer": ["a"],
       "explanation": { "en": "The SERVER AUDIT is the target (file, Application log, Security log; URL for Managed Instance). Specifications define WHICH actions are captured and point to a server audit. Extended Events underpin auditing but aren't the configuration object here." },
       "example": { "en": "CREATE SERVER AUDIT A1 TO FILE (FILEPATH = 'D:\\Audit\\');" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-database-engine"],
+      "diagram": "d2-permissions-auditing/audit-objects"
     },
     {
       "id": "d2-perm-0011",
@@ -188,7 +195,8 @@
       "answer": ["i1", "i2", "i3", "i4"],
       "explanation": { "en": "Create the target, enable it, define the database audit specification (which references the audit), then read the results. The specification also needs STATE = ON (typically in its CREATE)." },
       "example": { "en": "SELECT * FROM sys.fn_get_audit_file('D:\\Audit\\*.sqlaudit', DEFAULT, DEFAULT);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/create-a-server-audit-and-database-audit-specification"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/create-a-server-audit-and-database-audit-specification"],
+      "diagram": "d2-permissions-auditing/audit-objects"
     },
     {
       "id": "d2-perm-0012",
@@ -205,7 +213,8 @@
       "answer": ["a", "b", "c"],
       "explanation": { "en": "Azure SQL Database (PaaS) audits to Storage, Log Analytics or Event Hubs. Local files and Windows event logs are SQL Server targets — you have no OS access in Azure SQL Database." },
       "example": { "en": "Log Analytics: query audits with KQL and build alerts; Event Hubs: stream to a SIEM." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"],
+      "diagram": "d2-permissions-auditing/azure-audit-targets"
     },
     {
       "id": "d2-perm-0013",
@@ -221,7 +230,8 @@
       "answer": ["a"],
       "explanation": { "en": "Log Analytics supports KQL queries, workbooks and alert rules natively. Storage is cheap long-term retention; Event Hubs streams to external systems; fn_get_audit_file reads file/storage audits but doesn't provide alerting." },
       "example": { "en": "AzureDiagnostics | where Category == 'SQLSecurityAuditEvents' | where action_name_s == 'DATABASE AUTHENTICATION FAILED'" },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"],
+      "diagram": "d2-permissions-auditing/azure-audit-targets"
     },
     {
       "id": "d2-perm-0014",
@@ -229,13 +239,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Why should applications avoid membership in db_owner?" },
       "options": [
-        { "id": "a", "text": { "en": "A compromised app (e.g. via SQL injection) could then alter schema, permissions and security policies" } },
-        { "id": "b", "text": { "en": "db_owner queries run slower" } },
-        { "id": "c", "text": { "en": "db_owner can't read data" } },
-        { "id": "d", "text": { "en": "db_owner is deprecated" } }
+        { "id": "a", "text": { "en": "An attacker who controls the app could change everything" } },
+        { "id": "b", "text": { "en": "An app in db_owner runs slower, because more is checked" } },
+        { "id": "c", "text": { "en": "An app in db_owner cannot be recorded by SQL Server Audit" } },
+        { "id": "d", "text": { "en": "An app in db_owner cannot read tables of other schemas" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Least privilege limits the blast radius: an app with db_owner can drop tables, disable RLS and grant itself anything. Performance ([[b]]) is unaffected, db_owner can read everything ([[c]]), and it isn't deprecated ([[d]])." },
+      "explanation": { "en": "After SQL injection, for example, tables could be dropped and policies turned off. The role has no effect on speed ([[b]]), its actions can be audited ([[c]]), and it can read everything in the database ([[d]])." },
       "example": { "en": "Give apps EXECUTE on an API schema or narrow SELECT/INSERT grants instead." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/securing-sql-server"]
     },
@@ -259,7 +269,8 @@
       "answerMap": { "i1": "t1", "i2": "t2", "i3": "t3", "i4": "t4" },
       "explanation": { "en": "The core DCL verbs. WITH GRANT OPTION delegates the ability to grant — use sparingly, and REVOKE … CASCADE removes downstream grants." },
       "example": { "en": "REVOKE SELECT ON dbo.T FROM Lead CASCADE; — also removes what Lead granted to others." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/permissions-database-engine"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/permissions-database-engine"],
+      "diagram": "d2-permissions-auditing/deny-wins"
     },
     {
       "id": "d2-perm-0016",
@@ -267,15 +278,16 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A procedure must read a table owned by a different schema owner, and you want to avoid EXECUTE AS impersonation. Which technique grants exactly that extra permission to the procedure?" },
       "options": [
-        { "id": "a", "text": { "en": "Module signing: sign the procedure with a certificate, create a user from the certificate, and grant that user SELECT" } },
-        { "id": "b", "text": { "en": "Grant the caller db_owner" } },
-        { "id": "c", "text": { "en": "Enable TRUSTWORTHY on the database" } },
-        { "id": "d", "text": { "en": "Use WITH RECOMPILE" } }
+        { "id": "a", "text": { "en": "Sign the procedure with a certificate" } },
+        { "id": "b", "text": { "en": "Turn on TRUSTWORTHY for the database" } },
+        { "id": "c", "text": { "en": "Add the caller to the role db_owner" } },
+        { "id": "d", "text": { "en": "Create the procedure with RECOMPILE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Signing attaches extra permissions to the code, not the caller, and keeps the caller's identity (useful for auditing). db_owner ([[b]]) is excessive; TRUSTWORTHY ([[c]]) is a broad, risky setting; RECOMPILE ([[d]]) is a plan option." },
+      "explanation": { "en": "A user is created from the certificate and gets SELECT, so the right belongs to the code, and the caller stays visible. TRUSTWORTHY ([[b]]) opens much more than one table, db_owner ([[c]]) gives the caller all rights, and RECOMPILE ([[d]]) is about plans." },
       "example": { "en": "CREATE CERTIFICATE SignCert …; ADD SIGNATURE TO dbo.GetData BY CERTIFICATE SignCert; CREATE USER SignUser FROM CERTIFICATE SignCert; GRANT SELECT ON Other.T TO SignUser;" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tutorial-signing-stored-procedures-with-a-certificate"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/tutorial-signing-stored-procedures-with-a-certificate"],
+      "diagram": "d2-permissions-auditing/ownership-chain"
     },
     {
       "id": "d2-perm-0017",
@@ -314,13 +326,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Many apps share one service identity. Auditors need to know which END USER triggered each update. What helps most?" },
       "options": [
-        { "id": "a", "text": { "en": "Have the app set the end-user id in SESSION_CONTEXT and capture it (e.g. in audit columns or triggers)" } },
-        { "id": "b", "text": { "en": "Rely on server_principal_name in audit logs" } },
-        { "id": "c", "text": { "en": "Turn off auditing" } },
-        { "id": "d", "text": { "en": "Use NOLOCK" } }
+        { "id": "a", "text": { "en": "The app writes the user id to SESSION_CONTEXT" } },
+        { "id": "b", "text": { "en": "The audit log shows it in server_principal_name" } },
+        { "id": "c", "text": { "en": "The database shows it with the function USER_NAME()" } },
+        { "id": "d", "text": { "en": "The Query Store shows it for each statement" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Audit logs show the shared service identity ([[b]]), not the human. Passing the user through SESSION_CONTEXT lets the database record who acted. Disabling auditing ([[c]]) and NOLOCK ([[d]]) are irrelevant." },
+      "explanation": { "en": "A trigger or a column can then store who made the change. The audit log ([[b]]) and USER_NAME() ([[c]]) see only the shared identity, and the Query Store ([[d]]) records queries and not people." },
       "example": { "en": "EXEC sp_set_session_context N'UserId', @userId, @read_only = 1; then UpdatedBy DEFAULT CAST(SESSION_CONTEXT(N'UserId') AS NVARCHAR(128))." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/session-context-transact-sql"]
     },
@@ -330,13 +342,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "What is a contained database user?" },
       "options": [
-        { "id": "a", "text": { "en": "A user that authenticates at the database without a server login (e.g. Entra users in Azure SQL)" } },
-        { "id": "b", "text": { "en": "A user restricted to one table" } },
-        { "id": "c", "text": { "en": "A user inside a container image" } },
-        { "id": "d", "text": { "en": "A user with read-only rights" } }
+        { "id": "a", "text": { "en": "A user that signs in without a login on the server" } },
+        { "id": "b", "text": { "en": "A user that a login on the server has created" } },
+        { "id": "c", "text": { "en": "A user that can read the tables of one schema" } },
+        { "id": "d", "text": { "en": "A user that exists inside a container image" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Contained users live entirely in the database, making it portable (geo-replication, moves) without matching logins. They are not limited to one table or to read-only access." },
+      "explanation": { "en": "The database checks the user itself, so it can be moved without its logins. A normal user belongs to a login ([[b]]), the rights of a contained user aren't limited to a schema ([[c]]), and it has nothing to do with Docker ([[d]])." },
       "example": { "en": "CREATE USER [app] FROM EXTERNAL PROVIDER; — contained Entra user." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/contained-database-users-making-your-database-portable"]
     },
@@ -347,12 +359,12 @@
       "text": { "en": "Which .NET connection string setting connects with a system-assigned managed identity?" },
       "options": [
         { "id": "a", "text": { "en": "Authentication=Active Directory Managed Identity" } },
-        { "id": "b", "text": { "en": "Integrated Security=SSPI" } },
-        { "id": "c", "text": { "en": "User ID=sa;Password=..." } },
+        { "id": "b", "text": { "en": "Authentication=Active Directory Service Principal" } },
+        { "id": "c", "text": { "en": "Integrated Security=SSPI" } },
         { "id": "d", "text": { "en": "TrustServerCertificate=True" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Microsoft.Data.SqlClient supports 'Active Directory Managed Identity' (and 'Active Directory Default'). Integrated Security uses Windows auth, sa uses a password, and TrustServerCertificate controls TLS validation (and shouldn't be true in production)." },
+      "explanation": { "en": "Active Directory Default works too, because it tries several ways. A service principal ([[b]]) needs an id and a secret, SSPI ([[c]]) uses the Windows account, and TrustServerCertificate ([[d]]) skips the check of the certificate." },
       "example": { "en": "For a user-assigned identity add User Id=<client-id>." },
       "sources": ["https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication"]
     },
@@ -391,15 +403,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Where should failed login attempts be captured in SQL Server Audit?" },
       "options": [
-        { "id": "a", "text": { "en": "A SERVER AUDIT SPECIFICATION with FAILED_LOGIN_GROUP" } },
-        { "id": "b", "text": { "en": "A DATABASE AUDIT SPECIFICATION on each table" } },
-        { "id": "c", "text": { "en": "A trigger on sys.logins" } },
-        { "id": "d", "text": { "en": "The query store" } }
+        { "id": "a", "text": { "en": "In a server audit specification" } },
+        { "id": "b", "text": { "en": "In a database audit specification" } },
+        { "id": "c", "text": { "en": "In an AFTER trigger on sys.logins" } },
+        { "id": "d", "text": { "en": "In the Query Store of master" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Logins are server-scoped events, so they belong in a server audit specification. Table-level specs ([[b]]) can't see logins, system views can't have triggers ([[c]]), and Query Store ([[d]]) tracks query performance." },
+      "explanation": { "en": "A login happens on the server, and the group is FAILED_LOGIN_GROUP. A database specification ([[b]]) sees actions inside one database, system views can't have triggers ([[c]]), and the Query Store ([[d]]) records queries." },
       "example": { "en": "CREATE SERVER AUDIT SPECIFICATION LoginSpec FOR SERVER AUDIT A1 ADD (FAILED_LOGIN_GROUP) WITH (STATE = ON);" },
-      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-action-groups-and-actions"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/sql-server-audit-action-groups-and-actions"],
+      "diagram": "d2-permissions-auditing/audit-objects"
     },
     {
       "id": "d2-perm-0024",
@@ -407,13 +420,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A table-level DENY SELECT exists on dbo.Employees for a user, and a column-level GRANT SELECT on dbo.Employees(Name) is added. Under default settings, can the user SELECT Name?" },
       "options": [
-        { "id": "a", "text": { "en": "Yes — a column-level GRANT overrides a table-level DENY (legacy behavior), unless common criteria compliance is enabled" } },
-        { "id": "b", "text": { "en": "No — DENY always wins in every case" } },
-        { "id": "c", "text": { "en": "Only if the user is db_owner" } },
-        { "id": "d", "text": { "en": "The GRANT fails with an error" } }
+        { "id": "a", "text": { "en": "Yes, because a column GRANT overrides a table DENY" } },
+        { "id": "b", "text": { "en": "Yes, because the statement that came later wins" } },
+        { "id": "c", "text": { "en": "No, because a DENY always overrides a GRANT" } },
+        { "id": "d", "text": { "en": "No, because a GRANT on a column is not possible" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "This is the documented exception to 'DENY wins': column-level GRANT takes precedence over table-level DENY for backward compatibility. Enabling common criteria compliance changes this so the DENY wins." },
+      "explanation": { "en": "This is a documented exception that was kept for old applications; with common criteria compliance turned on, the DENY wins. The order of the statements doesn't matter ([[b]]), the rule about DENY has exactly this exception ([[c]]), and permissions on columns are possible ([[d]])." },
       "example": { "en": "Know the rule AND its exception — hard questions target the exception." },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/deny-object-permissions-transact-sql"]
     },
@@ -423,13 +436,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Why grant permissions to roles instead of individual users?" },
       "options": [
-        { "id": "a", "text": { "en": "Easier management and review: change membership instead of re-granting many permissions" } },
-        { "id": "b", "text": { "en": "Roles make queries faster" } },
-        { "id": "c", "text": { "en": "Users can't receive permissions directly" } },
-        { "id": "d", "text": { "en": "Roles bypass DENY" } }
+        { "id": "a", "text": { "en": "You change a membership instead of many permissions" } },
+        { "id": "b", "text": { "en": "You need it, because users cannot get permissions" } },
+        { "id": "c", "text": { "en": "You avoid a DENY, which does not apply to roles" } },
+        { "id": "d", "text": { "en": "You get faster queries, because less is checked" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Role-based access keeps permission sets consistent and auditable. Users can technically receive direct grants ([[c]]), roles don't affect performance ([[b]]), and DENY still applies ([[d]])." },
+      "explanation": { "en": "Roles are also easier to review. Users can get permissions directly ([[b]]), a DENY works for roles too ([[c]]), and the speed of queries is the same ([[d]])." },
       "example": { "en": "With Entra, map an Entra group to a database role for central membership management." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"]
     },
@@ -439,13 +452,13 @@
       "type": "multiple", "difficulty": "medium", "selectCount": 2,
       "text": { "en": "Which two are benefits of passwordless (managed identity) database access? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "No secrets in configuration to leak or rotate" } },
-        { "id": "b", "text": { "en": "Access can be revoked centrally in Microsoft Entra ID" } },
-        { "id": "c", "text": { "en": "Grants the app sysadmin automatically" } },
-        { "id": "d", "text": { "en": "Removes the need for database permissions" } }
+        { "id": "a", "text": { "en": "No password is stored in the configuration" } },
+        { "id": "b", "text": { "en": "Access can be withdrawn in Microsoft Entra ID" } },
+        { "id": "c", "text": { "en": "The app becomes a member of sysadmin" } },
+        { "id": "d", "text": { "en": "The app needs no permissions in the database" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "Managed identities eliminate stored credentials and centralize identity lifecycle. They grant nothing by themselves ([[c]]) — database users and permissions are still required ([[d]])." },
+      "explanation": { "en": "There's nothing to steal or to change regularly, and identities are managed in one place. The identity has no rights at the start ([[c]]), so a user and permissions in the database are still needed ([[d]])." },
       "example": { "en": "Disable the identity or remove its database user to cut access immediately." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview"]
     },
@@ -455,15 +468,16 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "A developer gets 'Login failed for user <token-identified principal>' connecting with a managed identity. What's the most likely cause?" },
       "options": [
-        { "id": "a", "text": { "en": "No database user exists for that identity (CREATE USER … FROM EXTERNAL PROVIDER was never run)" } },
-        { "id": "b", "text": { "en": "The password expired" } },
-        { "id": "c", "text": { "en": "The query is too slow" } },
-        { "id": "d", "text": { "en": "TDE is enabled" } }
+        { "id": "a", "text": { "en": "No database user exists for this identity" } },
+        { "id": "b", "text": { "en": "No firewall rule exists for this identity" } },
+        { "id": "c", "text": { "en": "The password of this identity has expired" } },
+        { "id": "d", "text": { "en": "The database of this identity uses TDE" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Token authentication succeeds at Entra, but the database needs a user mapped to the identity. Managed identities have no passwords ([[b]]); performance ([[c]]) and TDE ([[d]]) don't cause login failures." },
+      "explanation": { "en": "The token is valid, but the database doesn't know the identity; run CREATE USER … FROM EXTERNAL PROVIDER. A firewall ([[b]]) works with addresses and has another message, a managed identity has no password that you manage ([[c]]), and TDE ([[d]]) has nothing to do with signing in." },
       "example": { "en": "Also verify the Entra admin is configured on the logical server so FROM EXTERNAL PROVIDER works." },
-      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"]
+      "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"],
+      "diagram": "d2-permissions-auditing/managed-identity"
     },
     {
       "id": "d2-perm-0028",
@@ -503,13 +517,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Performance engineers need to query server-level DMVs in Azure SQL without admin rights. Which built-in role helps?" },
       "options": [
-        { "id": "a", "text": { "en": "##MS_ServerStateReader## (server role in master)" } },
-        { "id": "b", "text": { "en": "db_owner" } },
-        { "id": "c", "text": { "en": "db_datawriter" } },
-        { "id": "d", "text": { "en": "public" } }
+        { "id": "a", "text": { "en": "##MS_ServerStateReader##" } },
+        { "id": "b", "text": { "en": "##MS_DefinitionReader##" } },
+        { "id": "c", "text": { "en": "##MS_DatabaseManager##" } },
+        { "id": "d", "text": { "en": "##MS_LoginManager##" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Azure SQL provides granular server roles like ##MS_ServerStateReader## (VIEW SERVER STATE) so you don't hand out admin. db_owner is excessive, db_datawriter is unrelated, public grants almost nothing." },
+      "explanation": { "en": "It includes VIEW SERVER STATE, which these views need. The definition reader ([[b]]) sees the definitions of objects, the database manager ([[c]]) creates and deletes databases, and the login manager ([[d]]) does the same with logins." },
       "example": { "en": "ALTER SERVER ROLE ##MS_ServerStateReader## ADD MEMBER [perf-team-login];" },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/security-server-roles"]
     },
@@ -541,13 +555,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "Why is setting a database TRUSTWORTHY ON considered risky?" },
       "options": [
-        { "id": "a", "text": { "en": "Code impersonating principals in that database can gain server-level permissions of the database owner, enabling privilege escalation" } },
-        { "id": "b", "text": { "en": "It disables backups" } },
-        { "id": "c", "text": { "en": "It turns off auditing" } },
-        { "id": "d", "text": { "en": "It encrypts the database" } }
+        { "id": "a", "text": { "en": "Code in the database can gain rights on the whole server" } },
+        { "id": "b", "text": { "en": "Code in the database can run without being recorded" } },
+        { "id": "c", "text": { "en": "Backups of the database are no longer encrypted" } },
+        { "id": "d", "text": { "en": "Logins of the server no longer need a password" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "TRUSTWORTHY lets impersonation contexts reach outside the database; if the owner is highly privileged (e.g. sa), a db_owner can escalate to sysadmin. Prefer module signing. It doesn't affect backups, auditing or encryption." },
+      "explanation": { "en": "When the owner of the database is a powerful login, such as sa, a db_owner can act as this login. Signing modules is safer. The option has no effect on auditing ([[b]]), backups ([[c]]) or passwords ([[d]])." },
       "example": { "en": "Microsoft guidance: keep TRUSTWORTHY OFF; use certificate signing for cross-database access." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/trustworthy-database-property"]
     },
@@ -573,13 +587,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "To give an Entra group read access to a SQL database in Fabric or Azure SQL, the cleanest approach is:" },
       "options": [
-        { "id": "a", "text": { "en": "CREATE USER [Group-Name] FROM EXTERNAL PROVIDER and add it to a role with the needed grants" } },
-        { "id": "b", "text": { "en": "Create a SQL login per group member" } },
-        { "id": "c", "text": { "en": "Share one SQL password with the group" } },
-        { "id": "d", "text": { "en": "Grant the group sysadmin" } }
+        { "id": "a", "text": { "en": "A database user for the group, as a member of a role" } },
+        { "id": "b", "text": { "en": "A SQL login for each member of the group, with a role" } },
+        { "id": "c", "text": { "en": "One SQL login that the members of the group share" } },
+        { "id": "d", "text": { "en": "The role of server admin for the whole group" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Group-mapped users let Entra membership control access. Per-member SQL logins ([[b]]) and shared passwords ([[c]]) defeat central identity; sysadmin ([[d]]) is excessive." },
+      "explanation": { "en": "Who joins or leaves the group in Entra ID gets or loses access automatically. A login per person ([[b]]) has to be managed by hand, a shared login ([[c]]) doesn't show who did what, and admin rights ([[d]]) are far more than reading." },
       "example": { "en": "New team member? Add them to the Entra group — no database change needed." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure"]
     },
@@ -596,7 +610,8 @@
       "answerMap": { "s1": "yes", "s2": "no", "s3": "no" },
       "explanation": { "en": "Different owners break the chain, so the caller needs permission on the table. Cross-database chaining is off by default (and should usually stay off). RLS predicates are always evaluated; chaining affects only permission checks." },
       "example": { "en": "Keep objects in a schema owned by one principal to keep chains simple." },
-      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"]
+      "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/execute-as-clause-transact-sql"],
+      "diagram": "d2-permissions-auditing/ownership-chain"
     },
     {
       "id": "d2-perm-0036",
@@ -604,13 +619,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "What is Microsoft Defender for SQL's role relative to auditing?" },
       "options": [
-        { "id": "a", "text": { "en": "It adds threat detection (e.g. SQL injection, anomalous access) and vulnerability assessment on top of logging" } },
-        { "id": "b", "text": { "en": "It replaces permissions" } },
-        { "id": "c", "text": { "en": "It encrypts columns" } },
-        { "id": "d", "text": { "en": "It is the same as auditing" } }
+        { "id": "a", "text": { "en": "It adds threat detection and vulnerability scans" } },
+        { "id": "b", "text": { "en": "It takes the place of permissions and roles" } },
+        { "id": "c", "text": { "en": "It encrypts the columns with sensitive data" } },
+        { "id": "d", "text": { "en": "It stores the audit log in another region" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Defender for SQL analyzes activity for threats and flags misconfigurations; auditing provides the raw activity record. It doesn't replace permissions or encrypt data." },
+      "explanation": { "en": "Auditing records what happened, and Defender looks for attacks and weak settings. Permissions are still needed ([[b]]), encryption ([[c]]) is done with other features, and where the log is stored ([[d]]) is a setting of auditing." },
       "example": { "en": "Alerts like 'Potential SQL injection' or 'Login from an unusual location'." },
       "sources": ["https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-sql-introduction"]
     },
@@ -649,13 +664,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "Azure SQL auditing is enabled at the server level and also at the database level with the same destination. What is the result?" },
       "options": [
-        { "id": "a", "text": { "en": "Both policies apply, so events may be recorded twice; server-level alone is usually enough unless the database needs different settings" } },
-        { "id": "b", "text": { "en": "The database policy disables the server policy" } },
-        { "id": "c", "text": { "en": "Auditing fails to start" } },
-        { "id": "d", "text": { "en": "Only failed logins are recorded" } }
+        { "id": "a", "text": { "en": "Events are recorded twice, because both policies apply" } },
+        { "id": "b", "text": { "en": "Events are not recorded, because the policies conflict" } },
+        { "id": "c", "text": { "en": "The database policy turns off the server policy" } },
+        { "id": "d", "text": { "en": "The server policy turns off the database policy" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Server and database auditing are independent; enabling both can duplicate records. Microsoft recommends server-level auditing unless a database needs additional or different action groups or destinations." },
+      "explanation": { "en": "The two are independent. The server policy is usually enough; add one for a database when it needs other events or another destination. There's no conflict ([[b]]), and neither one replaces the other ([[c,d]])." },
       "example": { "en": "Use database-level auditing for one database that needs extra retention or a different storage account." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
     },
@@ -728,13 +743,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An external model is used by AI_GENERATE_EMBEDDINGS. Which permission must an app user have to call it?" },
       "options": [
-        { "id": "a", "text": { "en": "EXECUTE on the external model (GRANT EXECUTE ON EXTERNAL MODEL::name)" } },
-        { "id": "b", "text": { "en": "CONTROL SERVER" } },
-        { "id": "c", "text": { "en": "ALTER ANY EXTERNAL MODEL" } },
-        { "id": "d", "text": { "en": "No permission is needed" } }
+        { "id": "a", "text": { "en": "EXECUTE on the external model" } },
+        { "id": "b", "text": { "en": "ALTER ANY EXTERNAL MODEL" } },
+        { "id": "c", "text": { "en": "VIEW DEFINITION on the external model" } },
+        { "id": "d", "text": { "en": "CONTROL on the database" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Using a model requires EXECUTE on it; creating/altering requires CREATE/ALTER ANY EXTERNAL MODEL. CONTROL SERVER is excessive. Permissions are definitely required." },
+      "explanation": { "en": "GRANT EXECUTE ON EXTERNAL MODEL::name lets a user call the model. ALTER ([[b]]) is for those who change models, VIEW DEFINITION ([[c]]) only shows how it's defined, and CONTROL ([[d]]) is far too much." },
       "example": { "en": "GRANT EXECUTE ON EXTERNAL MODEL::EmbeddingModel TO [search-api];" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/statements/create-external-model-transact-sql"]
     },
@@ -744,13 +759,13 @@
       "type": "single", "difficulty": "hard",
       "text": { "en": "A procedure uses EXECUTE AS OWNER to run privileged cleanup. Auditing shows the owner, not the caller. How can you keep the caller's identity visible?" },
       "options": [
-        { "id": "a", "text": { "en": "Use module signing instead of EXECUTE AS, or capture ORIGINAL_LOGIN() inside the procedure" } },
-        { "id": "b", "text": { "en": "Disable auditing" } },
-        { "id": "c", "text": { "en": "Use EXECUTE AS CALLER and grant callers sysadmin" } },
-        { "id": "d", "text": { "en": "It's impossible" } }
+        { "id": "a", "text": { "en": "Sign the procedure, instead of using EXECUTE AS" } },
+        { "id": "b", "text": { "en": "Use EXECUTE AS SELF, instead of EXECUTE AS OWNER" } },
+        { "id": "c", "text": { "en": "Use EXECUTE AS CALLER, and make callers sysadmin" } },
+        { "id": "d", "text": { "en": "Turn on TRUSTWORTHY, and keep EXECUTE AS OWNER" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Signing adds permissions without changing execution context, so audits show the real caller. ORIGINAL_LOGIN() returns the login that started the session even under impersonation. Granting sysadmin ([[c]]) defeats the purpose." },
+      "explanation": { "en": "A signature adds rights without changing the user. Storing ORIGINAL_LOGIN() in the procedure helps too. SELF ([[b]]) is again another user than the caller, sysadmin ([[c]]) is far too much, and TRUSTWORTHY ([[d]]) adds a risk and changes nothing in the log." },
       "example": { "en": "INSERT INTO dbo.CleanupLog (RunBy) VALUES (ORIGINAL_LOGIN());" },
       "sources": ["https://learn.microsoft.com/en-us/sql/t-sql/functions/original-login-transact-sql"]
     },
@@ -760,13 +775,13 @@
       "type": "single", "difficulty": "easy",
       "text": { "en": "Which authentication method should human DBAs use for Azure SQL to benefit from MFA?" },
       "options": [
-        { "id": "a", "text": { "en": "Microsoft Entra authentication (interactive with MFA)" } },
-        { "id": "b", "text": { "en": "A shared SQL login" } },
-        { "id": "c", "text": { "en": "The sa account" } },
-        { "id": "d", "text": { "en": "Anonymous access" } }
+        { "id": "a", "text": { "en": "Microsoft Entra authentication" } },
+        { "id": "b", "text": { "en": "SQL authentication with a long password" } },
+        { "id": "c", "text": { "en": "A SQL login that the administrators share" } },
+        { "id": "d", "text": { "en": "The server admin account with an IP rule" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "Entra interactive authentication supports MFA and Conditional Access. Shared SQL logins and sa provide neither, and anonymous access isn't supported." },
+      "explanation": { "en": "It supports MFA and Conditional Access. SQL authentication has no second factor, however long the password is ([[b]]), a shared login ([[c]]) also hides who worked, and an IP rule ([[d]]) limits the place but not the person." },
       "example": { "en": "SSMS: Authentication = 'Microsoft Entra MFA'." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-mfa-ssms-overview"]
     },
@@ -776,13 +791,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "An app identity needs to read data but never change schema. Which fixed database roles are appropriate?" },
       "options": [
-        { "id": "a", "text": { "en": "db_datareader (or narrower custom grants)" } },
+        { "id": "a", "text": { "en": "db_datareader" } },
         { "id": "b", "text": { "en": "db_ddladmin" } },
-        { "id": "c", "text": { "en": "db_owner" } },
+        { "id": "c", "text": { "en": "db_accessadmin" } },
         { "id": "d", "text": { "en": "db_securityadmin" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "db_datareader allows SELECT on all user tables. db_ddladmin changes schema, db_owner does everything, db_securityadmin manages permissions. Even narrower custom grants are often better than database-wide read." },
+      "explanation": { "en": "It allows SELECT on all tables and views; a GRANT on a few tables is even better. db_ddladmin ([[b]]) changes the schema, db_accessadmin ([[c]]) adds users, and db_securityadmin ([[d]]) manages permissions." },
       "example": { "en": "Prefer GRANT SELECT ON SCHEMA::Api if the app needs only one schema." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/database-level-roles"]
     },
@@ -792,13 +807,13 @@
       "type": "multiple", "difficulty": "hard", "selectCount": 2,
       "text": { "en": "Which two audit configurations best support investigating a suspected data leak from a sensitive table? (Select 2)" },
       "options": [
-        { "id": "a", "text": { "en": "Audit SELECT on the sensitive table (database audit specification / action group)" } },
-        { "id": "b", "text": { "en": "Send audit logs to a destination with alerting and sufficient retention (e.g. Log Analytics)" } },
-        { "id": "c", "text": { "en": "Audit only failed logins" } },
-        { "id": "d", "text": { "en": "Store audit files on the same disk as the data with no retention" } }
+        { "id": "a", "text": { "en": "Record each SELECT on the sensitive table" } },
+        { "id": "b", "text": { "en": "Send the log to a workspace with alerts" } },
+        { "id": "c", "text": { "en": "Record failed logins, but nothing else" } },
+        { "id": "d", "text": { "en": "Keep the log for a day on the data disk" } }
       ],
       "answer": ["a", "b"],
-      "explanation": { "en": "You need to record reads of the table and keep logs where they can be analyzed and retained. Failed logins alone ([[c]]) miss authorized-but-abused access; unretained logs next to the data ([[d]]) are fragile and may be tampered with." },
+      "explanation": { "en": "You need to see who read the data, for a long enough time. Failed logins ([[c]]) don't show a user with access who took data, and a log that is deleted after a day ([[d]]) is gone before anyone looks." },
       "example": { "en": "Combine with SESSION_CONTEXT to attribute reads behind service identities." },
       "sources": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"]
     },
@@ -808,13 +823,13 @@
       "type": "single", "difficulty": "medium",
       "text": { "en": "In SQL Server 2022+ connected through Azure Arc, what enables Microsoft Entra authentication?" },
       "options": [
-        { "id": "a", "text": { "en": "Configuring an Entra admin for the Arc-enabled instance; then CREATE LOGIN/USER FROM EXTERNAL PROVIDER" } },
-        { "id": "b", "text": { "en": "It's impossible on SQL Server" } },
-        { "id": "c", "text": { "en": "Installing Active Directory Federation Services" } },
-        { "id": "d", "text": { "en": "Enabling TDE" } }
+        { "id": "a", "text": { "en": "Azure Arc, with an Entra admin for the instance" } },
+        { "id": "b", "text": { "en": "Azure Key Vault, with a certificate for each user" } },
+        { "id": "c", "text": { "en": "Active Directory Federation Services on the server" } },
+        { "id": "d", "text": { "en": "Nothing, because it works in Azure SQL only" } }
       ],
       "answer": ["a"],
-      "explanation": { "en": "SQL Server 2022+ supports Entra authentication via Azure Arc with an Entra admin configured. It's not limited to Azure SQL ([[b]]); ADFS ([[c]]) isn't required; TDE ([[d]]) is unrelated." },
+      "explanation": { "en": "Then you create logins and users with FROM EXTERNAL PROVIDER. Users don't need certificates ([[b]]), a federation server isn't required ([[c]]), and SQL Server 2022 and later support it ([[d]])." },
       "example": { "en": "The same Arc connection provides the managed identity used for external models in SQL Server 2025." },
       "sources": ["https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview"]
     },

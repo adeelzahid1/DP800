@@ -1,0 +1,326 @@
+{
+  "subtopic": "d2-monitoring-change",
+  "diagrams": [
+    {
+      "id": "diagnostic-settings",
+      "section": 0,
+      "kind": "graph",
+      "title": { "en": "Where metrics and logs go", "roman": "Metrics aur logs kahan jate hain" },
+      "summary": {
+        "en": "Metrics are collected **by themselves**. Logs only after you create a **diagnostic setting**.",
+        "roman": "Metrics **khud** jama hote hain. Logs sirf **diagnostic setting** banane ke baad."
+      },
+      "height": 200,
+      "nodes": [
+        { "id": "q", "x": 52, "y": 100, "label": "Azure SQL", "shape": "db", "w": 80, "h": 48, "tone": "primary" },
+        {
+          "id": "m",
+          "x": 185,
+          "y": 28,
+          "label": { "en": "Metric alert", "roman": "Metric alert" },
+          "w": 108,
+          "h": 34,
+          "tone": "ok",
+          "note": "CPU > 80%"
+        },
+        { "id": "d", "x": 150, "y": 122, "label": { "en": "Diagnostic setting", "roman": "Diagnostic setting" }, "w": 78, "h": 44, "tone": "warn" },
+        { "id": "l", "x": 265, "y": 80, "label": "Log Analytics", "w": 100, "h": 32, "note": "KQL" },
+        { "id": "s", "x": 265, "y": 126, "label": "Storage", "w": 100, "h": 32, "note": { "en": "years, cheap", "roman": "saalon, sasta" } },
+        { "id": "e", "x": 265, "y": 172, "label": "Event Hubs", "w": 100, "h": 32, "note": "SIEM" }
+      ],
+      "edges": [
+        { "id": "e1", "from": "q", "to": "m", "tone": "ok" },
+        { "id": "e2", "from": "q", "to": "d" },
+        { "id": "e3", "from": "d", "to": "l" },
+        { "id": "e4", "from": "d", "to": "s" },
+        { "id": "e5", "from": "d", "to": "e" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "CPU, storage and deadlock counts are there from the start. An alert rule calls an action group.",
+            "roman": "CPU, storage aur deadlock counts shuru se hote hain. Alert rule action group ko bulata hai."
+          },
+          "on": ["q", "e1", "m"]
+        },
+        {
+          "text": {
+            "en": "Deadlock graphs, Query Store data and errors are resource logs. Without a setting nobody stores them.",
+            "roman": "Deadlock graphs, Query Store data aur errors resource logs hain. Setting ke baghair koi save nahi karta."
+          },
+          "on": ["e2", "d"]
+        },
+        {
+          "text": { "en": "Log Analytics for KQL, dashboards and log alerts.", "roman": "KQL, dashboards aur log alerts ke liye Log Analytics." },
+          "on": ["e3", "l"]
+        },
+        {
+          "text": {
+            "en": "Storage for a cheap archive, Event Hubs for a stream to other tools.",
+            "roman": "Saste archive ke liye Storage, doosre tools ko stream ke liye Event Hubs."
+          },
+          "on": ["e4", "e5", "s", "e"]
+        }
+      ]
+    },
+    {
+      "id": "app-insights-trace",
+      "section": 1,
+      "kind": "lanes",
+      "title": { "en": "One slow request, end to end", "roman": "Ek slow request, shuru se aakhir" },
+      "summary": {
+        "en": "Application Insights sees the **application side**: which call inside the request took the time.",
+        "roman": "Application Insights **application ki taraf** dekhta hai: request ke andar kis call ne waqt liya."
+      },
+      "actors": [
+        { "id": "c", "label": { "en": "Client", "roman": "Client" }, "tone": "plain" },
+        { "id": "a", "label": { "en": "API / DAB", "roman": "API / DAB" } },
+        { "id": "d", "label": "Azure SQL", "tone": "accent" },
+        { "id": "i", "label": "App Insights", "tone": "ok" }
+      ],
+      "events": [
+        { "id": "e1", "from": "c", "to": "a", "label": { "en": "GET /orders", "roman": "GET /orders" } },
+        { "id": "e2", "from": "a", "to": "d", "label": { "en": "SQL call 1: 12 ms", "roman": "SQL call 1: 12 ms" } },
+        { "id": "e3", "from": "a", "to": "d", "label": { "en": "SQL call 2: 1,850 ms", "roman": "SQL call 2: 1,850 ms" }, "tone": "err" },
+        { "id": "e4", "from": "a", "to": "c", "label": { "en": "200 after 1,900 ms", "roman": "1,900 ms baad 200" }, "tone": "warn", "reply": true },
+        { "id": "e5", "from": "a", "to": "i", "label": { "en": "request + dependencies", "roman": "request + dependencies" }, "tone": "ok" }
+      ],
+      "steps": [
+        { "text": { "en": "A user opens the order list and waits.", "roman": "User order list kholta hai aur intezar karta hai." }, "on": ["e1"] },
+        {
+          "text": {
+            "en": "The API sends two SQL statements. One of them takes nearly all the time.",
+            "roman": "API do SQL statements bhejti hai. Un mein se ek taqreeban sara waqt leta hai."
+          },
+          "on": ["e2", "e3"]
+        },
+        { "text": { "en": "From outside you only see 1,900 ms.", "roman": "Bahar se sirf 1,900 ms nazar aate hain." }, "on": ["e4"] },
+        {
+          "text": {
+            "en": "The telemetry shows the request with its dependency calls. Why the SQL itself is slow, Query Store tells you.",
+            "roman": "Telemetry request ko uski dependency calls ke saath dikhati hai. SQL khud slow kyun hai, yeh Query Store batata hai."
+          },
+          "on": ["e5"]
+        }
+      ]
+    },
+    {
+      "id": "change-tracking-sync",
+      "section": 2,
+      "kind": "flow",
+      "title": { "en": "The Change Tracking sync loop", "roman": "Change Tracking ka sync loop" },
+      "summary": {
+        "en": "Remember the last version, ask what changed since, save the **new version**.",
+        "roman": "Aakhri version yaad rakhein, poochein us ke baad kya badla, **naya version** save karein."
+      },
+      "nodes": [
+        { "id": "l", "label": { "en": "Last version", "roman": "Aakhri version" }, "note": "@last = 5120" },
+        { "id": "v", "label": { "en": "Still valid?", "roman": "Ab bhi valid?" }, "note": "≥ MIN_VALID_VERSION", "tone": "warn" },
+        { "id": "c", "label": "CHANGETABLE", "note": "(CHANGES t, @last)", "tone": "primary" },
+        {
+          "id": "j",
+          "label": { "en": "Join the table", "roman": "Table se join" },
+          "note": { "en": "current values", "roman": "mojooda values" },
+          "tone": "primary"
+        },
+        { "id": "s", "label": { "en": "Save version", "roman": "Version save" }, "note": "CURRENT_VERSION()", "tone": "ok" }
+      ],
+      "loop": { "en": "next run", "roman": "agla run" },
+      "steps": [
+        {
+          "text": { "en": "Your sync job stored a number after its last run.", "roman": "Aap ki sync job ne pichle run ke baad ek number rakha tha." },
+          "on": ["l"]
+        },
+        {
+          "text": {
+            "en": "Too old? Then changes were already cleaned up: load everything again.",
+            "roman": "Bohat purana? To changes saaf ho chuke: sab dobara load karein."
+          },
+          "on": ["v"]
+        },
+        {
+          "text": { "en": "You get the keys and operations since that version.", "roman": "Us version ke baad ki keys aur operations milti hain." },
+          "on": ["c"]
+        },
+        {
+          "text": {
+            "en": "Join for the values. Do it under snapshot isolation, so that nothing slips through.",
+            "roman": "Values ke liye join karein. Snapshot isolation mein, taake kuch chhoot na jaye."
+          },
+          "on": ["j"]
+        },
+        { "text": { "en": "Store the current version for the next run.", "roman": "Agle run ke liye mojooda version rakhein." }, "on": ["s"] },
+        { "text": { "en": "And the loop begins again.", "roman": "Aur loop phir shuru." }, "on": ["loop"] }
+      ]
+    },
+    {
+      "id": "ct-vs-cdc",
+      "section": 3,
+      "kind": "table",
+      "title": { "en": "The same update in Change Tracking and CDC", "roman": "Change Tracking aur CDC mein wahi update" },
+      "summary": {
+        "en": "Change Tracking knows **that** row 7 changed. CDC also knows **from what to what**.",
+        "roman": "Change Tracking jaanta hai **ke** row 7 badli. CDC yeh bhi jaanta hai **kya se kya**."
+      },
+      "tables": [
+        {
+          "id": "u",
+          "title": { "en": "Statement", "roman": "Statement" },
+          "columns": ["UPDATE Orders"],
+          "rows": [["Status: 'New' → 'Paid'\nWHERE Id = 7"]]
+        },
+        { "id": "c", "title": "Change Tracking", "columns": ["Id", "Op", "Version"], "rows": [["7", "U", "5121"]] },
+        {
+          "id": "d",
+          "title": "CDC: cdc.dbo_Orders_CT",
+          "columns": ["__$operation", "Id", "Status"],
+          "rows": [["3 (before)", "7", "New"], ["4 (after)", "7", "Paid"]]
+        }
+      ],
+      "steps": [
+        { "text": { "en": "One row is updated.", "roman": "Ek row update hoti hai." }, "on": ["u"] },
+        {
+          "text": {
+            "en": "Change Tracking writes key, operation and version, in the same transaction. For the current value you join back to the table.",
+            "roman": "Change Tracking key, operation aur version likhta hai, usi transaction mein. Mojooda value ke liye table se join karein."
+          },
+          "on": ["c"],
+          "show": ["c"]
+        },
+        {
+          "text": {
+            "en": "CDC reads the log a little later and stores two full rows: before and after.",
+            "roman": "CDC thori der baad log parhta hai aur do poori rows rakhta hai: pehle aur baad."
+          },
+          "on": ["d"],
+          "show": ["d"]
+        },
+        {
+          "text": {
+            "en": "Sync a cache: Change Tracking. Load history into a warehouse: CDC.",
+            "roman": "Cache sync: Change Tracking. Warehouse mein history: CDC."
+          },
+          "on": ["c", "d"]
+        }
+      ]
+    },
+    {
+      "id": "ces-push",
+      "section": 4,
+      "kind": "graph",
+      "title": { "en": "Change event streaming pushes", "roman": "Change event streaming push karta hai" },
+      "summary": {
+        "en": "No polling: the database sends each change **once**, and many consumers read it.",
+        "roman": "Koi polling nahi: database har change **ek baar** bhejta hai, aur kai consumers parhte hain."
+      },
+      "height": 170,
+      "nodes": [
+        { "id": "q", "x": 48, "y": 85, "label": "SQL", "shape": "db", "w": 66, "h": 48, "tone": "primary" },
+        { "id": "h", "x": 158, "y": 85, "label": "Event Hubs", "w": 92, "h": 42, "tone": "accent", "note": "CloudEvents" },
+        { "id": "c1", "x": 272, "y": 32, "label": { "en": "Warehouse", "roman": "Warehouse" }, "w": 84, "h": 30 },
+        { "id": "c2", "x": 272, "y": 85, "label": { "en": "Fraud check", "roman": "Fraud check" }, "w": 84, "h": 30 },
+        { "id": "c3", "x": 272, "y": 138, "label": { "en": "Search index", "roman": "Search index" }, "w": 84, "h": 30 }
+      ],
+      "edges": [
+        { "id": "e1", "from": "q", "to": "h", "label": { "en": "push", "roman": "push" } },
+        { "id": "e2", "from": "h", "to": "c1" },
+        { "id": "e3", "from": "h", "to": "c2" },
+        { "id": "e4", "from": "h", "to": "c3" }
+      ],
+      "steps": [
+        {
+          "text": {
+            "en": "An order is inserted. The database sends an event with old and new values.",
+            "roman": "Order insert hota hai. Database purani aur nayi values ke saath event bhejta hai."
+          },
+          "on": ["q", "e1", "h"]
+        },
+        {
+          "text": {
+            "en": "Every consumer reads at its own speed. The database does not notice them.",
+            "roman": "Har consumer apni speed se parhta hai. Database ko un ka pata bhi nahi chalta."
+          },
+          "on": ["e2", "e3", "e4", "c1", "c2", "c3"]
+        },
+        {
+          "text": {
+            "en": "Preview, and with limits: not together with CDC, no initial snapshot, and masking and RLS do not apply.",
+            "roman": "Preview hai, aur hadein hain: CDC ke saath nahi, initial snapshot nahi, aur masking aur RLS nahi lagte."
+          },
+          "on": ["q:warn", "h"]
+        },
+        {
+          "text": {
+            "en": "If delivery fails, the log cannot be truncated and grows. Monitor `sys.dm_change_feed_errors`.",
+            "roman": "Delivery fail ho to log truncate nahi hota aur barhta hai. `sys.dm_change_feed_errors` par nazar rakhein."
+          },
+          "on": ["e1:err", "q:err"]
+        }
+      ]
+    },
+    {
+      "id": "change-method",
+      "section": 6,
+      "kind": "decide",
+      "title": { "en": "Which change-handling method?", "roman": "Changes ka kaun sa tareeqa?" },
+      "summary": {
+        "en": "Ask: **same transaction? history? push? code or no code?**",
+        "roman": "Poochein: **wahi transaction? history? push? code ya no code?**"
+      },
+      "rows": [
+        {
+          "id": "r1",
+          "ask": { "en": "Must run in the same transaction?", "roman": "Usi transaction mein chalna hai?" },
+          "yes": { "en": "Table trigger", "roman": "Table trigger" },
+          "tone": "warn"
+        },
+        {
+          "id": "r2",
+          "ask": { "en": "Before and after values, history?", "roman": "Pehle aur baad ki values, history?" },
+          "yes": "CDC",
+          "tone": "primary"
+        },
+        {
+          "id": "r3",
+          "ask": { "en": "Push to many consumers?", "roman": "Kai consumers ko push?" },
+          "yes": { "en": "Change event streaming", "roman": "Change event streaming" },
+          "tone": "accent"
+        },
+        {
+          "id": "r4",
+          "ask": { "en": "Run my code per change?", "roman": "Har change par mera code?" },
+          "yes": "Azure Functions SQL trigger",
+          "tone": "primary"
+        },
+        { "id": "r5", "ask": { "en": "Workflow without code?", "roman": "Code ke baghair workflow?" }, "yes": "Logic Apps", "tone": "primary" }
+      ],
+      "otherwise": { "en": "Only which rows changed: Change Tracking", "roman": "Sirf kaun si rows badlin: Change Tracking" },
+      "steps": [
+        {
+          "text": { "en": "Keep it tiny: every write waits for it.", "roman": "Isay chhota rakhein: har write is ka intezar karta hai." },
+          "on": ["r1"]
+        },
+        {
+          "text": { "en": "For ETL and audits. It reads the log asynchronously.", "roman": "ETL aur audits ke liye. Yeh log ko asynchronous parhta hai." },
+          "on": ["r2"]
+        },
+        {
+          "text": { "en": "Near real time into Event Hubs, still in preview.", "roman": "Taqreeban real time mein Event Hubs mein, abhi preview." },
+          "on": ["r3"]
+        },
+        {
+          "text": { "en": "Built on Change Tracking, so enable that first.", "roman": "Change Tracking par bana hai, is liye pehle usay enable karein." },
+          "on": ["r4"]
+        },
+        {
+          "text": {
+            "en": "New rows need an IDENTITY column, modified rows a ROWVERSION column.",
+            "roman": "Nayi rows ke liye IDENTITY column, badli rows ke liye ROWVERSION column chahiye."
+          },
+          "on": ["r5"]
+        },
+        { "text": { "en": "The cheapest: only keys and operations.", "roman": "Sab se sasta: sirf keys aur operations." }, "on": ["else"] }
+      ]
+    }
+  ]
+}
